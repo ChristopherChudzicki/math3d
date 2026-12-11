@@ -167,7 +167,10 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
     if (!casesPosition(mf)) return;
     const direction = event.shiftKey ? -1 : 1;
     if (!moveToCell(mf, direction)) leaveCases(mf, direction);
-    consume();
+    // Prevented but not stopped: MathLive takes a trusted, prevented keydown as
+    // handled and clears its shortcut buffer, so `w`, Tab, `hat` can't make
+    // `\hat{w}`.
+    event.preventDefault();
     return;
   }
   if (isModEnter(event)) {

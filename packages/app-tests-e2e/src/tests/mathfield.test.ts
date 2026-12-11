@@ -593,6 +593,22 @@ test.describe("Editing a piecewise function", () => {
       .toBe(String.raw`\begin{cases}a & b\\ 1c & \text{otherwise}\end{cases}`);
   });
 
+  test("letters typed after a Tab don't finish a shortcut begun before it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await mf.pressSequentially("w");
+    await mf.press("Tab");
+    await mf.pressSequentially("hat");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}w & hat\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      );
+  });
+
   test("Tab from inside a fraction goes to the condition", async ({
     page,
     prepareScene,
