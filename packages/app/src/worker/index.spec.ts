@@ -455,6 +455,7 @@ it("passes the API's scene sitemap through, fetched by bare URL", async () => {
   const res = await call("/sitemap-scenes.xml", makeEnv());
   expect(res.status).toBe(200);
   expect(res.headers.get("content-type")).toBe("application/xml");
+  expect(res.headers.get("x-robots-tag")).toBe("noindex");
   expect(res.headers.get("set-cookie")).toBeNull();
   expect(await res.text()).toBe(xml);
   const [input, init] = spy.mock.calls[0] as unknown as [string, RequestInit?];
@@ -462,13 +463,16 @@ it("passes the API's scene sitemap through, fetched by bare URL", async () => {
   expect(init?.headers).toBeUndefined();
 });
 
-it("answers 503 when the API's scene sitemap can't be fetched", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => {
+it.each([
+  [
+    "can't be fetched",
+    async () => {
       throw new Error("network down");
-    }),
-  );
+    },
+  ],
+  ["answers an error", async () => new Response("<html>", { status: 404 })],
+])("answers 503 when the API's scene sitemap %s", async (_, api) => {
+  vi.stubGlobal("fetch", vi.fn(api));
   const res = await call("/sitemap-scenes.xml", makeEnv());
   expect(res.status).toBe(503);
   expect(res.headers.get("retry-after")).not.toBeNull();

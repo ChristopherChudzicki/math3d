@@ -30,9 +30,9 @@ test checks it):
 ```
 
 An example adds `"example": { "position": 40 }`, its place in the Examples
-list, and then `"searchable": true`, which lists it in the scene sitemap and
-lets search engines index it (every other scene page is `noindex`). The two
-are separate: an example need not be searchable. No primary keys, authors or timestamps; unknown keys are rejected.
+list. `"searchable": true`, independent of `example`, lists a scene in the
+scene sitemap and lets search engines index it; every other scene page is
+`noindex`. No primary keys, authors or timestamps; unknown keys are rejected.
 Prettier formats the files (pre-commit hook), so run
 `prek run prettier --all-files` after writing one by hand.
 

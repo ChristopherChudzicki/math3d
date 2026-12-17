@@ -295,10 +295,10 @@ def test_meta_unmigrated_legacy_key_returns_its_title_without_migrating(
 @pytest.mark.django_db
 def test_meta_prefers_the_scene_row_over_its_legacy_row():
     legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
-    scene = SceneFactory.create(key=legacy.key, is_legacy=False, searchable=True)
+    scene = SceneFactory.create(key=legacy.key, is_legacy=False)
     assert Client().get(_meta(legacy.key)).json() == {
         "title": scene.title,
-        "searchable": True,
+        "searchable": False,
     }
 
 

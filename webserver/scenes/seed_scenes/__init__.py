@@ -84,7 +84,7 @@ def dump_seed_scene(scene: Scene) -> dict:
         example=None if position is None else ExampleRef(position=position),
         searchable=scene.searchable,
     )
-    # A file omits `example` and `searchable` when they are unset.
+    # Files omit a null `example` and a false `searchable`.
     unset = {"example"} if position is None else set()
     if not scene.searchable:
         unset.add("searchable")

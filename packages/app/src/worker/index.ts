@@ -13,10 +13,10 @@
  * fallback: any other path gets the shell, with status 404 where the SPA
  * renders not-found (no route matches, an invalid key, or a key the API
  * doesn't know), and /assets/ misses get a plain 404. It answers /robots.txt
- * and the two sitemaps it names: the pages below, and the API's searchable
- * scenes, passed through so both are on the site's own host. A scene the API
- * says isn't searchable gets noindex. The SPA
- * never reads anything this injects — it's crawler-facing metadata only
+ * and the two sitemaps it names: the pages in FIXED_PAGES, and the API's
+ * searchable scenes, passed through so both are on the site's own host. A
+ * scene the API says isn't searchable gets noindex. The SPA never reads
+ * anything this injects — it's crawler-facing metadata only
  * (abandonability invariant). Dropping the Worker means setting
  * `not_found_handling` back to "single-page-application" and removing the
  * shell's canonical link, which would otherwise name home on every page.
@@ -54,13 +54,12 @@ const isNinjaNotFound = async (res: Response): Promise<boolean> => {
 
 /**
  * Read-only title lookup: the status a scene URL answers with, the title to
- * rewrite the shell with, if any (possibly ""), and whether the page is
- * noindex. 404 only when the endpoint says the scene doesn't exist; any other
- * failure — another status, a malformed body, a timeout, a network error — is
- * 200 with no title and no noindex: the page must never block, error or 404 on
- * a lookup failure, and a transient fault mustn't drop an example from search
- * indexes. noindex only when the body says `searchable: false`, so a body from
- * an API that predates the field keeps the page indexable.
+ * rewrite the shell with, if any (possibly ""), and whether to send noindex:
+ * only when the body says `searchable: false`. 404 only when the endpoint says
+ * the scene doesn't exist; any other failure — another status, a malformed
+ * body, a timeout, a network error — is 200 with no title and no noindex: a
+ * lookup failure must never block, error or 404 the page, nor drop an example
+ * from search indexes.
  *
  * Uses a bare URL string (not the incoming request), so no cookies or headers
  * are forwarded to the public endpoint. API_BASE is the bare API origin; the
@@ -226,7 +225,7 @@ const asPrivate = (res: Response, status: number): Response => {
 type FixedPath = Exclude<RouteMatch["path"], "/{-$sceneKey}">;
 
 /** Every route but a scene's: the page's name, or null for a page that must
- * not be indexed. A new route fails typecheck here until it is given a page,
+ * not be indexed. A new route fails typecheck here until it is given an entry,
  * so a public one can't fall into noindex by default. A named page is listed
  * in /sitemap-pages.xml by its route path, so it must have no params. */
 const FIXED_PAGES: Record<FixedPath, string | null> = {
@@ -298,31 +297,32 @@ const pagesSitemap = (env: Env): Response =>
   );
 
 /** The API's sitemap of searchable scenes, whose URLs the API builds on the
- * app's origin. A failed fetch is a 503, never an empty sitemap, which a
- * crawler would read as the scenes being gone. */
+ * app's origin. Any failure is a 503, never an error page or an empty sitemap,
+ * which a crawler would read as the scenes being gone. */
 const sceneSitemap = async (env: Env): Promise<Response> => {
+  const unavailable = new Response("Sitemap unavailable", {
+    status: 503,
+    headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+  });
   try {
     const res = await fetch(`${env.API_BASE}/sitemap-scenes.xml`, {
       signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
     });
-    const headers = new Headers();
-    ["Content-Type", "Last-Modified", "X-Robots-Tag"].forEach((name) => {
+    if (!res.ok) return unavailable;
+    const headers = new Headers({ "X-Robots-Tag": "noindex" });
+    ["Content-Type", "Last-Modified"].forEach((name) => {
       const value = res.headers.get(name);
       if (value !== null) headers.set(name, value);
     });
-    return new Response(res.body, { status: res.status, headers });
+    return new Response(res.body, { headers });
   } catch {
-    return new Response("Sitemap unavailable", {
-      status: 503,
-      headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
-    });
+    return unavailable;
   }
 };
 
-const CRAWLER_FILES: Record<
-  string,
-  (env: Env) => Response | Promise<Response>
-> = {
+type Handler = (env: Env) => Response | Promise<Response>;
+
+const CRAWLER_FILES: Partial<Record<string, Handler>> = {
   "/robots.txt": robotsTxt,
   "/sitemap-pages.xml": pagesSitemap,
   "/sitemap-scenes.xml": sceneSitemap,

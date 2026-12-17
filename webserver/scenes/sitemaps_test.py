@@ -1,4 +1,3 @@
-import datetime
 from xml.etree import ElementTree
 
 import pytest
@@ -12,10 +11,7 @@ NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 @pytest.mark.django_db
 def test_lists_only_searchable_scenes_on_the_app_origin(settings):
     settings.APP_BASE_URL = "https://www.math3d.test"
-    listed = SceneFactory.create(
-        searchable=True,
-        content_modified_date=datetime.datetime(2026, 5, 4, 12, tzinfo=datetime.UTC),
-    )
+    listed = SceneFactory.create(searchable=True)
     SceneFactory.create()
 
     resp = Client().get("/sitemap-scenes.xml")
@@ -28,4 +24,9 @@ def test_lists_only_searchable_scenes_on_the_app_origin(settings):
             url.findtext("sm:lastmod", namespaces=NS),
         )
         for url in urls
-    ] == [(f"https://www.math3d.test/{listed.key}", "2026-05-04")]
+    ] == [
+        (
+            f"https://www.math3d.test/{listed.key}",
+            listed.content_modified_date.date().isoformat(),
+        )
+    ]
