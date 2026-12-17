@@ -54,6 +54,13 @@ def test_load_updates_by_key(qa_seed):
     assert (scene.pk, status, scene.title) == (created.pk, "updated", "renamed")
 
 
+def test_load_updates_searchable_alone(qa_seed):
+    load_one(qa_seed)
+    scene, status = load_one(qa_seed.model_copy(update={"searchable": True}))
+    scene.refresh_from_db()
+    assert (status, scene.searchable) == ("updated", True)
+
+
 def test_load_refuses_a_users_scene(qa_seed):
     existing = SceneFactory()
     with pytest.raises(ValidationError, match="not overwriting"):

@@ -12,7 +12,10 @@
  * shell's static default card is left untouched. It is also the SPA
  * fallback: any other path gets the shell, with status 404 where the SPA
  * renders not-found (no route matches, an invalid key, or a key the API
- * doesn't know), and /assets/ misses get a plain 404. The SPA
+ * doesn't know), and /assets/ misses get a plain 404. It answers /robots.txt
+ * and the two sitemaps it names: the pages below, and the API's searchable
+ * scenes, passed through so both are on the site's own host. A scene the API
+ * says isn't searchable gets noindex. The SPA
  * never reads anything this injects — it's crawler-facing metadata only
  * (abandonability invariant). Dropping the Worker means setting
  * `not_found_handling` back to "single-page-application" and removing the
@@ -35,6 +38,7 @@ interface Env {
 }
 
 const META_TIMEOUT_MS = 800;
+const SITEMAP_TIMEOUT_MS = 5000;
 
 /** django-ninja's JSON 404, which the meta endpoint sends for an unknown key.
  * Any other 404 (e.g. a wrong API_BASE) says nothing about the scene. */
@@ -49,11 +53,14 @@ const isNinjaNotFound = async (res: Response): Promise<boolean> => {
 };
 
 /**
- * Read-only title lookup: the status a scene URL answers with, and the title to
- * rewrite the shell with, if any (possibly ""). 404 only when the endpoint says
- * the scene doesn't exist; any other failure — another status, a malformed
- * body, a timeout, a network error — is 200 with no title: the page must never
- * block, error or 404 on a lookup failure.
+ * Read-only title lookup: the status a scene URL answers with, the title to
+ * rewrite the shell with, if any (possibly ""), and whether the page is
+ * noindex. 404 only when the endpoint says the scene doesn't exist; any other
+ * failure — another status, a malformed body, a timeout, a network error — is
+ * 200 with no title and no noindex: the page must never block, error or 404 on
+ * a lookup failure, and a transient fault mustn't drop an example from search
+ * indexes. noindex only when the body says `searchable: false`, so a body from
+ * an API that predates the field keeps the page indexable.
  *
  * Uses a bare URL string (not the incoming request), so no cookies or headers
  * are forwarded to the public endpoint. API_BASE is the bare API origin; the
@@ -62,13 +69,15 @@ const isNinjaNotFound = async (res: Response): Promise<boolean> => {
 const lookUp = async (
   env: Env,
   key: string,
-): Promise<{ status: 200 | 404; title: string | null }> => {
-  const failed = { status: 200, title: null } as const;
+): Promise<{ status: 200 | 404; title: string | null; noindex: boolean }> => {
+  const failed = { status: 200, title: null, noindex: false } as const;
   try {
     const res = await fetch(`${env.API_BASE}/v1/scenes/${key}/meta/`, {
       signal: AbortSignal.timeout(META_TIMEOUT_MS),
     });
-    if (await isNinjaNotFound(res)) return { status: 404, title: null };
+    if (await isNinjaNotFound(res)) {
+      return { status: 404, title: null, noindex: false };
+    }
     if (!res.ok) return failed;
     const body: unknown = await res.json();
     if (
@@ -76,7 +85,11 @@ const lookUp = async (
       body !== null &&
       typeof (body as { title?: unknown }).title === "string"
     ) {
-      return { status: 200, title: (body as { title: string }).title };
+      const { title, searchable } = body as {
+        title: string;
+        searchable?: unknown;
+      };
+      return { status: 200, title, noindex: searchable === false };
     }
     return failed;
   } catch {
@@ -212,31 +225,107 @@ const asPrivate = (res: Response, status: number): Response => {
 
 type FixedPath = Exclude<RouteMatch["path"], "/{-$sceneKey}">;
 
-/** Every route but a scene's. A new route fails typecheck here until it is
- * given a page, so a public one can't fall into noindex by default. */
+/** Every route but a scene's: the page's name, or null for a page that must
+ * not be indexed. A new route fails typecheck here until it is given a page,
+ * so a public one can't fall into noindex by default. A named page is listed
+ * in /sitemap-pages.xml by its route path, so it must have no params. */
+const FIXED_PAGES: Record<FixedPath, string | null> = {
+  "/app/help/reference": HELP_REFERENCE_NAME,
+  "/app/privacy": PRIVACY_NAME,
+  "/app/frame/$sceneKey": null,
+  "/app/sign-in-error": null,
+};
+
+/** The pages besides scenes that search engines may index. */
+const INDEXED_PATHS = [
+  "/",
+  ...Object.entries(FIXED_PAGES)
+    .filter(([, name]) => name !== null)
+    .map(([path]) => path),
+];
+
 const fixedPage = (path: FixedPath, shell: Response, env: Env): Response => {
-  const publicPage = (name: string) =>
-    withoutEtag(
-      named(
-        atUrl(new HTMLRewriter(), `${env.SITE_ORIGIN}${path}`),
-        name,
-      ).transform(shell),
-    );
-  switch (path) {
-    case "/app/help/reference":
-      return publicPage(HELP_REFERENCE_NAME);
-    case "/app/privacy":
-      return publicPage(PRIVACY_NAME);
-    case "/app/frame/$sceneKey":
-    case "/app/sign-in-error": {
-      const page = withoutEtag(withoutUrl(shell));
-      page.headers.set("X-Robots-Tag", "noindex");
-      return page;
-    }
-    default:
-      path satisfies never;
-      throw new Error(`No page for ${String(path)}`);
+  const name = FIXED_PAGES[path];
+  if (name === null) {
+    const page = withoutEtag(withoutUrl(shell));
+    page.headers.set("X-Robots-Tag", "noindex");
+    return page;
   }
+  return withoutEtag(
+    named(
+      atUrl(new HTMLRewriter(), `${env.SITE_ORIGIN}${path}`),
+      name,
+    ).transform(shell),
+  );
+};
+
+/** Crawler files change only on deploy. noindex keeps the sitemaps themselves
+ * out of search results. */
+const crawlerFile = (body: string, contentType: string): Response =>
+  new Response(body, {
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=3600",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+
+const robotsTxt = (env: Env): Response =>
+  crawlerFile(
+    [
+      "User-agent: *",
+      "Disallow:",
+      "",
+      `Sitemap: ${env.SITE_ORIGIN}/sitemap-pages.xml`,
+      `Sitemap: ${env.SITE_ORIGIN}/sitemap-scenes.xml`,
+      "",
+    ].join("\n"),
+    "text/plain; charset=utf-8",
+  );
+
+const pagesSitemap = (env: Env): Response =>
+  crawlerFile(
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...INDEXED_PATHS.map(
+        (path) => `  <url><loc>${env.SITE_ORIGIN}${path}</loc></url>`,
+      ),
+      "</urlset>",
+      "",
+    ].join("\n"),
+    "application/xml; charset=utf-8",
+  );
+
+/** The API's sitemap of searchable scenes, whose URLs the API builds on the
+ * app's origin. A failed fetch is a 503, never an empty sitemap, which a
+ * crawler would read as the scenes being gone. */
+const sceneSitemap = async (env: Env): Promise<Response> => {
+  try {
+    const res = await fetch(`${env.API_BASE}/sitemap-scenes.xml`, {
+      signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
+    });
+    const headers = new Headers();
+    ["Content-Type", "Last-Modified", "X-Robots-Tag"].forEach((name) => {
+      const value = res.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    });
+    return new Response(res.body, { status: res.status, headers });
+  } catch {
+    return new Response("Sitemap unavailable", {
+      status: 503,
+      headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+    });
+  }
+};
+
+const CRAWLER_FILES: Record<
+  string,
+  (env: Env) => Response | Promise<Response>
+> = {
+  "/robots.txt": robotsTxt,
+  "/sitemap-pages.xml": pagesSitemap,
+  "/sitemap-scenes.xml": sceneSitemap,
 };
 
 export default {
@@ -269,6 +358,10 @@ export default {
 
     const notFound = async () => asPrivate(withoutUrl(await freshShell()), 404);
 
+    // Before matchRoute, which would take each path for a scene key.
+    const serveCrawlerFile = CRAWLER_FILES[url.pathname];
+    if (serveCrawlerFile) return serveCrawlerFile(env);
+
     const route = matchRoute(url.pathname);
     if (route === null) return notFound();
     if (route.path !== "/{-$sceneKey}") {
@@ -285,13 +378,15 @@ export default {
 
     // Fetch the shell and the title in parallel so the lookup never adds its
     // full latency on top of the shell fetch.
-    const [page, { status, title }] = await Promise.all([
+    const [page, { status, title, noindex }] = await Promise.all([
       freshShell(),
       lookUp(env, key),
     ]);
-    return asPrivate(
+    const res = asPrivate(
       status === 404 ? withoutUrl(page) : rewriteShell(page, title, key, env),
       status,
     );
+    if (noindex) res.headers.set("X-Robots-Tag", "noindex");
+    return res;
   },
 };

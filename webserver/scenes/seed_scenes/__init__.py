@@ -40,6 +40,7 @@ class SeedScene(Schema):
     items: list[MathItem]
     item_order: dict[str, list[str]] = Field(alias="itemOrder")
     example: ExampleRef | None = None
+    searchable: bool = False
 
     @field_validator("key")
     @classmethod
@@ -81,10 +82,13 @@ def dump_seed_scene(scene: Scene) -> dict:
         items=scene.items,
         itemOrder=scene.item_order,
         example=None if position is None else ExampleRef(position=position),
+        searchable=scene.searchable,
     )
-    return seed.model_dump(
-        mode="json", by_alias=True, exclude={"example"} if position is None else None
-    )
+    # A file omits `example` and `searchable` when they are unset.
+    unset = {"example"} if position is None else set()
+    if not scene.searchable:
+        unset.add("searchable")
+    return seed.model_dump(mode="json", by_alias=True, exclude=unset)
 
 
 def load_seed_scenes(seeds: list[SeedScene]) -> list[tuple[Scene, LoadStatus]]:
@@ -134,6 +138,7 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
             title=seed.title,
             items=items,
             item_order=seed.item_order,
+            searchable=seed.searchable,
         )
         scene.save()
         return scene, "created"
@@ -147,10 +152,12 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
         not content_changed
         and not scene.is_legacy
         and scene.title == seed.title
+        and scene.searchable == seed.searchable
         and _example_position(scene) == position
     ):
         return scene, "unchanged"
     scene.title = seed.title
+    scene.searchable = seed.searchable
     scene.items = items
     scene.item_order = seed.item_order
     scene.is_legacy = False

@@ -165,6 +165,10 @@ class Scene(TimestampedModel):
     # item_order). db_default serves old dynos' inserts during release.
     content_modified_date = models.DateTimeField(default=timezone.now, db_default=Now())
 
+    # Listed in the scene sitemap and indexable; the app's Worker sends noindex
+    # for every other scene. db_default serves old dynos' inserts during release.
+    searchable = models.BooleanField(default=False, db_default=False)
+
     @property
     def screenshot_version(self) -> str:
         """The render's version tag and the image URL's ``v``. Canonical UTC, so
@@ -189,7 +193,13 @@ class Scene(TimestampedModel):
                 name="title_gin_trgm_index",
                 fields=["title"],
                 opclasses=["gin_trgm_ops"],
-            )
+            ),
+            # The scene sitemap's query; few scenes are searchable.
+            models.Index(
+                fields=["id"],
+                condition=models.Q(searchable=True),
+                name="scene_searchable_index",
+            ),
         ]
         ordering = ["id"]
 

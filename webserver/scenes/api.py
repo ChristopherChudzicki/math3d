@@ -117,8 +117,9 @@ def create_scene(request, payload: SceneCreateSchema):
 
 @scenes_router.get("/{key}/meta/", response=SceneMetaSchema, auth=None)
 def get_scene_meta(request, key: str):
-    """Title lookup for the edge OG Worker. Unlike ``get_scene``, it never
-    increments ``times_accessed`` or migrates a legacy key.
+    """Title and indexability lookup for the app's edge Worker. Unlike
+    ``get_scene``, it never increments ``times_accessed`` or migrates a legacy
+    key.
 
     200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
     scene ``get_scene`` can't serve (its migration fails: 500; its math is
@@ -128,9 +129,9 @@ def get_scene_meta(request, key: str):
     # A legacy key outside the pattern never migrates, so get_scene 404s it.
     if not re.match(SCENE_KEY_PATTERN, key):
         raise Http404
-    scene = Scene.objects.filter(key=key).only("title").first()
+    scene = Scene.objects.filter(key=key).only("title", "searchable").first()
     if scene is not None:
-        return {"title": scene.title}
+        return {"title": scene.title, "searchable": scene.searchable}
     # Reads the title only: checking that migration succeeds means migrating.
     legacy = (
         LegacyScene.objects.filter(key=key)
@@ -140,7 +141,10 @@ def get_scene_meta(request, key: str):
     if legacy is None:
         raise Http404
     title = legacy["dehydrated__metadata__title"]
-    return {"title": legacy_title({} if title is None else {"title": title})}
+    return {
+        "title": legacy_title({} if title is None else {"title": title}),
+        "searchable": False,
+    }
 
 
 @scenes_router.get("/{key}/", response=SceneSchema, auth=None, by_alias=True)

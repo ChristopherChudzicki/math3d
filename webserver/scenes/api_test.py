@@ -242,11 +242,12 @@ def _meta(key):
 
 
 @pytest.mark.django_db
-def test_meta_returns_title_only():
-    scene = SceneFactory.create(title="My Torus")
+@pytest.mark.parametrize("searchable", [False, True])
+def test_meta_returns_title_and_searchable(searchable):
+    scene = SceneFactory.create(searchable=searchable)
     resp = Client().get(_meta(scene.key))
     assert resp.status_code == 200
-    assert resp.json() == {"title": "My Torus"}
+    assert resp.json() == {"title": scene.title, "searchable": searchable}
 
 
 @pytest.mark.django_db
@@ -285,7 +286,7 @@ def test_meta_unmigrated_legacy_key_returns_its_title_without_migrating(
     )
     resp = Client().get(_meta(legacy.key))
     assert resp.status_code == 200
-    assert resp.json() == {"title": expected}
+    assert resp.json() == {"title": expected, "searchable": False}
     assert not Scene.objects.filter(key=legacy.key).exists()
     legacy.refresh_from_db()
     assert legacy.times_accessed == 0
@@ -294,8 +295,11 @@ def test_meta_unmigrated_legacy_key_returns_its_title_without_migrating(
 @pytest.mark.django_db
 def test_meta_prefers_the_scene_row_over_its_legacy_row():
     legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
-    scene = SceneFactory.create(key=legacy.key, is_legacy=False)
-    assert Client().get(_meta(legacy.key)).json() == {"title": scene.title}
+    scene = SceneFactory.create(key=legacy.key, is_legacy=False, searchable=True)
+    assert Client().get(_meta(legacy.key)).json() == {
+        "title": scene.title,
+        "searchable": True,
+    }
 
 
 @pytest.mark.django_db

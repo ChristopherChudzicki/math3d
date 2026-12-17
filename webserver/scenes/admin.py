@@ -17,6 +17,8 @@ class LegacySceneAdmin(admin.ModelAdmin):
 
 @admin.register(models.Scene)
 class SceneAdmin(admin.ModelAdmin):
+    list_display = ["key", "title", "searchable"]
+    list_filter = ["searchable"]
     search_fields = ["key", "title"]
     readonly_fields = ACCESS_FIELDS
 

@@ -43,9 +43,11 @@ class MiniSceneSchema(_AuthoredSceneSchema):
 
 
 class SceneMetaSchema(Schema):
-    """Title-only shape for the read-only meta endpoint the edge OG Worker calls."""
+    """The read-only meta endpoint's shape, for the app's edge Worker."""
 
     title: str | None = None
+    # False sends noindex on the scene's page.
+    searchable: bool
 
 
 class SceneSchema(_AuthoredSceneSchema):
