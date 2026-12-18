@@ -1,17 +1,24 @@
+import datetime
 from xml.etree import ElementTree
 
 import pytest
 from django.test import Client
 
 from scenes.factories import SceneFactory
+from scenes.sitemaps import SceneSitemap
 
 NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
+pytestmark = pytest.mark.django_db
 
-@pytest.mark.django_db
-def test_lists_only_searchable_scenes_on_the_app_origin(settings):
+
+def test_lists_only_indexable_scenes_on_the_app_origin(settings):
     settings.APP_BASE_URL = "https://www.math3d.test"
-    listed = SceneFactory.create(searchable=True)
+    # Distinct from modified_date, which also defaults to now.
+    listed = SceneFactory.create(
+        indexable=True,
+        content_modified_date=datetime.datetime(2020, 1, 2, tzinfo=datetime.UTC),
+    )
     SceneFactory.create()
 
     resp = Client().get("/sitemap-scenes.xml")
@@ -24,9 +31,15 @@ def test_lists_only_searchable_scenes_on_the_app_origin(settings):
             url.findtext("sm:lastmod", namespaces=NS),
         )
         for url in urls
-    ] == [
-        (
-            f"https://www.math3d.test/{listed.key}",
-            listed.content_modified_date.date().isoformat(),
-        )
+    ] == [(f"https://www.math3d.test/{listed.key}", "2020-01-02")]
+
+
+def test_reports_scenes_past_the_first_page(monkeypatch, sentry_events):
+    monkeypatch.setattr(SceneSitemap, "limit", 1)
+    SceneFactory.create_batch(2, indexable=True)
+
+    Client().get("/sitemap-scenes.xml")
+
+    assert [e["logentry"]["formatted"] for e in sentry_events] == [
+        "The scene sitemap lists 1 of 2 indexable scenes"
     ]

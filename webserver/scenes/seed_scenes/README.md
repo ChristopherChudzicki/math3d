@@ -30,7 +30,7 @@ test checks it):
 ```
 
 An example adds `"example": { "position": 40 }`, its place in the Examples
-list. `"searchable": true`, independent of `example`, lists a scene in the
+list. `"indexable": true`, independent of `example`, lists a scene in the
 scene sitemap and lets search engines index it; every other scene page is
 `noindex`. No primary keys, authors or timestamps; unknown keys are rejected.
 Prettier formats the files (pre-commit hook), so run
@@ -47,7 +47,7 @@ tail keeps clear of legacy keys, so a QA scene never takes one over.
 1. Build it in the app and save (for an existing seed scene, "Save a copy":
    seed scenes have no author, so the app refuses in-place edits).
 2. `curl -s http://localhost:8000/v1/scenes/<saved key>/ | jq '{key: "<key>", title, items, itemOrder}' > webserver/scenes/seed_scenes/qa/<key>.json`
-   (for an example, add `example: {position: <n>}, searchable: true` to the
+   (for an example, add `example: {position: <n>}, indexable: true` to the
    `jq` object).
 3. `scripts/manage_worktree.sh load_seed_scenes`, then delete the stray copy in
    the app. `pytest scenes/seed_scenes_test.py` round-trips every file through

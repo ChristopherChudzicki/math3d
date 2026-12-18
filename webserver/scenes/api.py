@@ -5,7 +5,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import DatabaseError
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -129,9 +129,16 @@ def get_scene_meta(request, key: str):
     # A legacy key outside the pattern never migrates, so get_scene 404s it.
     if not re.match(SCENE_KEY_PATTERN, key):
         raise Http404
-    scene = Scene.objects.filter(key=key).only("title", "searchable").first()
+    scene = (
+        Scene.objects.filter(key=key)
+        .only("title")
+        .annotate(
+            is_indexable=Exists(Scene.objects.indexable().filter(pk=OuterRef("pk")))
+        )
+        .first()
+    )
     if scene is not None:
-        return {"title": scene.title, "searchable": scene.searchable}
+        return {"title": scene.title, "indexable": scene.is_indexable}
     # Reads the title only: checking that migration succeeds means migrating.
     legacy = (
         LegacyScene.objects.filter(key=key)
@@ -143,7 +150,7 @@ def get_scene_meta(request, key: str):
     title = legacy["dehydrated__metadata__title"]
     return {
         "title": legacy_title({} if title is None else {"title": title}),
-        "searchable": False,
+        "indexable": False,
     }
 
 

@@ -126,10 +126,20 @@ class TimestampedModel(models.Model):
         return super().save(**kwargs)
 
 
+class SceneQuerySet(models.QuerySet):
+    def indexable(self) -> SceneQuerySet:
+        """The scenes search engines may index: listed in the scene sitemap,
+        and no noindex on their pages. Read the rule here, not from the field,
+        so both stay in step as it grows."""
+        return self.filter(indexable=True)
+
+
 class Scene(TimestampedModel):
     """
     A Scene.
     """
+
+    objects = SceneQuerySet.as_manager()
 
     key = models.CharField(
         max_length=80,
@@ -165,9 +175,9 @@ class Scene(TimestampedModel):
     # item_order). db_default serves old dynos' inserts during release.
     content_modified_date = models.DateTimeField(default=timezone.now, db_default=Now())
 
-    # Listed in the scene sitemap and indexable; the app's Worker sends noindex
-    # for every other scene. db_default serves old dynos' inserts during release.
-    searchable = models.BooleanField(default=False, db_default=False)
+    # Read through SceneQuerySet.indexable(). db_default serves old dynos'
+    # inserts during release.
+    indexable = models.BooleanField(default=False, db_default=False)
 
     @property
     def screenshot_version(self) -> str:
@@ -194,11 +204,11 @@ class Scene(TimestampedModel):
                 fields=["title"],
                 opclasses=["gin_trgm_ops"],
             ),
-            # The scene sitemap's query; few scenes are searchable.
+            # The scene sitemap's query; few scenes are indexable.
             models.Index(
                 fields=["id"],
-                condition=models.Q(searchable=True),
-                name="scene_searchable_index",
+                condition=models.Q(indexable=True),
+                name="scene_indexable_index",
             ),
         ]
         ordering = ["id"]

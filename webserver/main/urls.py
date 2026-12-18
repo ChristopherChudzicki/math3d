@@ -29,7 +29,6 @@ from scenes.sitemaps import SceneSitemap
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("health", health),
-    # The app's Worker serves this at its own /sitemap-scenes.xml.
     path("sitemap-scenes.xml", sitemap, {"sitemaps": {"scenes": SceneSitemap}}),
     path("v1/", api.urls),
     path("_allauth/", include("allauth.headless.urls")),

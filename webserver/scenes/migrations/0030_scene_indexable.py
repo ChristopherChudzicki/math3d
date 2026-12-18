@@ -3,7 +3,7 @@ from django.db import migrations, models
 
 def mark_examples(apps, schema_editor):
     Scene = apps.get_model("scenes", "Scene")
-    Scene.objects.filter(example__isnull=False).update(searchable=True)
+    Scene.objects.filter(example__isnull=False).update(indexable=True)
 
 
 class Migration(migrations.Migration):
@@ -12,15 +12,15 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name="scene",
-            name="searchable",
+            name="indexable",
             field=models.BooleanField(db_default=False, default=False),
         ),
         migrations.AddIndex(
             model_name="scene",
             index=models.Index(
-                condition=models.Q(searchable=True),
+                condition=models.Q(indexable=True),
                 fields=["id"],
-                name="scene_searchable_index",
+                name="scene_indexable_index",
             ),
         ),
         migrations.RunPython(mark_examples, migrations.RunPython.noop),

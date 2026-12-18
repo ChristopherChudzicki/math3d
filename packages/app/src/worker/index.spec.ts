@@ -114,8 +114,8 @@ it("rewrites the title tags on a titled scene", async () => {
   expect(t.defaultTitle).toBe(DEFAULT_TITLE);
 });
 
-it("marks a scene the API says isn't searchable noindex, keeping its canonical link", async () => {
-  stubMeta({ status: 200 }, { title: "My Torus", searchable: false });
+it("marks a scene the API says isn't indexable noindex, keeping its canonical link", async () => {
+  stubMeta({ status: 200 }, { title: "My Torus", indexable: false });
   const res = await call("/abc123", makeEnv());
   expect(res.headers.get("x-robots-tag")).toBe("noindex");
   const t = await tags(res);
@@ -124,7 +124,7 @@ it("marks a scene the API says isn't searchable noindex, keeping its canonical l
 });
 
 it.each([
-  ["searchable", { title: "My Torus", searchable: true }],
+  ["indexable", { title: "My Torus", indexable: true }],
   // An API that predates the field.
   ["unmarked", { title: "My Torus" }],
 ])("leaves a %s scene indexable", async (_, body) => {
@@ -417,7 +417,9 @@ it.each([
 );
 
 it("names both sitemaps on the site's origin in robots.txt", async () => {
-  const res = await call("/robots.txt", makeEnv());
+  // A trailing slash on SITE_ORIGIN must not double the sitemaps' slashes.
+  const env = { ...makeEnv(), SITE_ORIGIN: "https://og.math3d.test/" };
+  const res = await call("/robots.txt", env);
   expect(res.headers.get("content-type")).toContain("text/plain");
   const text = await res.text();
   expect(text).toContain("User-agent: *\nDisallow:\n");
@@ -440,26 +442,30 @@ it("lists the indexable pages, and not the noindex ones, in the pages sitemap", 
   ]);
 });
 
-it("passes the API's scene sitemap through, fetched by bare URL", async () => {
+it("passes the API's scene sitemap through, fetched by bare URL with its page", async () => {
   const xml = "<urlset><url><loc>https://og.math3d.test/k</loc></url></urlset>";
   const spy = vi.fn(
     async () =>
       new Response(xml, {
         headers: {
           "content-type": "application/xml",
+          "last-modified": "Thu, 02 Jan 2020 00:00:00 GMT",
           "set-cookie": "csrftoken=x",
         },
       }),
   );
   vi.stubGlobal("fetch", spy);
-  const res = await call("/sitemap-scenes.xml", makeEnv());
+  const res = await call("/sitemap-scenes.xml?p=2", makeEnv());
   expect(res.status).toBe(200);
   expect(res.headers.get("content-type")).toBe("application/xml");
+  expect(res.headers.get("last-modified")).toBe(
+    "Thu, 02 Jan 2020 00:00:00 GMT",
+  );
   expect(res.headers.get("x-robots-tag")).toBe("noindex");
   expect(res.headers.get("set-cookie")).toBeNull();
   expect(await res.text()).toBe(xml);
   const [input, init] = spy.mock.calls[0] as unknown as [string, RequestInit?];
-  expect(input).toBe("https://api.example.test/sitemap-scenes.xml");
+  expect(input).toBe("https://api.example.test/sitemap-scenes.xml?p=2");
   expect(init?.headers).toBeUndefined();
 });
 
@@ -476,4 +482,6 @@ it.each([
   const res = await call("/sitemap-scenes.xml", makeEnv());
   expect(res.status).toBe(503);
   expect(res.headers.get("retry-after")).not.toBeNull();
+  // Not cacheable, so an intermediary can't keep serving the outage.
+  expect(res.headers.get("cache-control")).toBe("no-store");
 });

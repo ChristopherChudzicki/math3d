@@ -1,5 +1,5 @@
 /**
- * OG metadata Worker (pass 1: per-scene text; pass 2: per-scene image).
+ * The app's edge Worker: crawler-facing metadata and the SPA fallback.
  *
  * Runs for requests that match no static asset. For a single-segment scene-key
  * navigation it looks up the scene title via the read-only
@@ -13,13 +13,14 @@
  * fallback: any other path gets the shell, with status 404 where the SPA
  * renders not-found (no route matches, an invalid key, or a key the API
  * doesn't know), and /assets/ misses get a plain 404. It answers /robots.txt
- * and the two sitemaps it names: the pages in FIXED_PAGES, and the API's
- * searchable scenes, passed through so both are on the site's own host. A
- * scene the API says isn't searchable gets noindex. The SPA never reads
- * anything this injects — it's crawler-facing metadata only
- * (abandonability invariant). Dropping the Worker means setting
- * `not_found_handling` back to "single-page-application" and removing the
- * shell's canonical link, which would otherwise name home on every page.
+ * and the two sitemaps it names: the pages in FIXED_PAGES, which it writes,
+ * and the API's indexable scenes, which it passes through so both sitemaps
+ * are on the site's own host. A scene the API says isn't indexable gets
+ * noindex. The SPA never reads anything this injects — it's crawler-facing
+ * metadata only (abandonability invariant). Dropping the Worker means setting
+ * `not_found_handling` back to "single-page-application", removing the
+ * shell's canonical link, which would otherwise name home on every page, and
+ * restoring a static robots.txt.
  *
  * Design: docs/superpowers/specs/2026-07-11-og-metadata-worker-design.md
  */
@@ -55,11 +56,11 @@ const isNinjaNotFound = async (res: Response): Promise<boolean> => {
 /**
  * Read-only title lookup: the status a scene URL answers with, the title to
  * rewrite the shell with, if any (possibly ""), and whether to send noindex:
- * only when the body says `searchable: false`. 404 only when the endpoint says
+ * only when the body says `indexable: false`. 404 only when the endpoint says
  * the scene doesn't exist; any other failure — another status, a malformed
  * body, a timeout, a network error — is 200 with no title and no noindex: a
- * lookup failure must never block, error or 404 the page, nor drop an example
- * from search indexes.
+ * lookup failure must never block, error or 404 the page, nor drop an
+ * indexable scene from search indexes.
  *
  * Uses a bare URL string (not the incoming request), so no cookies or headers
  * are forwarded to the public endpoint. API_BASE is the bare API origin; the
@@ -74,23 +75,16 @@ const lookUp = async (
     const res = await fetch(`${env.API_BASE}/v1/scenes/${key}/meta/`, {
       signal: AbortSignal.timeout(META_TIMEOUT_MS),
     });
-    if (await isNinjaNotFound(res)) {
-      return { status: 404, title: null, noindex: false };
-    }
+    if (await isNinjaNotFound(res)) return { ...failed, status: 404 };
     if (!res.ok) return failed;
     const body: unknown = await res.json();
-    if (
-      typeof body === "object" &&
-      body !== null &&
-      typeof (body as { title?: unknown }).title === "string"
-    ) {
-      const { title, searchable } = body as {
-        title: string;
-        searchable?: unknown;
-      };
-      return { status: 200, title, noindex: searchable === false };
-    }
-    return failed;
+    if (typeof body !== "object" || body === null) return failed;
+    const { title, indexable } = body as {
+      title?: unknown;
+      indexable?: unknown;
+    };
+    if (typeof title !== "string") return failed;
+    return { status: 200, title, noindex: indexable === false };
   } catch {
     return failed;
   }
@@ -226,9 +220,11 @@ type FixedPath = Exclude<RouteMatch["path"], "/{-$sceneKey}">;
 
 /** Every route but a scene's: the page's name, or null for a page that must
  * not be indexed. A new route fails typecheck here until it is given an entry,
- * so a public one can't fall into noindex by default. A named page is listed
- * in /sitemap-pages.xml by its route path, so it must have no params. */
-const FIXED_PAGES: Record<FixedPath, string | null> = {
+ * so a public one can't fall into noindex by default. A route with a param
+ * must be null: /sitemap-pages.xml lists named pages by their route path. */
+const FIXED_PAGES: {
+  [P in FixedPath]: P extends `${string}$${string}` ? null : string | null;
+} = {
   "/app/help/reference": HELP_REFERENCE_NAME,
   "/app/privacy": PRIVACY_NAME,
   "/app/frame/$sceneKey": null,
@@ -296,16 +292,17 @@ const pagesSitemap = (env: Env): Response =>
     "application/xml; charset=utf-8",
   );
 
-/** The API's sitemap of searchable scenes, whose URLs the API builds on the
+/** The API's sitemap of indexable scenes, whose URLs the API builds on the
  * app's origin. Any failure is a 503, never an error page or an empty sitemap,
  * which a crawler would read as the scenes being gone. */
-const sceneSitemap = async (env: Env): Promise<Response> => {
+const sceneSitemap = async (env: Env, url: URL): Promise<Response> => {
   const unavailable = new Response("Sitemap unavailable", {
     status: 503,
     headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
   });
   try {
-    const res = await fetch(`${env.API_BASE}/sitemap-scenes.xml`, {
+    // The query string carries Django's page number, ?p=.
+    const res = await fetch(`${env.API_BASE}/sitemap-scenes.xml${url.search}`, {
       signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
     });
     if (!res.ok) return unavailable;
@@ -320,7 +317,7 @@ const sceneSitemap = async (env: Env): Promise<Response> => {
   }
 };
 
-type Handler = (env: Env) => Response | Promise<Response>;
+type Handler = (env: Env, url: URL) => Response | Promise<Response>;
 
 const CRAWLER_FILES: Partial<Record<string, Handler>> = {
   "/robots.txt": robotsTxt,
@@ -331,7 +328,12 @@ const CRAWLER_FILES: Partial<Record<string, Handler>> = {
 export default {
   // Static Assets invokes the Worker only for requests that match no asset
   // (wrangler.jsonc), so every request here is a miss.
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, deployedEnv: Env): Promise<Response> {
+    // A hand-typed var; a trailing slash would double every URL built on it.
+    const env = {
+      ...deployedEnv,
+      SITE_ORIGIN: deployedEnv.SITE_ORIGIN.replace(/\/+$/, ""),
+    };
     const url = new URL(request.url);
     // A missing chunk must 404 uncacheably: the shell breaks the import, and
     // ASSETS's own 404 would get _headers' immutable /assets/* rule.
@@ -360,7 +362,7 @@ export default {
 
     // Before matchRoute, which would take each path for a scene key.
     const serveCrawlerFile = CRAWLER_FILES[url.pathname];
-    if (serveCrawlerFile) return serveCrawlerFile(env);
+    if (serveCrawlerFile) return serveCrawlerFile(env, url);
 
     const route = matchRoute(url.pathname);
     if (route === null) return notFound();
