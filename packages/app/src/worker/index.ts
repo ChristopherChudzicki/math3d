@@ -292,17 +292,18 @@ const pagesSitemap = (env: Env): Response =>
     "application/xml; charset=utf-8",
   );
 
-/** The API's sitemap of indexable scenes, whose URLs the API builds on the
- * app's origin. Any failure is a 503, never an error page or an empty sitemap,
- * which a crawler would read as the scenes being gone. */
+/** The API's sitemap index of indexable scenes, or one of its pages, at the
+ * same path; the API builds their URLs on the app's origin. Any failure is a
+ * 503, never an error page or an empty sitemap, which a crawler would read as
+ * the scenes being gone. */
 const sceneSitemap = async (env: Env, url: URL): Promise<Response> => {
   const unavailable = new Response("Sitemap unavailable", {
     status: 503,
     headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
   });
   try {
-    // The query string carries Django's page number, ?p=.
-    const res = await fetch(`${env.API_BASE}/sitemap-scenes.xml${url.search}`, {
+    // A page's query string carries its number, ?p=.
+    const res = await fetch(`${env.API_BASE}${url.pathname}${url.search}`, {
       signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
     });
     if (!res.ok) return unavailable;
@@ -323,6 +324,7 @@ const CRAWLER_FILES: Partial<Record<string, Handler>> = {
   "/robots.txt": robotsTxt,
   "/sitemap-pages.xml": pagesSitemap,
   "/sitemap-scenes.xml": sceneSitemap,
+  "/sitemap-scenes-pages.xml": sceneSitemap,
 };
 
 export default {

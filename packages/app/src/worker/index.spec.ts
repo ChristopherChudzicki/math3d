@@ -442,32 +442,42 @@ it("lists the indexable pages, and not the noindex ones, in the pages sitemap", 
   ]);
 });
 
-it("passes the API's scene sitemap through, fetched by bare URL with its page", async () => {
-  const xml = "<urlset><url><loc>https://og.math3d.test/k</loc></url></urlset>";
-  const spy = vi.fn(
-    async () =>
-      new Response(xml, {
-        headers: {
-          "content-type": "application/xml",
-          "last-modified": "Thu, 02 Jan 2020 00:00:00 GMT",
-          "set-cookie": "csrftoken=x",
-        },
-      }),
-  );
-  vi.stubGlobal("fetch", spy);
-  const res = await call("/sitemap-scenes.xml?p=2", makeEnv());
-  expect(res.status).toBe(200);
-  expect(res.headers.get("content-type")).toBe("application/xml");
-  expect(res.headers.get("last-modified")).toBe(
-    "Thu, 02 Jan 2020 00:00:00 GMT",
-  );
-  expect(res.headers.get("x-robots-tag")).toBe("noindex");
-  expect(res.headers.get("set-cookie")).toBeNull();
-  expect(await res.text()).toBe(xml);
-  const [input, init] = spy.mock.calls[0] as unknown as [string, RequestInit?];
-  expect(input).toBe("https://api.example.test/sitemap-scenes.xml?p=2");
-  expect(init?.headers).toBeUndefined();
-});
+it.each([
+  ["index", "/sitemap-scenes.xml"],
+  ["pages", "/sitemap-scenes-pages.xml?p=2"],
+])(
+  "passes the API's scene sitemap %s through, fetched by bare URL",
+  async (_, path) => {
+    const xml =
+      "<urlset><url><loc>https://og.math3d.test/k</loc></url></urlset>";
+    const spy = vi.fn(
+      async () =>
+        new Response(xml, {
+          headers: {
+            "content-type": "application/xml",
+            "last-modified": "Thu, 02 Jan 2020 00:00:00 GMT",
+            "set-cookie": "csrftoken=x",
+          },
+        }),
+    );
+    vi.stubGlobal("fetch", spy);
+    const res = await call(path, makeEnv());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/xml");
+    expect(res.headers.get("last-modified")).toBe(
+      "Thu, 02 Jan 2020 00:00:00 GMT",
+    );
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(await res.text()).toBe(xml);
+    const [input, init] = spy.mock.calls[0] as unknown as [
+      string,
+      RequestInit?,
+    ];
+    expect(input).toBe(`https://api.example.test${path}`);
+    expect(init?.headers).toBeUndefined();
+  },
+);
 
 it.each([
   [

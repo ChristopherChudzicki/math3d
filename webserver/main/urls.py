@@ -24,12 +24,18 @@ from django.urls import include, path
 from authentication.providers import GoogleProvider
 from main.api import api
 from main.views import health
-from scenes.sitemaps import SceneSitemap
+from scenes.sitemaps import SceneSitemap, scene_sitemap_index
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("health", health),
-    path("sitemap-scenes.xml", sitemap, {"sitemaps": {"scenes": SceneSitemap}}),
+    path("sitemap-scenes.xml", scene_sitemap_index),
+    path(
+        "sitemap-scenes-pages.xml",
+        sitemap,
+        {"sitemaps": {"scenes": SceneSitemap}},
+        name="scene-sitemap-pages",
+    ),
     path("v1/", api.urls),
     path("_allauth/", include("allauth.headless.urls")),
     # Google's login and callback views only: allauth.urls and google.urls also

@@ -21,7 +21,7 @@ def test_lists_only_indexable_scenes_on_the_app_origin(settings):
     )
     SceneFactory.create()
 
-    resp = Client().get("/sitemap-scenes.xml")
+    resp = Client().get("/sitemap-scenes-pages.xml")
 
     assert resp.status_code == 200
     urls = ElementTree.fromstring(resp.content).findall("sm:url", NS)
@@ -34,18 +34,16 @@ def test_lists_only_indexable_scenes_on_the_app_origin(settings):
     ] == [(f"https://www.math3d.test/{listed.key}", "2020-01-02")]
 
 
-@pytest.mark.parametrize(
-    ("limit", "logged"),
-    [
-        (2, []),
-        (1, ["The scene sitemap has 2 pages; robots.txt names only the first"]),
-    ],
-    ids=["at the limit", "past it"],
-)
-def test_reports_scenes_past_the_first_page(monkeypatch, sentry_events, limit, logged):
-    monkeypatch.setattr(SceneSitemap, "limit", limit)
+def test_index_lists_each_page_on_the_app_origin(settings, monkeypatch):
+    settings.APP_BASE_URL = "https://www.math3d.test"
+    monkeypatch.setattr(SceneSitemap, "limit", 1)
     SceneFactory.create_batch(2, indexable=True)
 
-    Client().get("/sitemap-scenes.xml")
+    resp = Client().get("/sitemap-scenes.xml")
 
-    assert [e["logentry"]["formatted"] for e in sentry_events] == logged
+    assert resp.status_code == 200
+    root = ElementTree.fromstring(resp.content)
+    assert [loc.text for loc in root.findall("sm:sitemap/sm:loc", NS)] == [
+        "https://www.math3d.test/sitemap-scenes-pages.xml?p=1",
+        "https://www.math3d.test/sitemap-scenes-pages.xml?p=2",
+    ]
