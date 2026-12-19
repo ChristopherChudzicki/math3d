@@ -444,7 +444,7 @@ it("lists the indexable pages, and not the noindex ones, in the pages sitemap", 
 
 it.each([
   ["index", "/sitemap-scenes.xml", "<sitemapindex></sitemapindex>"],
-  ["pages", "/sitemap-scenes-pages.xml?p=2", "<urlset></urlset>"],
+  ["part", "/sitemap-scenes-part.xml?p=2", "<urlset></urlset>"],
 ])(
   "passes the API's scene sitemap %s through, fetched by bare URL",
   async (_, path, xml) => {

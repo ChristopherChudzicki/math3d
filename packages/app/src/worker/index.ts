@@ -15,7 +15,7 @@
  * doesn't know), and /assets/ misses get a plain 404. It answers /robots.txt
  * and the two sitemaps it names: the indexable pages (home and FIXED_PAGES'
  * named ones), which it writes, and the API's index of indexable scenes and
- * its pages, which it passes through so every sitemap is on the site's own
+ * its parts, which it passes through so every sitemap is on the site's own
  * host. A scene the API says isn't indexable gets noindex. The SPA never
  * reads anything this injects — it's crawler-facing metadata only
  * (abandonability invariant).
@@ -293,7 +293,7 @@ const pagesSitemap = (env: Env): Response =>
     "application/xml; charset=utf-8",
   );
 
-/** The API's sitemap index of indexable scenes, or one of its pages, at the
+/** The API's sitemap index of indexable scenes, or one of its parts, at the
  * same path; the API builds their URLs on the app's origin. Any failure is a
  * 503, never an error page or an empty sitemap, which a crawler would read as
  * the scenes being gone. */
@@ -303,7 +303,7 @@ const sceneSitemap = async (env: Env, url: URL): Promise<Response> => {
     headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
   });
   try {
-    // A page's query string carries its number, ?p=.
+    // A part's query string carries its number, ?p=.
     const res = await fetch(`${env.API_BASE}${url.pathname}${url.search}`, {
       signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
     });
@@ -325,7 +325,7 @@ const CRAWLER_FILES: Partial<Record<string, Handler>> = {
   "/robots.txt": robotsTxt,
   "/sitemap-pages.xml": pagesSitemap,
   "/sitemap-scenes.xml": sceneSitemap,
-  "/sitemap-scenes-pages.xml": sceneSitemap,
+  "/sitemap-scenes-part.xml": sceneSitemap,
 };
 
 export default {

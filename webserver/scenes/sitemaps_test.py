@@ -21,7 +21,7 @@ def test_lists_only_indexable_scenes_on_the_app_origin(settings):
     )
     SceneFactory.create()
 
-    resp = Client().get("/sitemap-scenes-pages.xml")
+    resp = Client().get("/sitemap-scenes-part.xml")
 
     assert resp.status_code == 200
     urls = ElementTree.fromstring(resp.content).findall("sm:url", NS)
@@ -43,8 +43,9 @@ def test_index_lists_each_page_on_the_app_origin(settings, monkeypatch):
 
     assert resp.status_code == 200
     assert resp["Content-Type"] == "application/xml"
+    assert "noindex" in resp["X-Robots-Tag"]
     root = ElementTree.fromstring(resp.content)
     assert [loc.text for loc in root.findall("sm:sitemap/sm:loc", NS)] == [
-        "https://www.math3d.test/sitemap-scenes-pages.xml?p=1",
-        "https://www.math3d.test/sitemap-scenes-pages.xml?p=2",
+        "https://www.math3d.test/sitemap-scenes-part.xml?p=1",
+        "https://www.math3d.test/sitemap-scenes-part.xml?p=2",
     ]

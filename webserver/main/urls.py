@@ -31,10 +31,10 @@ urlpatterns = [
     path("health", health),
     path("sitemap-scenes.xml", scene_sitemap_index),
     path(
-        "sitemap-scenes-pages.xml",
+        "sitemap-scenes-part.xml",
         sitemap,
         {"sitemaps": {"scenes": SceneSitemap}},
-        name="scene-sitemap-pages",
+        name="scene-sitemap-part",
     ),
     path("v1/", api.urls),
     path("_allauth/", include("allauth.headless.urls")),

@@ -2,6 +2,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
+from django.contrib.sitemaps.views import x_robots_tag
 from django.template.response import TemplateResponse
 from django.urls import reverse
 
@@ -32,19 +33,20 @@ class SceneSitemap(Sitemap):
         return item.content_modified_date
 
 
+@x_robots_tag
 def scene_sitemap_index(request):
-    """An index of SceneSitemap's pages, on the app's origin. Django's
-    ``views.index`` would build them from the ``Site`` row instead."""
+    """An index of SceneSitemap's parts (its paginator's pages), on the app's
+    origin. Django's ``views.index`` would build them from the ``Site`` row."""
     scenes = SceneSitemap()
-    pages = f"{scenes.get_protocol()}://{scenes.get_domain()}" + reverse(
-        "scene-sitemap-pages"
+    part = f"{scenes.get_protocol()}://{scenes.get_domain()}" + reverse(
+        "scene-sitemap-part"
     )
     return TemplateResponse(
         request,
         "sitemap_index.xml",
         {
             "sitemaps": [
-                {"location": f"{pages}?p={n}"} for n in scenes.paginator.page_range
+                {"location": f"{part}?p={n}"} for n in scenes.paginator.page_range
             ]
         },
         content_type="application/xml",
