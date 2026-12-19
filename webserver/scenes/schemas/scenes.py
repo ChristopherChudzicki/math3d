@@ -46,7 +46,7 @@ class SceneMetaSchema(Schema):
     """The read-only meta endpoint's shape, for the app's edge Worker."""
 
     title: str | None = None
-    # Whether search engines may index the scene's page.
+    # Scene.objects.indexable(); the Worker sends noindex when false.
     indexable: bool
 
 

@@ -128,9 +128,8 @@ class TimestampedModel(models.Model):
 
 class SceneQuerySet(models.QuerySet):
     def indexable(self) -> SceneQuerySet:
-        """The scenes search engines may index: listed in the scene sitemap,
-        and no noindex on their pages. Read the rule here, not from the field,
-        so both stay in step as it grows."""
+        """The scenes search engines may index: the scene sitemap lists them,
+        and their pages carry no noindex."""
         return self.filter(indexable=True)
 
 

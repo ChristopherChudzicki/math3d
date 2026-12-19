@@ -34,12 +34,18 @@ def test_lists_only_indexable_scenes_on_the_app_origin(settings):
     ] == [(f"https://www.math3d.test/{listed.key}", "2020-01-02")]
 
 
-def test_reports_scenes_past_the_first_page(monkeypatch, sentry_events):
-    monkeypatch.setattr(SceneSitemap, "limit", 1)
+@pytest.mark.parametrize(
+    ("limit", "logged"),
+    [
+        (2, []),
+        (1, ["The scene sitemap has 2 pages; robots.txt names only the first"]),
+    ],
+    ids=["at the limit", "past it"],
+)
+def test_reports_scenes_past_the_first_page(monkeypatch, sentry_events, limit, logged):
+    monkeypatch.setattr(SceneSitemap, "limit", limit)
     SceneFactory.create_batch(2, indexable=True)
 
     Client().get("/sitemap-scenes.xml")
 
-    assert [e["logentry"]["formatted"] for e in sentry_events] == [
-        "The scene sitemap lists 1 of 2 indexable scenes"
-    ]
+    assert [e["logentry"]["formatted"] for e in sentry_events] == logged

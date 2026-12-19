@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 
 class SceneSitemap(Sitemap):
     """Indexable scenes, located on the app's origin: the app's Worker serves
-    this sitemap as its own, though the API host renders it. Lists only the
-    first ``limit`` scenes; past that, a sitemap index is needed."""
+    this sitemap as its own, though the API host renders it. robots.txt names
+    only its first page, so past ``limit`` scenes a sitemap index is needed."""
 
     def get_domain(self, site=None):
         return urlsplit(settings.APP_BASE_URL).netloc
@@ -36,11 +36,10 @@ class SceneSitemap(Sitemap):
     def get_urls(self, page=1, site=None, protocol=None):
         pages = self.paginator
         if pages.num_pages > 1:
-            # An error, so it reaches Sentry: the scenes past the first page
-            # are silently missing from the sitemap.
+            # Error level, so it becomes a Sentry event: no crawler finds the
+            # pages past the first.
             logger.error(
-                "The scene sitemap lists %d of %d indexable scenes",
-                self.limit,
-                pages.count,
+                "The scene sitemap has %d pages; robots.txt names only the first",
+                pages.num_pages,
             )
         return super().get_urls(page=page, site=site, protocol=protocol)

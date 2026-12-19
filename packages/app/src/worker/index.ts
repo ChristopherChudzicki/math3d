@@ -13,14 +13,14 @@
  * fallback: any other path gets the shell, with status 404 where the SPA
  * renders not-found (no route matches, an invalid key, or a key the API
  * doesn't know), and /assets/ misses get a plain 404. It answers /robots.txt
- * and the two sitemaps it names: the pages in FIXED_PAGES, which it writes,
- * and the API's indexable scenes, which it passes through so both sitemaps
- * are on the site's own host. A scene the API says isn't indexable gets
- * noindex. The SPA never reads anything this injects — it's crawler-facing
- * metadata only (abandonability invariant). Dropping the Worker means setting
- * `not_found_handling` back to "single-page-application", removing the
- * shell's canonical link, which would otherwise name home on every page, and
- * restoring a static robots.txt.
+ * and the two sitemaps it names: the indexable pages (home and FIXED_PAGES'
+ * named ones), which it writes, and the API's indexable scenes, which it
+ * passes through so both sitemaps are on the site's own host. A scene the API
+ * says isn't indexable gets noindex. The SPA never reads anything this
+ * injects — it's crawler-facing metadata only (abandonability invariant).
+ * Dropping the Worker means setting `not_found_handling` back to
+ * "single-page-application", removing the shell's canonical link, which would
+ * otherwise name home on every page, and restoring a static robots.txt.
  *
  * Design: docs/superpowers/specs/2026-07-11-og-metadata-worker-design.md
  */
@@ -360,7 +360,7 @@ export default {
 
     const notFound = async () => asPrivate(withoutUrl(await freshShell()), 404);
 
-    // Before matchRoute, which would take each path for a scene key.
+    // Before matchRoute, which reads each as a scene key and 404s it.
     const serveCrawlerFile = CRAWLER_FILES[url.pathname];
     if (serveCrawlerFile) return serveCrawlerFile(env, url);
 
