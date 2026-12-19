@@ -42,6 +42,7 @@ def test_index_lists_each_page_on_the_app_origin(settings, monkeypatch):
     resp = Client().get("/sitemap-scenes.xml")
 
     assert resp.status_code == 200
+    assert resp["Content-Type"] == "application/xml"
     root = ElementTree.fromstring(resp.content)
     assert [loc.text for loc in root.findall("sm:sitemap/sm:loc", NS)] == [
         "https://www.math3d.test/sitemap-scenes-pages.xml?p=1",

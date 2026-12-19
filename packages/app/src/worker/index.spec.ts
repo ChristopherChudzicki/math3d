@@ -443,13 +443,11 @@ it("lists the indexable pages, and not the noindex ones, in the pages sitemap", 
 });
 
 it.each([
-  ["index", "/sitemap-scenes.xml"],
-  ["pages", "/sitemap-scenes-pages.xml?p=2"],
+  ["index", "/sitemap-scenes.xml", "<sitemapindex></sitemapindex>"],
+  ["pages", "/sitemap-scenes-pages.xml?p=2", "<urlset></urlset>"],
 ])(
   "passes the API's scene sitemap %s through, fetched by bare URL",
-  async (_, path) => {
-    const xml =
-      "<urlset><url><loc>https://og.math3d.test/k</loc></url></urlset>";
+  async (_, path, xml) => {
     const spy = vi.fn(
       async () =>
         new Response(xml, {
