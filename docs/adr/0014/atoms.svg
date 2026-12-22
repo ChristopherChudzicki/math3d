@@ -769,7 +769,7 @@
 </g>
 
 </svg>
-<svg class="railroad-diagram" x="14" y="1172" width="508.5" height="103" viewBox="0 0 508.5 103">
+<svg class="railroad-diagram" x="14" y="1172" width="517" height="103" viewBox="0 0 517 103">
 <g transform="translate(.5 .5)">
 <g class="Start">
 <path d="M20 54v20m0 -10h20"></path>
@@ -777,15 +777,15 @@
 <path d="M40 64h10"></path>
 <g class="Group rule">
 <path d="M50 64h0"></path>
-<path d="M458.5 64h0"></path>
-<rect x="50" y="36" width="408.5" height="47" rx="10" ry="10" class="group-box"></rect>
+<path d="M467 64h0"></path>
+<rect x="50" y="36" width="417" height="47" rx="10" ry="10" class="group-box"></rect>
 <g class="Sequence">
 <path d="M50 64h10"></path>
-<path d="M448.5 64h10"></path>
-<path d="M196.5 64h10"></path>
+<path d="M457 64h10"></path>
+<path d="M205 64h10"></path>
 <g class="Sequence">
 <path d="M60 64h0"></path>
-<path d="M196.5 64h0"></path>
+<path d="M205 64h0"></path>
 <path d="M88.5 64h10"></path>
 <g class="decision simple-and">
 <path d="M60 64h0"></path>
@@ -796,51 +796,51 @@
 <path d="M98.5 64h10"></path>
 <g class="terminal class">
 <path d="M108.5 64h0"></path>
-<path d="M196.5 64h0"></path>
-<rect x="108.5" y="53" width="88" height="22" rx="10" ry="10"></rect>
-<text x="152.5" y="68">&#91;a-zA-Z&#93;</text>
+<path d="M205 64h0"></path>
+<rect x="108.5" y="53" width="96.5" height="22" rx="10" ry="10"></rect>
+<text x="156.75" y="68">&#91;a-zA-Z*&#93;</text>
 </g>
 </g>
 <g class="Choice">
-<path d="M206.5 64h0"></path>
-<path d="M448.5 64h0"></path>
-<path d="M206.5 64a10 10 0 0 0 10 -10v0a10 10 0 0 1 10 -10"></path>
+<path d="M215 64h0"></path>
+<path d="M457 64h0"></path>
+<path d="M215 64a10 10 0 0 0 10 -10v0a10 10 0 0 1 10 -10"></path>
 <g class="Skip">
-<path d="M226.5 44h202"></path>
+<path d="M235 44h202"></path>
 </g>
-<path d="M428.5 44a10 10 0 0 1 10 10v0a10 10 0 0 0 10 10"></path>
-<path d="M206.5 64h20"></path>
+<path d="M437 44a10 10 0 0 1 10 10v0a10 10 0 0 0 10 10"></path>
+<path d="M215 64h20"></path>
 <g class="Sequence">
-<path d="M226.5 64h0"></path>
-<path d="M428.5 64h0"></path>
-<path d="M272 64h10"></path>
+<path d="M235 64h0"></path>
+<path d="M437 64h0"></path>
+<path d="M280.5 64h10"></path>
 <g class="terminal literal">
-<path d="M226.5 64h0"></path>
-<path d="M272 64h0"></path>
-<rect x="226.5" y="53" width="45.5" height="22" rx="10" ry="10"></rect>
-<text x="249.25" y="68">" "</text>
+<path d="M235 64h0"></path>
+<path d="M280.5 64h0"></path>
+<rect x="235" y="53" width="45.5" height="22" rx="10" ry="10"></rect>
+<text x="257.75" y="68">" "</text>
 </g>
-<path d="M282 64h10"></path>
+<path d="M290.5 64h10"></path>
 <g class="Sequence">
-<path d="M292 64h0"></path>
-<path d="M428.5 64h0"></path>
-<path d="M320.5 64h10"></path>
+<path d="M300.5 64h0"></path>
+<path d="M437 64h0"></path>
+<path d="M329 64h10"></path>
 <g class="decision simple-and">
-<path d="M292 64h0"></path>
-<path d="M320.5 64h0"></path>
-<path d="M292 64v5.5l5.5 5.5h17.5l5.5 -5.5v-11l-5.5 -5.5h-17.5l-5.5 5.5v5.5"></path>
-<text x="306.25" y="68">&#38;</text>
+<path d="M300.5 64h0"></path>
+<path d="M329 64h0"></path>
+<path d="M300.5 64v5.5l5.5 5.5h17.5l5.5 -5.5v-11l-5.5 -5.5h-17.5l-5.5 5.5v5.5"></path>
+<text x="314.75" y="68">&#38;</text>
 </g>
-<path d="M330.5 64h10"></path>
+<path d="M339 64h10"></path>
 <g class="terminal class">
-<path d="M340.5 64h0"></path>
-<path d="M428.5 64h0"></path>
-<rect x="340.5" y="53" width="88" height="22" rx="10" ry="10"></rect>
-<text x="384.5" y="68">&#91;a-zA-Z&#93;</text>
+<path d="M349 64h0"></path>
+<path d="M437 64h0"></path>
+<rect x="349" y="53" width="88" height="22" rx="10" ry="10"></rect>
+<text x="393" y="68">&#91;a-zA-Z&#93;</text>
 </g>
 </g>
 </g>
-<path d="M428.5 64h20"></path>
+<path d="M437 64h20"></path>
 </g>
 </g>
 <g class="comment">
@@ -849,8 +849,8 @@
 <text x="65.5" y="33" class="comment">End</text>
 </g>
 </g>
-<path d="M458.5 64h10"></path>
-<path class="End" d="M 468.5 64 h 20 m 0 -10 v 20"></path>
+<path d="M467 64h10"></path>
+<path class="End" d="M 477 64 h 20 m 0 -10 v 20"></path>
 </g>
 
 </svg>
