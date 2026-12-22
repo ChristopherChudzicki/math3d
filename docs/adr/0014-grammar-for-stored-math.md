@@ -217,7 +217,7 @@ Where the grammar above stands, with MathLive 0.111.4:[^results]
 - **A list of checks with no grammar.** Each rule above could be a regex. A list has no definition of what is accepted, so nothing can be generated from it, tested for closure, or migrated.
 - **Accept any command, and leave unknown ones to fail as math.** The parser reads an unknown `\foo` as the name `foo`, so they do not fail.
 - **A hand-written Python copy of the grammar.** Two definitions to keep in step, where the interpreter reads one.
-- **Store only what evaluates.** A scene with a half-typed expression could not be saved.
+- **Store only what evaluates.** Typing passes through text that does not evaluate, so the draft kept across sign-in has to hold it, and users save a broken scene to send with a bug report.
 - **Store whatever arrives, and mark text outside the grammar as an error.** Saves never fail, and the editor is protected as well. But the exceptions are then open-ended, and a later migration has no definition of the text it must read; refusing keeps them to legacy strings.
 - **A report-only stage before refusing**, in which a save outside the grammar is stored and reported. It would store the text the grammar exists to keep out, and until math3d.org moves to this app too few scenes are saved for it to report much.
 - **MathJSON as the stored format.** MathLive 0.111 no longer reads or writes it; loading it goes through LaTeX text, so the bracket problem remains; `xy` becomes a product; and `(1+2` keeps only an error.
