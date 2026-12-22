@@ -54,6 +54,7 @@ module.exports = {
         devDependencies: [
           "**/__tests__/**/*.ts",
           "**/vite-plugins/**",
+          "**/scripts/**",
           "**/*.spec.ts",
           "**/*.spec.tsx",
           "**/*.bench.ts",

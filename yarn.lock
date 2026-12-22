@@ -1804,6 +1804,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@math3d/math-grammar@workspace:packages/math-grammar":
+  version: 0.0.0-use.local
+  resolution: "@math3d/math-grammar@workspace:packages/math-grammar"
+  dependencies:
+    "@math3d/eslint-config": "workspace:^"
+    "@math3d/tsconfig": "workspace:^"
+    "@types/node": "npm:^26.6.11"
+    eslint: "npm:^8.57.1"
+    peggy: "npm:^5.1.1"
+    peggy-tracks: "npm:^3.2.2"
+    vite: "npm:^8.4.0"
+    vitest: "npm:^5.1.2"
+  languageName: unknown
+  linkType: soft
+
 "@math3d/mathitem-configs@workspace:^, @math3d/mathitem-configs@workspace:packages/mathitem-configs":
   version: 0.0.0-use.local
   resolution: "@math3d/mathitem-configs@workspace:packages/mathitem-configs"
@@ -2507,6 +2522,15 @@ __metadata:
   version: 11.21.2
   resolution: "@oxc-resolver/binding-win32-x64-msvc@npm:11.21.2"
   conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@peggyjs/from-mem@npm:4.0.0":
+  version: 4.0.0
+  resolution: "@peggyjs/from-mem@npm:4.0.0"
+  dependencies:
+    semver: "npm:~7.8.5"
+  checksum: 10/ab444bcc4a8b7eab6950b0458214469e3295d8af49a21a7d7bea38438cea2731c272a287f32139d14c35ea0b548025efbb37554e177c176d27a9bfec16d41cf8
   languageName: node
   linkType: hard
 
@@ -5386,6 +5410,13 @@ __metadata:
   dependencies:
     delayed-stream: "npm:~1.0.0"
   checksum: 10/2e969e637d05d09fa50b02d74c83a1186f6914aae89e6653b62595cc75a221464f884f55f231b8f4df7a49537fba60bdc0427acd2bf324c09a1dbb84837e36e4
+  languageName: node
+  linkType: hard
+
+"commander@npm:^14.0.3":
+  version: 14.0.3
+  resolution: "commander@npm:14.0.3"
+  checksum: 10/dfa9ebe2a433d277de5cb0252d23b10a543d245d892db858d23b516336a835c50fd4f52bee4cd13c705cc8acb6f03dc632c73dd806f7d06d3353eb09953dd17a
   languageName: node
   linkType: hard
 
@@ -9406,6 +9437,31 @@ __metadata:
   languageName: node
   linkType: hard
 
+"peggy-tracks@npm:^3.2.2":
+  version: 3.2.2
+  resolution: "peggy-tracks@npm:3.2.2"
+  dependencies:
+    commander: "npm:^14.0.3"
+    peggy: "npm:^5.1.0"
+  bin:
+    peggy-tracks: bin/peggy-tracks.js
+  checksum: 10/1863505e3b66e6cda53f3e24c9e6049e648bfd949cf4643e45540a28f7ede7fa0c2994decefb6840237af3c70a1ccfb402e8a1d006874e24f2134f1f0eb1c255
+  languageName: node
+  linkType: hard
+
+"peggy@npm:^5.1.0, peggy@npm:^5.1.1":
+  version: 5.1.1
+  resolution: "peggy@npm:5.1.1"
+  dependencies:
+    "@peggyjs/from-mem": "npm:4.0.0"
+    commander: "npm:^14.0.3"
+    source-map-generator: "npm:2.0.7"
+  bin:
+    peggy: bin/peggy.js
+  checksum: 10/204392f76afc2244b8bf452ac5b64347f674dbf51190a6117a7fbcc68d46510b780e21478ca572f7c78ed1b789dbf2ded75791d8efd1fbd138a91316fd5883b2
+  languageName: node
+  linkType: hard
+
 "pend@npm:~1.2.0":
   version: 1.2.0
   resolution: "pend@npm:1.2.0"
@@ -10242,7 +10298,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"semver@npm:^7.8.6":
+"semver@npm:^7.8.6, semver@npm:~7.8.5":
   version: 7.8.6
   resolution: "semver@npm:7.8.6"
   bin:
@@ -10632,6 +10688,13 @@ __metadata:
     ip-address: "npm:^10.1.1"
     smart-buffer: "npm:^4.2.0"
   checksum: 10/05ea32c55a4428babaab97f5419e130d2aec4836bc36a1505cd2d5c36ecf447609f5bbe95243b5e0cba46b4b2fea9d8d2b5031cc13005b3146da53f86b5e1128
+  languageName: node
+  linkType: hard
+
+"source-map-generator@npm:2.0.7":
+  version: 2.0.7
+  resolution: "source-map-generator@npm:2.0.7"
+  checksum: 10/70557922ecb3806eb4df6365da30622ce442f96ddf060f427cd376437a18695fce6faa17e191c5a0ef75d845b457fd4f3173c591fdd27c4caa2068cbfe9c7ec9
   languageName: node
   linkType: hard
 
