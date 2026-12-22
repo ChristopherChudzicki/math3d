@@ -1,5 +1,4 @@
-// Draws ADR-0014's railroad diagrams from grammar.peggy: `yarn workspace @math3d/math-grammar diagrams`.
-import { readFileSync, writeFileSync } from "node:fs";
+// Draws ADR-0014's railroad diagrams from the grammar, for `generate.ts`.
 import { fileURLToPath } from "node:url";
 import { tracks } from "peggy-tracks";
 
@@ -29,10 +28,8 @@ const OPENING =
   /^<svg class="railroad-diagram" width="([\d.]+)" height="([\d.]+)"[^>]*>/;
 const STYLE = /<style>[^]*?<\/style>/;
 
-const grammar = readFileSync(at("../grammar.peggy"), "utf8");
-
 /** One rule's diagram as peggy-tracks draws it: its size, its style sheet and its body. */
-const drawRule = (rule: string) => {
+const drawRule = (grammar: string, rule: string) => {
   // peggy-tracks' types leave `toStandalone` off the diagram a `start` rule gives.
   const diagram = tracks({ text: grammar, start: rule, parserOptions: {} });
   const svg = (diagram as unknown as { toStandalone: () => string })
@@ -45,8 +42,7 @@ const drawRule = (rule: string) => {
   return {
     width: Number(opening[1]),
     height: Number(opening[2]),
-    // The sheet is not a railroad-diagram, so that rule's background would not reach it.
-    style: style[0].replace(/svg\.railroad-diagram\s*\{[^}]*\}/, ""),
+    style: style[0],
     body: svg
       .slice(opening[0].length, svg.lastIndexOf("</svg>"))
       .replace(style[0], ""),
@@ -54,12 +50,12 @@ const drawRule = (rule: string) => {
 };
 
 /** The rules' diagrams in rows, left to right, wrapping at `MAX_WIDTH`. */
-const drawSheet = (rules: string[]): string => {
+const drawSheet = (grammar: string, rules: string[]): string => {
   let x = GAP;
   let y = GAP;
   let rowHeight = 0;
   let sheetWidth = 0;
-  const drawn = rules.map(drawRule);
+  const drawn = rules.map((rule) => drawRule(grammar, rule));
   const placed = drawn.map(({ width, height, body }) => {
     if (x > GAP && x + width > MAX_WIDTH) {
       x = GAP;
@@ -84,18 +80,12 @@ const drawSheet = (rules: string[]): string => {
 };
 
 /** Each diagram's path and contents. */
-const diagrams = (): Record<string, string> =>
+const diagrams = (grammar: string): Record<string, string> =>
   Object.fromEntries(
     Object.entries(SHEETS).map(([name, rules]) => [
       at(`../../../docs/adr/0014/${name}.svg`),
-      drawSheet(rules),
+      drawSheet(grammar, rules),
     ]),
   );
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  Object.entries(diagrams()).forEach(([path, text]) =>
-    writeFileSync(path, text),
-  );
-}
 
 export { diagrams };

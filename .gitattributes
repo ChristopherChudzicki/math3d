@@ -4,3 +4,4 @@ packages/api/src/generated/**        text eol=lf merge=binary
 packages/api/src/generated-v1/**     text eol=lf merge=binary
 packages/app/src/app/routeTree.gen.ts linguist-generated=true merge=binary
 packages/math-grammar/src/generated/** linguist-generated=true merge=binary
+docs/adr/0014/*.svg linguist-generated=true

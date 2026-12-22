@@ -1812,6 +1812,8 @@ __metadata:
     "@math3d/tsconfig": "workspace:^"
     "@types/node": "npm:^26.6.11"
     eslint: "npm:^8.57.1"
+    jsdom: "npm:^31.0.1"
+    mathlive: "npm:^0.111.4"
     peggy: "npm:^5.1.1"
     peggy-tracks: "npm:^3.2.2"
     vite: "npm:^8.4.0"

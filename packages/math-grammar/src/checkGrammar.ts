@@ -1,7 +1,8 @@
 import {
   parse,
   SyntaxError as GrammarSyntaxError,
-} from "./generated/grammarParser";
+  // eslint-disable-next-line import/extensions -- lint resolves this to the .d.ts beside it
+} from "./generated/grammarParser.js";
 
 const MAX_LENGTH = 50_000;
 const MAX_DEPTH = 100;
@@ -12,18 +13,22 @@ type GrammarCheck =
       ok: false;
       /** `grammar` is text the grammar has no reading for; the others are the two limits. */
       reason: "grammar" | "length" | "depth";
-      /** Where reading stopped: the index of a character or of a command's backslash. */
+      /**
+       * Where reading stopped: the start of a command or character, or the
+       * text's length when the text ends too soon. `MAX_LENGTH` for `length`.
+       */
       offset: number;
     };
 
+// `[^]` and not `.`, so a newline is a token too.
 const TOKEN = /\\[a-zA-Z]+|\\[^]|[^]/g;
 const OPENS = new Set(["{", "\\left", "\\begin"]);
 const CLOSES = new Set(["}", "\\right", "\\end"]);
 
 /**
  * The index at which `text` nests deeper than `MAX_DEPTH` groups, if it does.
- * An environment counts one level deeper while the braces of its name or
- * column list are open, so the count is never below what the parser nests.
+ * The braces of an environment's name and column list count too: over the
+ * parser's own nesting, never under it.
  */
 const tooDeepAt = (text: string): number | undefined => {
   let depth = 0;
@@ -33,13 +38,14 @@ const tooDeepAt = (text: string): number | undefined => {
       depth += 1;
       if (depth > MAX_DEPTH) return match.index;
     } else if (CLOSES.has(match[0])) {
+      // A stray closer must not buy extra depth later.
       depth = Math.max(0, depth - 1);
     }
   }
   return undefined;
 };
 
-/** The start and end of the command or character that holds index `at`. */
+/** The start and end of the command or character that holds index `at`, or `[at, at]` at the end. */
 const tokenAt = (text: string, at: number): [number, number] => {
   // eslint-disable-next-line no-restricted-syntax
   for (const match of text.matchAll(TOKEN)) {
@@ -70,7 +76,7 @@ const checkGrammar = (text: string): GrammarCheck => {
   if (text.length > MAX_LENGTH) {
     return { ok: false, reason: "length", offset: MAX_LENGTH };
   }
-  // The generated parser recurses once per group, so depth is bounded first.
+  // The generated parser overflows the stack on deep nesting, so depth is checked first.
   const deepAt = tooDeepAt(text);
   if (deepAt !== undefined) {
     return { ok: false, reason: "depth", offset: deepAt };
@@ -78,9 +84,9 @@ const checkGrammar = (text: string): GrammarCheck => {
   const stopped = stop(text);
   if (!stopped) return { ok: true };
   let [offset, end] = stopped;
-  // When a `!` fails, Peggy reports a token before the refused one (a `}` of
-  // `\operatorname{abs}(`). While the text reads through the token, the
-  // refused one is further on.
+  // When a `!` fails, Peggy reports a token before the refused one: a `}` of
+  // `\operatorname{abs}(x)`. Step on while the text up to and including the
+  // token reads.
   while (end < text.length) {
     const through = stop(text.slice(0, end));
     if (through && through[0] < end) break;
