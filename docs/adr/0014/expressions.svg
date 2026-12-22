@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="693.5" height="462.0" viewBox="0 0 693.5 462.0">
+<svg xmlns="http://www.w3.org/2000/svg" width="693.5" height="462" viewBox="0 0 693.5 462">
 <rect width="100%" height="100%" style="fill:#f7f5f2;stroke:none"/>
 <style>
   svg {
@@ -68,7 +68,7 @@
     fill: none;
   }
 </style>
-<svg class="railroad-diagram" x="14" y="14" width="665.5" height="149.0" viewBox="0 0 665.5 149.0">
+<svg class="railroad-diagram" x="14" y="14" width="665.5" height="149" viewBox="0 0 665.5 149">
 <g transform="translate(.5 .5)">
 <g class="Start">
 <path d="M20 62v20m0 -10h20"></path>
@@ -213,7 +213,7 @@
 </g>
 
 </svg>
-<svg class="railroad-diagram" x="14" y="177.0" width="303.5" height="103.0" viewBox="0 0 303.5 103.0">
+<svg class="railroad-diagram" x="14" y="177" width="303.5" height="103" viewBox="0 0 303.5 103">
 <g transform="translate(.5 .5)">
 <g class="Start">
 <path d="M20 54v20m0 -10h20"></path>
@@ -262,7 +262,7 @@
 </g>
 
 </svg>
-<svg class="railroad-diagram" x="331.5" y="177.0" width="281.0" height="133.0" viewBox="0 0 281.0 133.0">
+<svg class="railroad-diagram" x="331.5" y="177" width="281" height="133" viewBox="0 0 281 133">
 <g transform="translate(.5 .5)">
 <g class="Start">
 <path d="M20 54v20m0 -10h20"></path>
@@ -325,7 +325,7 @@
 </g>
 
 </svg>
-<svg class="railroad-diagram" x="14" y="324.0" width="253.5" height="124.0" viewBox="0 0 253.5 124.0">
+<svg class="railroad-diagram" x="14" y="324" width="253.5" height="124" viewBox="0 0 253.5 124">
 <g transform="translate(.5 .5)">
 <g class="Start">
 <path d="M20 45v20m0 -10h20"></path>

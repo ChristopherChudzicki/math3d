@@ -1,4 +1,4 @@
-# 0014 — A form grammar for stored math
+# 0014 — A grammar for stored math
 
 **Status:** Proposed
 
@@ -21,7 +21,7 @@ Text that does not evaluate, such as `1+`, is a different matter and is fine to 
 
 ## Decision
 
-**Stored math has a form grammar: one file that defines which LaTeX text an expression may be. Every expression the API saves is in the grammar. The API refuses the rest, the parser reports it as an error on the field, and tests hold MathLive to it.**
+**Stored math has a grammar: one file that defines which LaTeX text an expression may be. Every expression the API saves is in the grammar. The API refuses the rest, the parser reports it as an error on the field, and tests hold MathLive to it.**
 
 The grammar is close to the text MathLive itself writes: one spelling for a bracket pair, and no spaces it would delete. Where stored scenes differ, the scenes are migrated; the grammar is not widened to fit them.
 
@@ -69,16 +69,16 @@ Row          = Expr " "* "&" " "* Expr
 
 Function     = "\\" FunctionName End !"("
 Symbol       = "\\" SymbolName End
-Escape       = "\\" [ ,:;!#$%&]
+Escape       = "\\" [ $%&]
 Char         = [0-9a-zA-Z.+\-*/=<>,:;!?|@`]
 Word         = [a-zA-Z] [a-zA-Z0-9]*
 
-Delim        = [()\[\]|.] / "\\{" / "\\}" / BracketName !"*"
+Delim        = [()\[\]|.] / "\\{" / "\\}" / BracketName
 Opener       = ([(\[] / "\\{" / &"\\l" BracketName) Scripts?
 Closer       = ([)\]] / "\\}" / &"\\r" BracketName) Scripts?
 BracketName  = "\\" ("lbrack" / "rbrack" / "lbrace" / "rbrace" / "vert") End
 
-End          = ![a-zA-Z] (" " &[a-zA-Z])?
+End          = ![a-zA-Z*] (" " &[a-zA-Z])?
 
 FunctionName = "arccos" / "arccsc" / "arcsec" / "arcsin" / "arctan" / "cosh"
              / "coth" / "sinh" / "tanh" / "arg" / "cos" / "cot" / "csc" / "exp"
@@ -89,13 +89,13 @@ SymbolName   = "differentialD" / "doubleprime" / "varUpsilon" / "varepsilon"
              / "vartheta" / "Upsilon" / "epsilon" / "omicron" / "partial"
              / "upsilon" / "Lambda" / "arccot" / "lambda" / "varPhi" / "varPsi"
              / "varphi" / "varrho" / "Delta" / "Gamma" / "Omega" / "Sigma"
-             / "Theta" / "alpha" / "delta" / "gamma" / "kappa" / "omega"
-             / "prime" / "sigma" / "theta" / "times" / "varPi" / "varXi"
-             / "varpi" / "beta" / "cdot" / "csch" / "iota" / "land" / "lnot"
-             / "sech" / "zeta" / "Phi" / "Psi" / "chi" / "div" / "ell" / "eta"
-             / "geq" / "leq" / "lor" / "neg" / "neq" / "phi" / "psi" / "rho"
-             / "tau" / "Pi" / "Xi" / "ge" / "gt" / "le" / "lt" / "mu" / "ne"
-             / "nu" / "pi" / "xi"
+             / "Theta" / "alpha" / "delta" / "gamma" / "imath" / "jmath"
+             / "kappa" / "omega" / "prime" / "sigma" / "theta" / "times"
+             / "varPi" / "varXi" / "varpi" / "beta" / "cdot" / "csch" / "iota"
+             / "land" / "lnot" / "sech" / "zeta" / "Phi" / "Psi" / "chi" / "div"
+             / "ell" / "eta" / "geq" / "leq" / "lor" / "neg" / "neq" / "phi"
+             / "psi" / "rho" / "tau" / "Pi" / "Xi" / "ge" / "gt" / "le" / "lt"
+             / "mu" / "ne" / "nu" / "pi" / "xi"
 ```
 
 The same rules as railroad diagrams, generated from the grammar with [peggy-tracks](https://github.com/peggyjs/peggy-tracks). An expression, and what may hang off an item:
@@ -118,9 +118,9 @@ Words used below:
 | plain bracket | a bracket character outside any fence: the `Opener` and `Closer` rules                                           |
 | `Delim`       | a fence's bracket: `( ) [ ] \|`, `\{ \}`, `\lbrack \rbrack \lbrace \rbrace \vert`, or `.` for none               |
 | `Function`    | one of 21 names after which MathLive treats a plain `(` as the start of an argument: `\sin`, `\ln`, …            |
-| `Symbol`      | one of 78 other names: Greek letters, `\ell`, operators, relations, `\partial`, `\differentialD`                 |
+| `Symbol`      | one of 80 other names: Greek letters, `\ell`, `\imath`, operators, relations, `\partial`, `\differentialD`       |
 | `End`         | the end of a command name, with a space only if a letter follows: `\pi r`, `\pi2`                                |
-| `Escape`      | a spacing command (`\ ` `\,` `\:` `\;` `\!`) or an escaped `#`, `$`, `%` or `&`                                  |
+| `Escape`      | an escaped space, `$`, `%` or `&`: `\ `, `\$`, `\%`, `\&`                                                        |
 | legacy corpus | the 316,703 distinct strings in scenes translated from math3d-react, and 132,624 more that MathLive made of them |
 
 Two limits sit outside the grammar: 50,000 characters and 100 levels of nesting. The longest stored string is 44,322 characters and the deepest nests 39 levels.
@@ -129,19 +129,20 @@ Two limits sit outside the grammar: 50,000 characters and 100 levels of nesting.
 
 Each is a rewrite MathLive makes, or a reading the parser gets wrong, found by the tests below.
 
-| Rule                                                                                                            | Without it                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| In one group, plain closers come before plain openers                                                           | A plain opener with its closer after it is a matched pair: `[1,2,3]` and `\sin(a(b))` above                                  |
-| No plain space, except between a command and a letter, beside a `cases` `&` or `\\`, and single ones in `\text` | MathLive deletes every other one: `x y` becomes `xy`, `\pi 3` becomes `\pi3`, `4e -5` becomes `4e-5`, `a< =b` becomes `a<=b` |
-| One subscript, then one superscript                                                                             | `x^2^3` becomes `x^{23}`; the parser reads `h^0_2` as `h^0` times `_2`                                                       |
-| An argument is braced; a script may take one character instead, `\frac` two digits and `\sqrt` one              | `\sqrt(x)` above; the parser reads `\frac1{23}` as a call to `frac1` and `\sqrt x` as a product                              |
-| Braces hold an argument, never a factor of their own                                                            | The parser reads `a{x}` as the call `a(x)` where the field shows a product, and MathLive unwraps `{\placeholder{}}`          |
-| No plain `(` straight after a `Function` or `\operatorname{…}`                                                  | `\sin(x` becomes `\sin(x)`: an error becomes an expression that evaluates                                                    |
-| No `*` after a fence's bracket command                                                                          | `\left\lbrack1,2\right\rbrack*2` above: MathLive reads `\rbrack*` as one command                                             |
-| A closed table of commands                                                                                      | MathLive gives some commands an argument (`\c x` becomes nothing), and the parser reads any unknown `\foo` as the name `foo` |
-| No `'`, `"`, bare `$` or `\~`                                                                                   | `f'` becomes `f^{\prime}`, `", "` becomes `","`, `a$b$c` becomes `abc`, `a\~b` becomes `a\~`                                 |
-| A `cases` row has two cells, and a row after the first does not start with `[`                                  | MathLive adds a placeholder to a one-cell row, which then fails, and reads `\\[9` as row spacing                             |
-| `\text` holds a fixed set of characters; no two touch                                                           | MathLive rewrites `\text{a&b}`, drops `\text{}`, and joins `\text{a}\text{b}` and `\mathrm{d}\mathrm{s}`                     |
+| Rule                                                                                                            | Without it                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| In one group, plain closers come before plain openers                                                           | A plain opener with its closer after it is a matched pair: `[1,2,3]` and `\sin(a(b))` above                                                                                        |
+| No plain space, except between a command and a letter, beside a `cases` `&` or `\\`, and single ones in `\text` | MathLive deletes every other one: `x y` becomes `xy`, `\pi 3` becomes `\pi3`, `4e -5` becomes `4e-5`, `a< =b` becomes `a<=b`                                                       |
+| One subscript, then one superscript                                                                             | `x^2^3` becomes `x^{23}`; the parser reads `h^0_2` as `h^0` times `_2`                                                                                                             |
+| An argument is braced; a script may take one character instead, `\frac` two digits and `\sqrt` one              | `\sqrt(x)` above; the parser reads `\frac1{23}` as a call to `frac1` and `\sqrt x` as a product                                                                                    |
+| Braces hold an argument, never a factor of their own                                                            | The parser reads `a{x}` as the call `a(x)` where the field shows a product, and MathLive unwraps `{\placeholder{}}`                                                                |
+| No plain `(` straight after a `Function` or `\operatorname{…}`                                                  | `\sin(x` becomes `\sin(x)`: an error becomes an expression that evaluates                                                                                                          |
+| No `*` straight after a command                                                                                 | MathLive reads the `*` as part of the command's name: `\pi*2` shows as an error, and `\left\lbrack1,2\right\rbrack*2` above loses its bracket. `\pi\cdot2` is the product          |
+| A closed table of commands                                                                                      | MathLive gives some commands an argument (`\c x` becomes nothing), and the parser reads any unknown `\foo` as the name `foo`                                                       |
+| No `'`, `"`, bare `$` or `\~`                                                                                   | `f'` becomes `f^{\prime}`, `", "` becomes `","`, `a$b$c` becomes `abc`, `a\~b` becomes `a\~`                                                                                       |
+| No spacing command but `\ `, and no `\#`                                                                        | The parser reads `\,`, `\:`, `\;` and `\!` as the character after the backslash, so `\left[1\,2\right]` is `[1,2]` and `5\:7` is a range; `\#` starts a comment, so `1\#+5` is `1` |
+| A `cases` row has two cells, and a row after the first does not start with `[`                                  | MathLive adds a placeholder to a one-cell row, which then fails, and reads `\\[9` as row spacing                                                                                   |
+| `\text` holds a fixed set of characters; no two touch                                                           | MathLive rewrites `\text{a&b}`, drops `\text{}`, and joins `\text{a}\text{b}` and `\mathrm{d}\mathrm{s}`                                                                           |
 
 Two things are left out because of the parser, not MathLive: a root's index (the parser reads `\sqrt[3]{x}` as `sqrt[3](x)`) and accents other than the parser's four. Tabs and newlines go the way of spaces.
 
@@ -156,20 +157,20 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 ### Where it is enforced
 
-- **One package, `packages/math-form`**, holds the grammar file and exports it as JSON, so the parser, the editor, the CLI and the API can each use it alone.
+- **One package, `packages/math-grammar`**, holds the grammar file and a copy of it as JSON, so the parser, the editor, the CLI and the API can each use it alone.
 - **The parser** checks the text of each `lhs`, `rhs` and parameter before its own rules and reports text outside the grammar as an error, so the field is marked before anyone saves. It skips the sides the app writes itself (`appWritten`). A check takes about 24 µs.
 - **The API** checks every math field in `create_scene` and `update_scene`, parameters and slider ranges included; a change of title alone checks nothing. It reads the same grammar: a generic interpreter for the JSON, 37 lines of Python in the spike, about 0.3 ms a string. CI fails when the JSON is out of date, as it does for the API clients.
 - **Not in `MathText`**, the schema type, which also runs on every read, on `Scene.save()` and inside the legacy translator.
 - **A refused save names the item, the field and the position.** The editor shows it there; today a refused save says only that it failed.
 - **The editor makes one repair.** After a decimal, MathLive leaves typed parentheses plain: `2.5cos(2x)` gives `2.5\cos(2x)`. On each input the field fences matched plain parentheses and keeps the caret, in the handler that already rewrites non-ASCII text, and undo steps past the plain state as it does there. A paste gets the same repair, and whatever is still outside the grammar the parser marks.
 - **Other app text comes inside**: the default key bindings that insert text outside the grammar are removed (`alt+5` inserts `\infty`; also `alt+o`, `alt+shift+v`, `alt+\`, and any others [test 2](#tests) finds), the virtual keyboard's keys with plain parentheses get fences, and the item defaults and seed scenes are edited by hand. `\ell` is in the table, and gets an `ell` shortcut and a keyboard key.
-- **The legacy translator makes two migrations.** It turns a math3d-react scene into this app's form on every read. It fences the plain parentheses that remain, nearly all on the left side of a definition (`f(x)` becomes `f\left(x\right)`), and it removes the spaces MathLive would delete.
-- **Scenes saved by this app get the same two as a data migration**, as migration 0029 did for brackets, because the translator never runs for them.
+- **The legacy translator makes three migrations.** It turns a math3d-react scene into this app's form on every read. It fences the plain parentheses that remain, nearly all on the left side of a definition (`f(x)` becomes `f\left(x\right)`); it removes the spaces that change nothing, which are those beside an operator, bracket or comma, around a command, and at either end; and it writes a `*` after a command as `\cdot`.
+- **Scenes saved by this app get the same three as a data migration**, as migration 0029 did for brackets, because the translator never runs for them.
 - **The parser gets four fixes**, each for text in the grammar that it misreads today:
   - an unmatched plain bracket inside a group: `\sqrt{1)+(2}` reads as `sqrt(1)+(2)`, and becomes an error;
   - a fence with a brace on one side only: `\left(1+2\right\}` reads as `(1+2)`, and becomes an error;
   - `\lbrace`, `\rbrace` and `\vert` read as names, and are to read as `\{`, `\}` and `|` do;
-  - a `cases` after a name is an explicit product, so `1/X\begin{cases}…` is `(1/X)` times the cases where `1/2\begin{cases}…` is 1 over the product, and `X^x` differs from `X^{x}`. It is to multiply as any two things written side by side do.
+  - a `cases` after a name is an explicit product, so `1/x\begin{cases}…` is `(1/x)` times the cases where `1/x y` and `1/x^{2}\begin{cases}…` divide by the product. It is to multiply as any two things written side by side do.
 
 ### Tests
 
@@ -182,7 +183,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 Where the grammar above stands, with MathLive 0.111.4:[^results]
 
-- **Legacy corpus:** all but 174 of 316,703 translated strings are in the grammar after the two migrations, and neither migration changes how any string parses. For every string inside, the rewrite is in the grammar and parses the same.
+- **Legacy corpus:** all but 111 of 316,703 translated strings are in the grammar after the migrations, and no migration changes how any string parses. For every string inside, the rewrite is in the grammar and parses the same.
 - **Generated and mutated:** 700,000 more strings in the grammar. The rewrite of each is in the grammar and parses the same. A larger run on an earlier draft found the `cases` reading among the parser's fixes above.
 - **Typing:** in 549 key sequences, every final state outside the grammar is an error today but one: a prime after a prime or a script, `"`, a non-ASCII character, a lone `*`. The one is `a~b`, which the parser reads as a product.
 
@@ -202,10 +203,10 @@ Where the grammar above stands, with MathLive 0.111.4:[^results]
 - **A save can be refused.** The parser has marked the field by then, so in the editor the refusal is never the first notice. From the editor it means a paste, or a MathLive behaviour the tests have not met; each refusal is reported, so the tests can be taught it.
 - **Whoever writes LaTeX outside the editor writes this dialect.** `\sin(x)`, `f(x)=x^2` and `a + b` are refused; `\sin\left(x\right)`, `f\left(x\right)=x^2` and `a+b` are stored. The refusal gives the position. A client may tidy its own input before posting; the API does not.
 - **This is the validation of posted math that ADR-0013 names** as one condition for opening the CLI beyond staff accounts.
-- **174 legacy strings stay outside the grammar**, 80 of which evaluate today. Their fields will show an error, and such a scene saves only once they are changed. They are quoted strings (`"C4"`), commands outside the table (`\hbar`, `\nabla`), an empty group holding a space, primes, a space between a number and a letter, and a few others. Each kind would need its own rule to admit.
+- **111 legacy strings stay outside the grammar**, 63 of which the parser reads today. Their fields will show an error, and such a scene saves only once they are changed. They are quoted strings (`"C4"`), commands outside the table (`\hbar`, `\nabla`), primes, a space between a number and a letter, and a few others. Each kind would need its own rule to admit.
 - **The grammar is stricter than the parser is today.** `\hat e` without braces, `\sqrt[3]{x}`, `{a+b}^2`, `\hbar` (as the name `hbar`) and any space around an operator are read today and are outside the grammar.
 - **A command is in the table or it is refused.** A new shortcut whose command is missing fails test 2.
-- **Other writers are not checked:** the legacy translator (the 174 strings, and whatever the old site saves from now on), Django admin, and data migrations. Seed scenes are covered by test 2.
+- **Other writers are not checked:** the legacy translator (the 111 strings, and whatever the old site saves from now on), Django admin, and data migrations. Seed scenes are covered by test 2.
 - **Peggy's messages are not fit to show a user**, so the parser words its own from the position. Its generated parser overflows the stack near 2,000 nested fences, so the depth limit is checked before parsing.
 - **The tests are evidence, not proof**, and they cover the MathLive version they ran on. A typing bug that leaves valid text with the wrong meaning passes all of them.
 - **The grammar gives the parser a tree to read.** Replacing the parser's text rules with one function from that tree to mathjs text would remove their ordering and make two spellings of one tree mean the same by construction. It is not decided here.
@@ -221,6 +222,6 @@ Where the grammar above stands, with MathLive 0.111.4:[^results]
 - **A report-only stage before refusing**, in which a save outside the grammar is stored and reported. It would store the text the grammar exists to keep out, and until math3d.org moves to this app too few scenes are saved for it to report much.
 - **MathJSON as the stored format.** MathLive 0.111 no longer reads or writes it; loading it goes through LaTeX text, so the bracket problem remains; `xy` becomes a product; and `(1+2` keeps only an error.
 - **Run the JavaScript parser inside Django.** It works (quickjs-ng gave Node's answers on 1,092 strings), but a check of form does not need it.
-- **Our own expression parser in place of mathjs's.** The form grammar is ours; operator precedence stays mathjs's, pinned by its version. Nothing found so far needs more.
+- **Our own expression parser in place of mathjs's.** The grammar is ours; operator precedence stays mathjs's, pinned by its version. Nothing found so far needs more.
 
-[^results]: Stored strings: 227,802 inside as they are, 85,800 after the spaces are removed, 2,927 after parentheses are fenced. Of the 132,624 strings MathLive wrote, 132,227 are inside as they are, 346 after fencing, 51 outside. Generated: 72,686 strings from one seed. Mutated: 631,218. While braces could still be a factor, 301,780 generated and 1,563,271 mutated strings gave the same result but for two readings: the `cases` one, and `{\placeholder{}}`. Typing: 4,219 states, of which 53 are outside, most of them `0.5\sin(` before its closing parenthesis. In Chromium, in the app's own field, the repair kept the caret in seven sequences, and undo and redo stepped past the plain state in two. The Python interpreter agreed with Peggy on 157,218 strings. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export; the test in CI uses `setValue` and `getValue("latex-unstyled")` on a field in a DOM shim, which gave the same text on the 24 strings compared. Parses were not compared for the 359 corpus strings over 3,000 characters.
+[^results]: Stored strings: 227,796 inside as they are, 88,796 more after the migrations. Of the 132,624 strings MathLive wrote, 132,222 are inside as they are, 346 after fencing, 56 outside. Generated: 72,686 strings from one seed. Mutated: 631,218. While braces could still be a factor, 301,780 generated and 1,563,271 mutated strings gave the same result but for two readings: the `cases` one, and `{\placeholder{}}`. Typing: 4,219 states, of which 53 are outside, most of them `0.5\sin(` before its closing parenthesis. In Chromium, in the app's own field, the repair kept the caret in seven sequences, and undo and redo stepped past the plain state in two. The Python interpreter agreed with Peggy on 157,218 strings. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export; the test in CI uses `setValue` and `getValue("latex-unstyled")` on a field in a DOM shim, which gave the same text on the 24 strings compared. Parses were not compared for the 359 corpus strings over 3,000 characters.
