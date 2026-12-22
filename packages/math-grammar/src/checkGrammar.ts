@@ -1,8 +1,27 @@
-import {
-  parse,
-  SyntaxError as GrammarSyntaxError,
-  // eslint-disable-next-line import/extensions -- lint resolves this to the .d.ts beside it
-} from "./generated/grammarParser.js";
+import grammar from "./generated/grammar.json" with { type: "json" };
+
+/** A node of `grammar.json`: Peggy's syntax tree for `grammar.peggy`. */
+type Node =
+  | { type: "rule_ref"; name: string }
+  | { type: "literal"; value: string }
+  | { type: "class"; parts: (string | [string, string])[] }
+  | { type: "sequence"; elements: Node[] }
+  | { type: "choice"; alternatives: Node[] }
+  | {
+      type:
+        | "group"
+        | "optional"
+        | "zero_or_more"
+        | "one_or_more"
+        | "simple_and"
+        | "simple_not";
+      expression: Node;
+    };
+
+const { rules } = grammar as unknown as {
+  rules: { name: string; expression: Node }[];
+};
+const RULES = new Map(rules.map(({ name, expression }) => [name, expression]));
 
 const MAX_LENGTH = 50_000;
 const MAX_DEPTH = 100;
@@ -15,7 +34,8 @@ type GrammarCheck =
       reason: "grammar" | "length" | "depth";
       /**
        * Where reading stopped: the start of a command or character, or the
-       * text's length when the text ends too soon. `MAX_LENGTH` for `length`.
+       * text's length when the text reads to its end and more is wanted.
+       * `MAX_LENGTH` for `length`.
        */
       offset: number;
     };
@@ -27,8 +47,8 @@ const CLOSES = new Set(["}", "\\right", "\\end"]);
 
 /**
  * The index at which `text` nests deeper than `MAX_DEPTH` groups, if it does.
- * The braces of an environment's name and column list count too: over the
- * parser's own nesting, never under it.
+ * The braces of an environment's name count too: over the reader's own
+ * nesting, never under it.
  */
 const tooDeepAt = (text: string): number | undefined => {
   let depth = 0;
@@ -45,26 +65,93 @@ const tooDeepAt = (text: string): number | undefined => {
   return undefined;
 };
 
-/** The start and end of the command or character that holds index `at`, or `[at, at]` at the end. */
-const tokenAt = (text: string, at: number): [number, number] => {
+/** The start of the command or character that holds index `at`; `at` itself at the end. */
+const tokenStart = (text: string, at: number): number => {
   // eslint-disable-next-line no-restricted-syntax
   for (const match of text.matchAll(TOKEN)) {
-    const end = match.index + match[0].length;
-    if (end > at) return [match.index, end];
+    if (match.index + match[0].length > at) return match.index;
   }
-  return [at, at];
+  return at;
 };
 
-/** The token at which the generated parser stops reading `text`, if it does. */
-const stop = (text: string): [number, number] | undefined => {
-  try {
-    parse(text);
-    return undefined;
-  } catch (err) {
-    if (!(err instanceof GrammarSyntaxError)) throw err;
-    // Peggy stops inside an unknown command's name, after its backslash.
-    return tokenAt(text, err.location.start.offset);
-  }
+/**
+ * Reads `text` by the grammar, as a PEG: an ordered choice takes its first
+ * alternative that reads, and a repetition takes all it can. Returns
+ * `undefined` when all of `text` reads, else the furthest index at which a
+ * literal, a class or a `!` failed outside a lookahead.
+ */
+const furthestFailure = (text: string): number | undefined => {
+  let furthest = 0;
+  let lookaheads = 0;
+  const fail = (at: number): -1 => {
+    if (lookaheads === 0 && at > furthest) furthest = at;
+    return -1;
+  };
+  /** The index after `node`, read from `at`, or -1 when it does not read there. */
+  const read = (node: Node, at: number): number => {
+    switch (node.type) {
+      case "rule_ref":
+        return read(RULES.get(node.name)!, at);
+      case "group":
+        return read(node.expression, at);
+      case "literal":
+        return text.startsWith(node.value, at)
+          ? at + node.value.length
+          : fail(at);
+      case "class": {
+        const char = text[at];
+        const has =
+          char !== undefined &&
+          node.parts.some((part) =>
+            typeof part === "string"
+              ? part === char
+              : part[0] <= char && char <= part[1],
+          );
+        return has ? at + 1 : fail(at);
+      }
+      case "sequence": {
+        let end = at;
+        for (let i = 0; i < node.elements.length && end >= 0; i += 1) {
+          end = read(node.elements[i], end);
+        }
+        return end;
+      }
+      case "choice": {
+        let end = -1;
+        for (let i = 0; i < node.alternatives.length && end < 0; i += 1) {
+          end = read(node.alternatives[i], at);
+        }
+        return end;
+      }
+      case "optional": {
+        const end = read(node.expression, at);
+        return end < 0 ? at : end;
+      }
+      case "zero_or_more":
+      case "one_or_more": {
+        let end = node.type === "one_or_more" ? -1 : at;
+        for (
+          let next = read(node.expression, at);
+          next >= 0;
+          next = read(node.expression, next)
+        ) {
+          end = next;
+        }
+        return end;
+      }
+      case "simple_and":
+      case "simple_not": {
+        lookaheads += 1;
+        const reads = read(node.expression, at) >= 0;
+        lookaheads -= 1;
+        if (node.type === "simple_and") return reads ? at : -1;
+        return reads ? fail(at) : at;
+      }
+      default:
+        throw new Error(`Unknown grammar node: ${JSON.stringify(node)}`);
+    }
+  };
+  return read(rules[0].expression, 0) === text.length ? undefined : furthest;
 };
 
 /**
@@ -76,23 +163,14 @@ const checkGrammar = (text: string): GrammarCheck => {
   if (text.length > MAX_LENGTH) {
     return { ok: false, reason: "length", offset: MAX_LENGTH };
   }
-  // The generated parser overflows the stack on deep nesting, so depth is checked first.
+  // Reading recurses once per nested group, so depth is checked first.
   const deepAt = tooDeepAt(text);
   if (deepAt !== undefined) {
     return { ok: false, reason: "depth", offset: deepAt };
   }
-  const stopped = stop(text);
-  if (!stopped) return { ok: true };
-  let [offset, end] = stopped;
-  // When a `!` fails, Peggy reports a token before the refused one: a `}` of
-  // `\operatorname{abs}(x)`. Step on while the text up to and including the
-  // token reads.
-  while (end < text.length) {
-    const through = stop(text.slice(0, end));
-    if (through && through[0] < end) break;
-    [offset, end] = tokenAt(text, end);
-  }
-  return { ok: false, reason: "grammar", offset };
+  const furthest = furthestFailure(text);
+  if (furthest === undefined) return { ok: true };
+  return { ok: false, reason: "grammar", offset: tokenStart(text, furthest) };
 };
 
 export { checkGrammar, MAX_DEPTH, MAX_LENGTH };

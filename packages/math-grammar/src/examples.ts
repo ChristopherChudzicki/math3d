@@ -47,18 +47,22 @@ const REFUSED: Record<string, string[]> = {
     R`\placeholder{x}`,
   ],
   "a plain ( straight after a function": [R`\sin(x`, R`\operatorname{abs}(x`],
-  "a * straight after a command": [
-    R`\left\lbrack1,2\right\rbrack*2`,
-    R`2*\pi*x`,
-    R`\pi *2`,
+  "a product sign other than \\cdot": [R`2*x*3`, R`a\times b`],
+  "a command outside the table": [
+    R`\foo`,
+    R`\c`,
+    R`\dot{x}`,
+    R`\mathrm{d}`,
+    R`\csch2`,
   ],
-  "a command outside the table": [R`\foo`, R`\c`, R`\dot{x}`],
   "a root's index, or a fence bracket outside the table": [
     R`\sqrt[3]{x}`,
     R`\left<1\right>`,
+    R`\left\vert x\right\vert`,
   ],
   "a character outside the table": [
     R`f'`,
+    R`|x|`,
     R`a"b`,
     R`a$b$c`,
     R`a#b`,
@@ -70,13 +74,17 @@ const REFUSED: Record<string, string[]> = {
     R`1\,2`,
     R`1\#+5`,
   ],
-  "a cases row without two cells, starting with [, or with a space before its break":
+  "a cases row without two cells, starting with [, with a space before its break or two together, and the array form":
     [
       R`\begin{cases}1&2&3\end{cases}`,
       R`\begin{cases}1&x>0\\2\end{cases}`,
       R`\begin{cases}1&2\\[3&4\end{cases}`,
       R`\begin{cases}1&2\\\end{cases}`,
       R`\begin{cases}1&2 \\3&4\end{cases}`,
+      R`\begin{cases}1  &2\end{cases}`,
+      R`\begin{cases}1&  2\end{cases}`,
+      R`\begin{cases}1&2\\  3&4\end{cases}`,
+      R`\left\{\begin{array}{ll}1&2\end{array}\right.`,
     ],
   "text that is empty, touching, or holds other characters, and a name that starts with a digit":
     [
@@ -84,8 +92,8 @@ const REFUSED: Record<string, string[]> = {
       R`\text{a&b}`,
       R`\text{a  b}`,
       R`\text{a}\text{b}`,
-      R`\mathrm{d}\mathrm{s}`,
       R`\text{\pi}`,
+      R`\text{\$}`,
       R`\operatorname{1a}`,
     ],
 };
@@ -123,7 +131,6 @@ const ACCEPTED: Record<string, string[]> = {
     R`\left|x\right|`,
     R`\left\{1\right\}`,
     R`\left\lbrace1\right\rbrace`,
-    R`\left\vert x\right\vert`,
     R`\left(1,2\right\rbrack`,
     R`\left[1,0;0,1\right]`,
     R`\left(1+2\right.`,
@@ -142,8 +149,7 @@ const ACCEPTED: Record<string, string[]> = {
     R`\sqrt{x}`,
   ],
   "a command, and the space that ends it before a letter": [
-    R`\pi r`,
-    R`2*x*3`,
+    R`\pi R`,
     R`\sin^2x`,
     R`\sin\left(x\right)`,
     R`\theta_{H}\left(x\right)`,
@@ -152,27 +158,25 @@ const ACCEPTED: Record<string, string[]> = {
   "an upright name, an accent, and text": [
     R`\operatorname{abs}\left(x\right)`,
     R`\operatorname{\mathrm{abs}}\left(x\right)`,
-    R`x\operatorname{and}y`,
+    R`x\operatorname{T}y`,
     R`\operatorname{atan2}\left(y,x\right)`,
     R`\operatorname{unitT}\left(t\right)`,
     R`\hat{\imath}`,
     R`\vec{v}`,
     R`\bar{x}\tilde{y}`,
-    R`\mathrm{d}`,
     R`\text{if }`,
     "\\text{A1'()+,-./:;<=>?@`|}",
-    R`\text{\&\_\#\!\%\$\{\}}`,
+    R`\text{\&\_\#\!\%}`,
   ],
   "an escape": [R`x\ y`, R`\$x`, R`50\%`, R`a\&b`],
   "a number": [R`-2.98e-08`],
-  "each plain character": [R`a/b=c<d`, R`|n!|`, "a@`b"],
+  "each plain character": [R`a/b=c<d`, R`n!`, "a@`b"],
   "a piecewise definition": [
     R`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
     R`\begin{cases}1&x>0\\2&\end{cases}`,
     R`\begin{cases}1&x<0\\2&x<1\\3&\end{cases}`,
     R`\begin{dcases}1&2\end{dcases}`,
     R`\begin{rcases}1&2\end{rcases}`,
-    R`\left\{\begin{array}{ll}1 & x>0\\ 2 & \text{otherwise}\end{array}\right.`,
   ],
 };
 

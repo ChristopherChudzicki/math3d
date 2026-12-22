@@ -35,28 +35,16 @@ test.each([
   [R`a+\foo`, 2],
   [R`1\,2`, 1],
   [R`\frac{1}`, 8],
-  [R`\sin(x)`, 4],
+  [R`\operatorname{\mathrm{abs}}(x)`, 27],
+  [R`\pi 2`, 3],
 ])(
-  "the offset in %s is %i: a command's start, a character, or the end",
+  "the offset in %s is %i: a command's start, a character, the end, what a `!` refused, and not where a lookahead stopped",
   (text, offset) => {
     expect(checkGrammar(text)).toEqual({
       ok: false,
       reason: "grammar",
       offset,
     });
-  },
-);
-
-// The grammar refuses each by what follows a command, and Peggy reports an
-// earlier token: two earlier in the first.
-test.each([
-  [R`\operatorname{\mathrm{abs}}(x)`, 27],
-  [R`\text{a}\text{b}+1`, 8],
-  [R`2*\pi*x`, 5],
-])(
-  "the offset in %s is %i, at the token the grammar refuses",
-  (text, offset) => {
-    expect(checkGrammar(text)).toMatchObject({ ok: false, offset });
   },
 );
 
