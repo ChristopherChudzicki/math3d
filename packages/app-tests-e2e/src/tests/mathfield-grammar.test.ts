@@ -206,6 +206,18 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       [..."[1,2,x_1]+1"],
       String.raw`\left\lbrack1,2,x_1\right\rbrack+1`,
     ],
+    // Stock MathLive leaves a "(" typed after a decimal number plain, here
+    // straight after a function, where the grammar refuses one.
+    [
+      "a function's parenthesis after a decimal number",
+      [..."2.5cos(2x)+1"],
+      String.raw`2.5\cos\left(2x\right)+1`,
+    ],
+    [
+      "a parenthesis after a decimal number, closed from inside a superscript",
+      [..."0.5(x^a)+1"],
+      String.raw`0.5\left(x^{a}\right)+1`,
+    ],
     [
       "a root over bars",
       [..."sqrtx", "ArrowRight", ..."/|y|"],
