@@ -139,6 +139,17 @@ test.describe("A key whose text the grammar refuses is swallowed", () => {
       ["y", "Home", ..."otherwise", "ArrowRight", " "],
       String.raw`\text{otherwise}y`,
     ],
+    // MathLive alone writes "\,\middle{\vert}\,", set-builder notation.
+    [
+      "a bar directly inside braces, and the caret stays there",
+      [..."{x|y"],
+      String.raw`\left\lbrace xy\right\rbrace`,
+    ],
+    [
+      "a bar directly inside braces, before a fraction",
+      [..."{1/2", "Home", "ArrowRight", "|", "y"],
+      String.raw`\left\lbrace y\frac12\right\rbrace`,
+    ],
   ];
   cases.forEach(([name, keys, expected]) => {
     test(name, async ({ page, prepareScene }) => {
@@ -219,6 +230,21 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       [..."otherwise if x"],
       String.raw`\text{otherwise if x}`,
     ],
+    [
+      "a bar in parentheses inside braces",
+      [..."{(x|"],
+      String.raw`\left\lbrace\left(x\left|\right|\right)\right\rbrace`,
+    ],
+    [
+      "a bar around a selection inside braces",
+      [..."{xy", "Shift+ArrowLeft", "|"],
+      String.raw`\left\lbrace x\left|y\right|\right\rbrace`,
+    ],
+    [
+      "a bar inside braces whose closing side is deleted",
+      ["{", "x", "ArrowRight", "Backspace", "|"],
+      String.raw`\left\lbrace x\left|\right|\right.`,
+    ],
     // In each the second key lands beside the first only if the caret was
     // kept.
     [
@@ -250,11 +276,7 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
   // with them.
   const outside: [name: string, keys: string[]][] = [
     [
-      String.raw`a bar typed inside braces (MathLive writes \,\middle{\vert}\,)`,
-      [..."{x|"],
-    ],
-    [
-      String.raw`a digit typed at the start of a function's name (\operatorname{2\mathrm{abs}})`,
+      String.raw`a digit typed at the start of a function's name (MathLive writes \operatorname{2\mathrm{abs}})`,
       [..."abs(x", "Home", "ArrowRight", "2"],
     ],
     [

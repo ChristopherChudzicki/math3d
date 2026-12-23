@@ -42,9 +42,33 @@ const writesSecondSpace = (mf: MathfieldElement): boolean => {
   );
 };
 
+/** A fence with a brace on both sides, in either spelling. */
+const BRACE_FENCE = /^\\left(\\lbrace|\\\{).*\\right(\\rbrace|\\\})$/s;
+
+/**
+ * The LaTeX of the atom whose group holds the caret: the first atom to the
+ * right that is less deep, since an atom's offset follows its children's
+ * (closers.ts).
+ */
+const holderLatex = (mf: MathfieldElement): string => {
+  const depth = (offset: number) => mf.getElementInfo(offset)?.depth ?? 0;
+  for (let offset = mf.position + 1; offset <= mf.lastOffset; offset += 1) {
+    if (depth(offset) < depth(mf.position)) return latexAt(mf, offset);
+  }
+  return "";
+};
+
+/**
+ * Whether a `|` typed now would be set-builder notation: with the caret
+ * directly inside braces, MathLive (0.111) writes `\,\middle{\vert}\,`.
+ */
+const writesMiddleBar = (mf: MathfieldElement): boolean =>
+  mf.selectionIsCollapsed && BRACE_FENCE.test(holderLatex(mf));
+
 const isSwallowed = (mf: MathfieldElement, key: string): boolean => {
   if (key === " ") return writesSecondSpace(mf);
-  return mf.mode === "text" ? TEXT_REFUSED.test(key) : MATH_KEYS.has(key);
+  if (mf.mode === "text") return TEXT_REFUSED.test(key);
+  return MATH_KEYS.has(key) || (key === "|" && writesMiddleBar(mf));
 };
 
 /**
