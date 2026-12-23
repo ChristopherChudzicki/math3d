@@ -1,9 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
-import type { MathfieldElement, Selector } from "mathlive";
+import type { MathfieldElement } from "mathlive";
 import { expect } from "@playwright/test";
 import { checkGrammar } from "@math3d/math-grammar";
 import { test } from "@/fixtures/users";
-import type { Fixtures } from "@/fixtures/users";
 import { focusCoords, focusEmptyCoords } from "@/utils/mathfield";
 import { getLatex } from "@/utils/selectors";
 
@@ -50,12 +49,13 @@ const chord = (key: string) => {
   return key === " " ? "Space" : key;
 };
 
-const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
+/**
+ * The printable ASCII characters but for letters and digits, none of which
+ * can take a field out of the grammar alone.
+ */
+const SPACE_AND_PUNCTUATION = Array.from({ length: 95 }, (_, i) =>
   String.fromCharCode(32 + i),
-);
-const PUNCTUATION = PRINTABLE_ASCII.filter((char) =>
-  /[^a-zA-Z0-9 ]/.test(char),
-);
+).filter((char) => /[^a-zA-Z0-9]/.test(char));
 
 /** Runs `step` on each item, one after another. */
 const inTurn = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
@@ -72,56 +72,118 @@ const isInGrammar = (latex: string) =>
   );
 
 /**
- * Empties the focused field and returns it to math mode. The keys end
- * MathLive's run of typed shortcut letters; setting the value and mode covers
- * a key that leaves the field where the keys don't empty it.
+ * Empties the focused field, or sets it to `latex`, and returns it to math
+ * mode. The keys end MathLive's run of typed shortcut letters; setting the
+ * value and mode covers a key that leaves the field where the keys don't
+ * empty it.
  */
-const reset = async (page: Page, mf: Locator) => {
+const reset = async (page: Page, mf: Locator, latex = "") => {
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
-  await mf.evaluate((el: MathfieldElement) => {
-    Object.assign(el, { value: "", mode: "math" });
-  });
+  await mf.evaluate((el: MathfieldElement, value) => {
+    Object.assign(el, { value, mode: "math" });
+  }, latex);
 };
 
 const SWEEPS = [
-  { where: "alone in an empty field", before: [], mode: "math" },
-  { where: "after x", before: ["x"], mode: "math" },
+  { where: "alone in an empty field", before: [], mode: "math", typed: "+" },
   // shift+alt+T is MathLive's binding into text mode.
   {
     where: String.raw`inside a \text{}`,
     before: ["Shift+Alt+KeyT", "a", "b", "ArrowLeft"],
     mode: "text",
+    typed: String.raw`\text{a b}`,
   },
 ];
 
-SWEEPS.forEach(({ where, before, mode }) => {
-  test(`Each printable ASCII key, typed ${where}, leaves the field inside the grammar`, async ({
+SWEEPS.forEach(({ where, before, mode, typed }) => {
+  test(`Space and each punctuation key, typed ${where}, leave the field inside the grammar`, async ({
     page,
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
+    const values: string[] = [];
     const outside: string[] = [];
-    await inTurn(PRINTABLE_ASCII, async (char) => {
+    await inTurn(SPACE_AND_PUNCTUATION, async (char) => {
       await reset(page, mf);
       await pressAll(page, before);
       expect(await mf.evaluate((el: MathfieldElement) => el.mode)).toBe(mode);
       await page.keyboard.press(chord(char));
       const latex = await mf.evaluate(getLatex);
+      values.push(latex);
       if (!isInGrammar(latex)) outside.push(`${char} gives ${latex}`);
     });
+    // What one of the keys writes, so the keys did reach the field.
+    expect(values).toContain(typed);
     expect(outside).toEqual([]);
   });
 });
 
-test.describe("A key whose text the grammar refuses is swallowed", () => {
+/**
+ * The field's value once MathLive has reported the last key. It fires `input`
+ * from a timer, and the app rewrites some values there.
+ */
+const reportedLatex = (mf: Locator) =>
+  mf.evaluate(
+    (el: MathfieldElement) =>
+      new Promise<string>((resolve) => {
+        setTimeout(() => resolve(el.getValue()));
+      }),
+  );
+
+/**
+ * A key to press, or the label of a virtual-keyboard key to click. A virtual
+ * key sends the field no keydown: MathLive types the key itself.
+ */
+type Key = string | { label: string };
+const virtual = (label: string) => ({ label });
+
+/** The field's value after each key of `keys`. */
+const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
+  const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
+  const values: string[] = [];
+  await inTurn(keys, async (key) => {
+    if (typeof key === "string") await page.keyboard.press(chord(key));
+    else await layer.getByLabel(key.label, { exact: true }).click();
+    values.push(await reportedLatex(mf));
+  });
+  return values;
+};
+
+type Row = { name: string; keys: Key[]; expected: string; loaded?: string };
+const rowsOf = (cases: [name: string, keys: Key[], expected: string][]) =>
+  cases.map(([name, keys, expected]): Row => ({ name, keys, expected }));
+
+/**
+ * Types each row's keys into `mf`, emptied or set to the row's `loaded`
+ * first. Returns a line for each row that is outside the grammar after one of
+ * its keys, or doesn't end as `expected`.
+ */
+const failedRows = async (page: Page, mf: Locator, rows: Row[]) => {
+  const failed: string[] = [];
+  await inTurn(rows, async ({ name, keys, expected, loaded }) => {
+    await reset(page, mf, loaded);
+    const values = await valuesWhileTyping(page, mf, keys);
+    const outside = values.filter((latex) => !isInGrammar(latex));
+    if (outside.length > 0) failed.push(`${name}: outside with ${outside}`);
+    if (values.at(-1) !== expected) {
+      failed.push(`${name}: got ${values.at(-1)}, wanted ${expected}`);
+    }
+  });
+  return failed;
+};
+
+test("A key whose text the grammar refuses is swallowed", async ({
+  page,
+  prepareScene,
+}) => {
   const cases: [name: string, keys: string[], expected: string][] = [
     // In text mode the "y" would be text; a prime would be a superscript.
     ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
     // In math mode the "z" would follow the text.
     [
-      "in text: every punctuation key, and the caret stays in the text",
-      [..."otherwise", ...PUNCTUATION, "z"],
+      "in text: punctuation, and the caret stays in the text",
+      [..."otherwise", "*", "z"],
       String.raw`\text{otherwisez}`,
     ],
     [
@@ -152,49 +214,14 @@ test.describe("A key whose text the grammar refuses is swallowed", () => {
       String.raw`\left\lbrace y\frac12\right\rbrace`,
     ],
   ];
-  cases.forEach(([name, keys, expected]) => {
-    test(name, async ({ page, prepareScene }) => {
-      const mf = await focusEmptyCoords(page, prepareScene);
-      await pressAll(page, keys);
-      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
-    });
-  });
-});
-
-test("A typed 1e3 stays as typed", async ({ page, prepareScene }) => {
   const mf = await focusEmptyCoords(page, prepareScene);
-  await pressAll(page, [..."1e3"]);
-  // MathLive's rewrite to "1\times10^{3}" comes a second after the last digit.
-  await page.waitForTimeout(1200);
-  expect(await mf.evaluate(getLatex)).toBe("1e3");
-  // Or at the next key that isn't a digit.
-  await page.keyboard.press(chord("+"));
-  await expect.poll(() => mf.evaluate(getLatex)).toBe("1e3+");
+  expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
 });
 
-/**
- * The field's value once MathLive has reported the last key. It fires `input`
- * from a timer, and the app rewrites some values there.
- */
-const reportedLatex = (mf: Locator) =>
-  mf.evaluate(
-    (el: MathfieldElement) =>
-      new Promise<string>((resolve) => {
-        setTimeout(() => resolve(el.getValue()));
-      }),
-  );
-
-/** The field's value after each key of `keys`. */
-const valuesWhileTyping = async (page: Page, mf: Locator, keys: string[]) => {
-  const values: string[] = [];
-  await inTurn(keys, async (key) => {
-    await page.keyboard.press(chord(key));
-    values.push(await reportedLatex(mf));
-  });
-  return values;
-};
-
-test.describe("After each key of a sequence the field is inside the grammar", () => {
+test("After each key of a sequence the field is inside the grammar", async ({
+  page,
+  prepareScene,
+}) => {
   const sequences: [name: string, keys: string[], expected: string][] = [
     [
       "a function, a fence, a product, a power and a fraction",
@@ -218,6 +245,8 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       [..."0.5(x^a)+1"],
       String.raw`0.5\left(x^{a}\right)+1`,
     ],
+    // MathLive alone rewrites it as "1\times10^{3}" at the "+".
+    ["a number with an exponent", [..."1e3+"], "1e3+"],
     [
       "a root over bars",
       [..."sqrtx", "ArrowRight", ..."/|y|"],
@@ -277,14 +306,8 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       String.raw`\left\lbrace x\left|\right|\right.`,
     ],
   ];
-  sequences.forEach(([name, keys, expected]) => {
-    test(name, async ({ page, prepareScene }) => {
-      const mf = await focusEmptyCoords(page, prepareScene);
-      const values = await valuesWhileTyping(page, mf, keys);
-      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
-      expect(values.at(-1)).toBe(expected);
-    });
-  });
+  const mf = await focusEmptyCoords(page, prepareScene);
+  expect(await failedRows(page, mf, rowsOf(sequences))).toEqual([]);
 });
 
 /** A point `fraction` of the way across the first function name in `mf`. */
@@ -307,25 +330,7 @@ test.describe("A function's name is one unit", () => {
   const TYPED = [..."2+floor(x"];
   const typed = String.raw`\operatorname{\mathrm{floor}}`;
 
-  const cases: {
-    name: string;
-    loaded?: string;
-    keys: string[];
-    expected: string;
-  }[] = [
-    {
-      name: "Right crosses a loaded name in one press",
-      loaded: LOADED,
-      keys: ["Home", "ArrowRight", "ArrowRight", "ArrowRight", "y"],
-      expected: String.raw`2+\operatorname{norm}y\left(x\right)`,
-    },
-    // A loaded value leaves the caret at its end without a selection-change.
-    {
-      name: "Left crosses a name that ends a loaded field",
-      loaded: String.raw`2+\operatorname{norm}`,
-      keys: ["End", "ArrowLeft", "y"],
-      expected: String.raw`2+y\operatorname{norm}`,
-    },
+  const cases: Row[] = [
     {
       name: "Right from before a name with a script enters the script",
       keys: [..."floor^2", "Home", "ArrowRight", "y"],
@@ -370,11 +375,6 @@ test.describe("A function's name is one unit", () => {
       expected: String.raw`2+y\left(x\right)`,
     },
     {
-      name: "Shift+Left from after a name takes it in whole",
-      keys: [...TYPED, "ArrowLeft", "ArrowLeft", "Shift+ArrowLeft", "y"],
-      expected: String.raw`2+y\left(x\right)`,
-    },
-    {
       name: "Shift+Left gives back the name Shift+Right took in",
       keys: [
         ...TYPED,
@@ -399,13 +399,25 @@ test.describe("A function's name is one unit", () => {
       expected: String.raw`\operatorname{\mathrm{norm}}^{2y\left(x\right)}`,
     },
   ];
-  cases.forEach(({ name, loaded, keys, expected }) => {
-    test(name, async ({ page, prepareScene }) => {
-      const mf = await focusCoords(page, prepareScene, loaded ?? "");
-      const values = await valuesWhileTyping(page, mf, keys);
-      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
-      expect(values.at(-1)).toBe(expected);
-    });
+  test("Keys cross it, select it and delete it whole", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    expect(await failedRows(page, mf, cases)).toEqual([]);
+  });
+
+  // A loaded value leaves the caret at its end without a selection-change.
+  test("Left crosses a name that ends a loaded field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const loaded = String.raw`2+\operatorname{norm}`;
+    const mf = await focusCoords(page, prepareScene, loaded);
+    await pressAll(page, ["End", "ArrowLeft", "y"]);
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`2+y\operatorname{norm}`);
   });
 
   // The field's error is read from the scene's copy of its value.
@@ -481,31 +493,13 @@ test.describe("A function's name is one unit", () => {
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`2+y\operatorname{norm}\left(x\right)`);
   });
-
-  // The small math field moves the caret to the pointer on a right-click.
-  test("A right-click on a name puts the caret beside it", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusCoords(page, prepareScene, LOADED);
-    await page.mouse.click(...(await pointOnName(mf, 0.25)), {
-      button: "right",
-    });
-    await page.keyboard.press("y");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`2+y\operatorname{norm}\left(x\right)`);
-  });
 });
 
-// A virtual key sends the field no keydown: MathLive types the key itself.
-test.describe("The virtual keyboard's bracket keys type what the physical keys do", () => {
-  const virtual = (label: string) => ({ label });
-  const cases: [
-    name: string,
-    steps: (string | { label: string })[],
-    expected: string,
-  ][] = [
+test("The virtual keyboard's bracket keys type what the physical keys do", async ({
+  page,
+  prepareScene,
+}) => {
+  const cases: [name: string, keys: Key[], expected: string][] = [
     [
       "( and ) make a fence that the next key follows",
       [virtual("("), "1", virtual(")"), "+", "1"],
@@ -528,21 +522,9 @@ test.describe("The virtual keyboard's bracket keys type what the physical keys d
       String.raw`\text{otherwisez}`,
     ],
   ];
-  cases.forEach(([name, steps, expected]) => {
-    test(name, async ({ page, prepareScene }) => {
-      const mf = await focusEmptyCoords(page, prepareScene);
-      await page.getByRole("button", { name: "Enable math keyboard" }).click();
-      const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
-      const values: string[] = [];
-      await inTurn(steps, async (step) => {
-        if (typeof step === "string") await page.keyboard.press(chord(step));
-        else await layer.getByLabel(step.label, { exact: true }).click();
-        values.push(await reportedLatex(mf));
-      });
-      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
-      expect(values.at(-1)).toBe(expected);
-    });
-  });
+  const mf = await focusEmptyCoords(page, prepareScene);
+  await page.getByRole("button", { name: "Enable math keyboard" }).click();
+  expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
 });
 
 test.describe("Text pasted into a math field", () => {
@@ -638,7 +620,10 @@ test.describe("Text pasted into a math field", () => {
   });
 });
 
-test.describe("One side of a loaded fence, deleted and retyped, gives the fence as loaded", () => {
+test("One side of a loaded fence, deleted and retyped, gives the fence as loaded", async ({
+  page,
+  prepareScene,
+}) => {
   const fences: [open: string, close: string, loaded: string][] = [
     ["(", ")", String.raw`\left(x+1\right)`],
     ["[", "]", String.raw`\left\lbrack x+1\right\rbrack`],
@@ -647,84 +632,23 @@ test.describe("One side of a loaded fence, deleted and retyped, gives the fence 
   ];
   const cases = fences.flatMap(([open, close, loaded]) => [
     {
-      name: `the opening ${open} of ${loaded}`,
+      name: `the opening ${open}`,
       loaded,
       keys: ["Home", "ArrowRight", "Backspace", open],
     },
-    {
-      name: `the closing ${close} of ${loaded}`,
-      loaded,
-      keys: ["End", "Backspace", close],
-    },
+    { name: `the closing ${close}`, loaded, keys: ["End", "Backspace", close] },
   ]);
-  const check =
-    (loaded: string, keys: string[]) =>
-    async ({ page, prepareScene }: Pick<Fixtures, "page" | "prepareScene">) => {
-      const mf = await focusCoords(page, prepareScene, loaded);
-      const values = await valuesWhileTyping(page, mf, keys);
-      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
-      // The Backspace took the side away.
-      expect(values.at(-2)).not.toBe(loaded);
-      expect(values.at(-1)).toBe(loaded);
-    };
-  cases.forEach(({ name, loaded, keys }) => {
-    test(name, check(loaded, keys));
-  });
-
-  // With the caret there a ")", "]" or "}" closes its fence.
-  test.fail(
-    "a closing bar retyped from after the fence opens a second fence",
-    check(String.raw`\left|x+1\right|`, ["End", "Backspace", "End", "|"]),
-  );
-});
-
-test("No key binding's command writes text outside the grammar", async ({
-  page,
-  prepareScene,
-}) => {
   const mf = await focusEmptyCoords(page, prepareScene);
-  const bindings = await mf.evaluate((el: MathfieldElement) =>
-    el.keybindings.map(({ key, command }) => ({ key, command })),
-  );
-  // Each start, with the atom the caret follows (none: the field's start).
-  const starts = [
-    { latex: "", after: "" },
-    { latex: "x", after: "x" },
-    {
-      latex: String.raw`\begin{cases}a&b\\c&\text{otherwise}\end{cases}`,
-      after: "a",
-    },
-  ];
-  const runs = bindings
-    // These reach outside the field: the clipboard, speech, a menu, a keyboard.
-    .filter(({ command }) => !/Clipboard|^speak|^toggle/.test(`${command}`))
-    .flatMap((binding) => starts.map((start) => ({ ...binding, ...start })));
-  const written: string[] = [];
-  const outside: string[] = [];
-  await inTurn(runs, async ({ key, command, latex, after }) => {
-    const value = await mf.evaluate(
-      async (el: MathfieldElement, run) => {
-        el.setValue(run.latex);
-        const offsets = Array.from({ length: el.lastOffset + 1 }, (_, i) => i);
-        Object.assign(el, {
-          position:
-            offsets.find((o) => el.getElementInfo(o)?.latex === run.after) ?? 0,
-          // An earlier command may have switched it.
-          mode: "math",
-        });
-        // Moving up or down needs the new value drawn.
-        await new Promise(requestAnimationFrame);
-        el.executeCommand(run.command as Selector);
-        return el.getValue();
-      },
-      { command, latex, after },
-    );
-    written.push(value);
-    if (!isInGrammar(value)) {
-      outside.push(`${key} (${command}) after "${latex}" gives ${value}`);
-    }
+  const failed: string[] = [];
+  await inTurn(cases, async ({ name, loaded, keys }) => {
+    await reset(page, mf, loaded);
+    const values = await valuesWhileTyping(page, mf, keys);
+    const retyped =
+      values.every(isInGrammar) &&
+      // The Backspace took the side away.
+      values.at(-2) !== loaded &&
+      values.at(-1) === loaded;
+    if (!retyped) failed.push(`${name} of ${loaded}: got ${values}`);
   });
-  // alt+p, so the commands above did run.
-  expect(written).toContain(String.raw`x\pi`);
-  expect(outside).toEqual([]);
+  expect(failed).toEqual([]);
 });

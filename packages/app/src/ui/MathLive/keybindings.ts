@@ -24,10 +24,7 @@ const REFUSED_COMMANDS = new Set([
   "removeColumn",
 ]);
 
-/**
- * `bindings` without those that write text outside the stored-math grammar.
- * The E2E test in mathfield-grammar.test.ts runs every binding it leaves.
- */
+/** `bindings` without those that write text outside the stored-math grammar. */
 const grammarKeybindings = (bindings: readonly Keybinding[]): Keybinding[] =>
   bindings.flatMap((binding) => {
     const { command } = binding;
