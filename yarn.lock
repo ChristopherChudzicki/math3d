@@ -4567,7 +4567,7 @@ __metadata:
     "@types/three": "npm:^0.146.0"
     envalid: "npm:^8.2.0"
     eslint: "npm:^8.57.1"
-    mathlive: "npm:^0.111.4"
+    mathlive: "npm:@math3d/math-live@0.111.4-math3d.2"
     sharp: "npm:^0.35.6"
     three: "npm:^0.147.0"
     tiny-invariant: "npm:^1.3.3"
@@ -4633,7 +4633,7 @@ __metadata:
     marked: "npm:^18.2.1"
     mathbox: "npm:^2.3.1"
     mathbox-react: "npm:^1.0.1"
-    mathlive: "npm:^0.111.4"
+    mathlive: "npm:@math3d/math-live@0.111.4-math3d.2"
     msw: "npm:^3.0.8"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
@@ -8483,10 +8483,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mathlive@npm:^0.111.4":
-  version: 0.111.4
-  resolution: "mathlive@npm:0.111.4"
-  checksum: 10/4be0d30dfc1fd6ae166bc45c173301780e4eb03ca1ee1d8fdc3b1cc043a28ef7af6b9597937b2b9d11acc51e65768e17669af1cc79f754532dcf640d5806ab9a
+"mathlive@npm:@math3d/math-live@0.111.4-math3d.2":
+  version: 0.111.4-math3d.2
+  resolution: "@math3d/math-live@npm:0.111.4-math3d.2"
+  checksum: 10/d1b77b9c853c3dadfadb3ec1daf30be74b23cdc6fa48c2f3dfc9b8ad3cd19959f3b8565f2101f08dd2db95bd7c7a21dae01fe0230d0184b1ec4aa0a11db30edb
   languageName: node
   linkType: hard
 

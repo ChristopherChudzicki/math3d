@@ -4,4 +4,8 @@
  */
 import "mathlive/fonts.css";
 import "mathlive/static.css";
-import "mathlive";
+import { MathfieldElement } from "mathlive";
+
+// A parenthesis after a decimal number is a product here, never a repeating
+// decimal: "0.5(12)" gets the same \left(…\right) as "0.5(x)".
+MathfieldElement.repeatingDecimalParentheses = false;

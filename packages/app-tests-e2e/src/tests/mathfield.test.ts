@@ -987,3 +987,28 @@ test.describe("The piece toolbar", () => {
       .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`);
   });
 });
+
+// By default MathLive leaves a "(" typed after a decimal number plain, and a
+// ")" typed in a fraction or script never pairs with it.
+// `repeatingDecimalParentheses = false` makes it a fence.
+test.describe("A parenthesis typed after a decimal number", () => {
+  const cases = [
+    [
+      "is a fence around a fraction",
+      "0.5(1/2)+1",
+      String.raw`0.5\left(\frac12\right)+1`,
+    ],
+    [
+      "is a fence around digits alone",
+      "0.5(12)",
+      String.raw`0.5\left(12\right)`,
+    ],
+  ];
+  cases.forEach(([name, typed, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(typed);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
+  });
+});
