@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
-import { rejoinFunctionNames } from "./functionNames";
+import { keepCaretOutOfNames, rejoinFunctionNames } from "./functionNames";
 import { grammarKeybindings } from "./keybindings";
 import { handlePaste } from "./pastedText";
 import { handleSwallowedKeydown } from "./swallowedKeys";
@@ -111,6 +111,8 @@ const MathField = (props: MathfieldProps) => {
       mf.removeEventListener("paste", onPaste, { capture: true });
     };
   }, [mf]);
+
+  useEffect(() => (mf ? keepCaretOutOfNames(mf) : undefined), [mf]);
 
   useEffect(() => {
     if (!mf || !options) return undefined;

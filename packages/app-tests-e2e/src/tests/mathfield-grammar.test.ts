@@ -246,23 +246,6 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       ["{", "x", "ArrowRight", "Backspace", "|"],
       String.raw`\left\lbrace x\left|\right|\right.`,
     ],
-    // In each the second key lands beside the first only if the caret was
-    // kept.
-    [
-      String.raw`letters typed at the end of a function's name (MathLive writes \mathrm{abs}y)`,
-      [..."abs(x", "ArrowLeft", "ArrowLeft", "ArrowLeft", "y", "z"],
-      String.raw`\operatorname{absyz}\left(x\right)`,
-    ],
-    [
-      String.raw`a letter and a digit typed inside a function's name (\mathrm{a}\mathrm{y}\mathrm{bs})`,
-      [..."abs(x", "Home", "ArrowRight", "ArrowRight", "y", "2"],
-      String.raw`\operatorname{ay2bs}\left(x\right)`,
-    ],
-    [
-      String.raw`letters typed at the start of a function's name (y\mathrm{abs})`,
-      [..."abs(x", "Home", "ArrowRight", "y", "z"],
-      String.raw`\operatorname{yzabs}\left(x\right)`,
-    ],
   ];
   sequences.forEach(([name, keys, expected]) => {
     test(name, async ({ page, prepareScene }) => {
@@ -272,57 +255,192 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       expect(values.at(-1)).toBe(expected);
     });
   });
-
-  // These end outside the grammar, and no rule says what the editor does
-  // with them.
-  const outside: [name: string, keys: string[]][] = [
-    [
-      String.raw`a digit typed at the start of a function's name (MathLive writes \operatorname{2\mathrm{abs}})`,
-      [..."abs(x", "Home", "ArrowRight", "2"],
-    ],
-    [
-      String.raw`an operator typed inside a function's name (\operatorname{\mathrm{a}+\mathrm{bs}})`,
-      [..."abs(x", "Home", "ArrowRight", "ArrowRight", "+"],
-    ],
-    [
-      String.raw`a shortcut completed inside a function's name (\operatorname{\mathrm{a}\mathrm{\pi}\mathrm{bs}})`,
-      [..."abs(x", "Home", "ArrowRight", "ArrowRight", "p", "i"],
-    ],
-    [
-      String.raw`every letter of a function's name deleted (\operatorname{})`,
-      [..."abs(x", "Home", "ArrowRight", "Delete", "Delete", "Delete"],
-    ],
-  ];
-  outside.forEach(([name, keys]) => {
-    test.fail(name, async ({ page, prepareScene }) => {
-      const mf = await focusEmptyCoords(page, prepareScene);
-      const values = await valuesWhileTyping(page, mf, keys);
-      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
-    });
-  });
 });
 
-test("Undo and redo step past a function's name in pieces", async ({
-  page,
-  prepareScene,
-}) => {
-  const mf = await focusEmptyCoords(page, prepareScene);
-  const typed = String.raw`\operatorname{\mathrm{abs}}\left(x\right)`;
-  const edited = String.raw`\operatorname{absy}\left(x\right)`;
-  await pressAll(page, [
-    ..."abs(x",
-    "ArrowLeft",
-    "ArrowLeft",
-    "ArrowLeft",
-    "y",
-  ]);
-  await expect.poll(() => mf.evaluate(getLatex)).toBe(edited);
-  // MathLive's bindings where the browser reports Windows, as Playwright's
-  // Desktop Chrome does on every host.
-  await page.keyboard.press("Control+z");
-  await expect.poll(() => mf.evaluate(getLatex)).toBe(typed);
-  await page.keyboard.press("Control+Shift+z");
-  await expect.poll(() => mf.evaluate(getLatex)).toBe(edited);
+/** A point `fraction` of the way across the first function name in `mf`. */
+const pointOnName = (mf: Locator, fraction: number) =>
+  mf.evaluate((el: MathfieldElement, across) => {
+    const offsets = Array.from({ length: el.lastOffset + 1 }, (_, i) => i);
+    const bounds = offsets
+      .map((o) => el.getElementInfo(o))
+      .find((info) => info?.latex?.startsWith("\\operatorname{"))?.bounds;
+    if (!bounds) throw new Error("No function name");
+    const { x, y, width, height } = bounds;
+    return [x + width * across, y + height / 2] as const;
+  }, fraction);
+
+// MathLive alone lets the caret into the letters of a name it has no command
+// for, where an edit writes the name in pieces.
+test.describe("A function's name is one unit", () => {
+  const LOADED = String.raw`2+\operatorname{norm}\left(x\right)`;
+  // "floor" is typed through the app's shortcut.
+  const TYPED = [..."2+floor(x"];
+  const typed = String.raw`\operatorname{\mathrm{floor}}`;
+
+  const cases: {
+    name: string;
+    loaded?: string;
+    keys: string[];
+    expected: string;
+  }[] = [
+    {
+      name: "Right crosses a loaded name in one press",
+      loaded: LOADED,
+      keys: ["Home", "ArrowRight", "ArrowRight", "ArrowRight", "y"],
+      expected: String.raw`2+\operatorname{norm}y\left(x\right)`,
+    },
+    // A loaded value leaves the caret at its end without a selection-change.
+    {
+      name: "Left crosses a name that ends a loaded field",
+      loaded: String.raw`2+\operatorname{norm}`,
+      keys: ["End", "ArrowLeft", "y"],
+      expected: String.raw`2+y\operatorname{norm}`,
+    },
+    {
+      name: "Right from before a name with a script enters the script",
+      keys: [..."floor^2", "Home", "ArrowRight", "y"],
+      expected: String.raw`${typed}^{y2}`,
+    },
+    {
+      name: "Left from the start of a name's script crosses the name",
+      keys: [..."floor^2", "ArrowLeft", "ArrowLeft", "y"],
+      expected: String.raw`y${typed}^2`,
+    },
+    {
+      name: "Backspace after a name removes it whole",
+      keys: [...TYPED, "Home", ...Array(3).fill("ArrowRight"), "Backspace"],
+      expected: String.raw`2+\left(x\right)`,
+    },
+    {
+      name: "Delete before a name removes it whole",
+      keys: [...TYPED, ...Array(3).fill("ArrowLeft"), "Delete"],
+      expected: String.raw`2+\left(x\right)`,
+    },
+    {
+      name: "Shift+Right from before a name takes it in whole",
+      keys: [
+        ...TYPED,
+        "Home",
+        "ArrowRight",
+        "ArrowRight",
+        "Shift+ArrowRight",
+        "y",
+      ],
+      expected: String.raw`2+y\left(x\right)`,
+    },
+    {
+      name: "Shift+Left from after a name takes it in whole",
+      keys: [...TYPED, "ArrowLeft", "ArrowLeft", "Shift+ArrowLeft", "y"],
+      expected: String.raw`2+y\left(x\right)`,
+    },
+    {
+      name: "Shift+Left gives back the name Shift+Right took in",
+      keys: [
+        ...TYPED,
+        "Home",
+        "ArrowRight",
+        "ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowLeft",
+        "y",
+      ],
+      expected: String.raw`2+y${typed}\left(x\right)`,
+    },
+    {
+      name: "Shift+Left out of a name's script takes in the name and its script",
+      keys: [..."floor^2", "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
+      expected: "y",
+    },
+    {
+      name: "Shift+Right over a name in another name's script takes in the inner name only",
+      loaded: String.raw`\operatorname{norm}^{2\operatorname{sign}\left(x\right)}`,
+      keys: ["Home", "ArrowRight", "ArrowRight", "Shift+ArrowRight", "y"],
+      expected: String.raw`\operatorname{\mathrm{norm}}^{2y\left(x\right)}`,
+    },
+  ];
+  cases.forEach(({ name, loaded, keys, expected }) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusCoords(page, prepareScene, loaded ?? "");
+      const values = await valuesWhileTyping(page, mf, keys);
+      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
+      expect(values.at(-1)).toBe(expected);
+    });
+  });
+
+  test("A letter, a digit, +, ( and ^ typed at each caret stop around a name leave the name as it was", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    // Before 2, +, the name, (, x and ), and after ).
+    const stops = Array.from({ length: 7 }, (_, i) => i);
+    const runs = stops.flatMap((stop) =>
+      [..."y2+(^"].map((key) => ({ stop, key })),
+    );
+    const changed: string[] = [];
+    await inTurn(runs, async ({ stop, key }) => {
+      await reset(page, mf);
+      await pressAll(page, [...TYPED, "Home"]);
+      await pressAll(page, Array(stop).fill("ArrowRight"));
+      await page.keyboard.press(chord(key));
+      const latex = await reportedLatex(mf);
+      if (!isInGrammar(latex) || !latex.includes(typed)) {
+        changed.push(`${key} at stop ${stop} gives ${latex}`);
+      }
+    });
+    expect(changed).toEqual([]);
+  });
+
+  test("A click on a name puts the caret on the nearer side of it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusCoords(page, prepareScene, LOADED);
+    await page.mouse.click(...(await pointOnName(mf, 0.25)));
+    await page.keyboard.press("y");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`2+y\operatorname{norm}\left(x\right)`);
+    await page.mouse.click(...(await pointOnName(mf, 0.75)));
+    await page.keyboard.press("z");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`2+y\operatorname{norm}z\left(x\right)`);
+  });
+
+  // A press on the field puts the caret on the nearer side; a press on a
+  // keyboard key comes after it and must not.
+  test("The virtual keyboard's arrow crosses a name after a click on the field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusCoords(page, prepareScene, LOADED);
+    await page.getByRole("button", { name: "Enable math keyboard" }).click();
+    await page.mouse.click(...(await pointOnName(mf, 0.75)));
+    await page
+      .locator(".ML__keyboard .MLK__layer.is-visible")
+      .locator('[data-command*="moveToPreviousChar"]')
+      .click();
+    await page.keyboard.press("y");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`2+y\operatorname{norm}\left(x\right)`);
+  });
+
+  // The small math field moves the caret to the pointer on a right-click.
+  test("A right-click on a name puts the caret beside it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusCoords(page, prepareScene, LOADED);
+    await page.mouse.click(...(await pointOnName(mf, 0.25)), {
+      button: "right",
+    });
+    await page.keyboard.press("y");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`2+y\operatorname{norm}\left(x\right)`);
+  });
 });
 
 test.describe("Text pasted into a math field", () => {
