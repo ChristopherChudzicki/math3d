@@ -4,23 +4,22 @@ import { nonAsciiChars } from "@math3d/parser";
 import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 /*
- * An edit that is not a paste never takes a field out of the stored-math
- * grammar: one that would is undone, value, selection and mode. A field
- * already outside the grammar (pasted or loaded) takes any edit.
+ * Typing never takes a field out of the stored-math grammar: an edit that
+ * would is undone, or, for a deletion, widened. Pastes may, undo and redo may
+ * go back to a value the field held outside it, and a field already outside
+ * takes any edit.
  *
- * MathLive (0.111) has no event that fires after every edit and before the
- * next, so the check runs from three places. The field's `input` handler calls
- * `refuses`, but `input` comes from a timer, later than the next key can, and
- * some edits fire none ("^"). So each keydown checks the edit before it.
- * `beforeinput` says what kind an edit is: `input` reports MathLive's own
- * paste as inserted text.
+ * No one MathLive (0.111) event follows every edit before the next key:
+ * `input` comes from a timer, and "^" fires none. So the check runs on
+ * `input`, at each keydown, and when the field loses focus. `beforeinput`
+ * records the kind of edit, since `input` reports MathLive's own paste into
+ * math as inserted text.
  */
 
 type State = {
   value: string;
   ok: boolean;
   selection: Selection;
-  mode: MathfieldElement["mode"];
 };
 
 type Refusal = {
@@ -30,28 +29,24 @@ type Refusal = {
 
 type GrammarVeto = {
   /**
-   * Checks the field after an edit. True when the edit took the field out of
-   * the grammar and has been undone, so there is nothing to report.
+   * Checks the field after an edit, and undoes one that took it out of the
+   * grammar. True when it did, so there is nothing to report.
    */
-  refuses: () => boolean;
-  /** Takes the field as it is: a value the app set, or its own paste. */
+  undoIfRefused: () => boolean;
+  /** Accepts the field as it is, after the app set its value or pasted into it. */
   settle: () => void;
   stop: () => void;
 };
 
-/**
- * The field's value with characters outside ASCII written as commands
- * (γ → \gamma).
- */
+/** The field's value, with characters outside ASCII as commands (γ → \gamma). */
 const asCommands = (mf: MathfieldElement): string => {
   const value = mf.getValue();
   return nonAsciiChars(value).length ? mf.getValue("latex-unstyled") : value;
 };
 
 /**
- * The end of the script on the atom that ends at `offset`, or null where there
- * is none. A script starts with an atom of no LaTeX (functionNames.ts), and a
- * selection can end on it.
+ * The end of the script on the atom that ends at `offset`, or null. `offset`
+ * may be the script's own first atom, which has no LaTeX (functionNames.ts).
  */
 const scriptEnd = (mf: MathfieldElement, offset: number): number | null => {
   const base = latexAt(mf, offset) === "" ? offset - 1 : offset;
@@ -62,38 +57,49 @@ const scriptEnd = (mf: MathfieldElement, offset: number): number | null => {
 };
 
 /**
- * Keeps edits of `mf` inside the stored-math grammar. `onRefusal` hears of
- * each edit undone, except a redo.
+ * The most steps one undo or redo takes past values the field never held. With
+ * the caret at the start of a `\text{}` each undo adds a step, so without a
+ * bound it may never end.
+ */
+const MAX_STEPS = 50;
+
+/**
+ * Keeps edits of `mf` inside the grammar. `onRefusal` hears of each one undone,
+ * except an undo, a redo, and one undone as the field loses focus.
  */
 const keepInGrammar = (
   mf: MathfieldElement,
-  onRefusal?: (refusal: Refusal) => void,
+  onRefusal: (refusal: Refusal) => void,
 ): GrammarVeto => {
   const read = (): State => ({
     value: mf.getValue(),
     ok: checkGrammar(asCommands(mf)).ok,
     selection: mf.selection,
-    mode: mf.mode,
   });
   let settled = read();
-  // The edits begun since `settled` was read.
-  let begun: { kind: string; data: string | null }[] = [];
-  // The last value refused, while MathLive may still hold it as a redo step.
-  let refusedValue: string | null = null;
+  // The edits `beforeinput` announced since `settled` was read.
+  let announced: { kind: string; data: string | null }[] = [];
+  let isComposing = false;
+  // The values outside the grammar that the field has been left with.
+  const held = new Set(settled.ok ? [] : [settled.value]);
 
   const settle = () => {
     settled = read();
-    begun = [];
+    announced = [];
+  };
+
+  const accept = () => {
+    settle();
+    if (!settled.ok) held.add(settled.value);
   };
 
   const restore = (state: State) => {
-    // `undo` first: it drops the edit from the history, and MathLive's buffer
-    // of typed shortcut letters with it. Only once: with the caret at the
-    // start of a `\text{}` each undo adds a step, so a loop never ends.
+    // `undo` first: it steps back past the edit and clears MathLive's run of
+    // typed shortcut letters.
     mf.executeCommand("undo");
-    // MathLive merges some edits into the undo step before them. `setValue`
-    // would drop that step when nothing is left to undo, but `insert` does
-    // nothing with an empty text.
+    // MathLive merges some edits into the undo step before them, so one undo
+    // can go too far. `insert` keeps that step, where `setValue` drops it if
+    // nothing is left to undo; but `insert` ignores "" at a bare caret.
     const undone = mf.getValue() === state.value;
     if (!undone && state.value === "") mf.setValue("");
     else if (!undone) {
@@ -105,19 +111,34 @@ const keepInGrammar = (
       });
     }
     Object.assign(mf, { selection: state.selection });
-    // With a selection, a change of mode would convert what is selected.
-    if (mf.selectionIsCollapsed) Object.assign(mf, { mode: state.mode });
     settled = state;
-    begun = [];
+    announced = [];
   };
 
   /**
-   * Repeats a refused deletion, `edited` being the field after it, and takes
-   * what follows it too: a script, as Backspace after the "y" of x^2y^3 leaves
-   * x^2^3, or a space, where two of a `\text{}`'s would meet. Returns whether
-   * that is inside the grammar.
+   * Repeats an undo or redo that left the field outside the grammar, on a value
+   * it never held, until it reaches one it can stay on. MathLive's history has
+   * such values: the "a*" before a shortcut turns the "*" into `\cdot`, each
+   * part of an insert, and refused edits. A step back to `before`'s value would
+   * look like an undo that did nothing.
    */
-  const deletesWithNext = (
+  const stepPast = (before: State, command: "undo" | "redo") => {
+    const canStep = () => (command === "undo" ? mf.canUndo() : mf.canRedo());
+    const canStay = () =>
+      settled.value !== before.value && (settled.ok || held.has(settled.value));
+    for (let n = 0; n < MAX_STEPS && !canStay() && canStep(); n += 1) {
+      mf.executeCommand(command);
+      settle();
+    }
+    if (!canStay()) restore(before);
+  };
+
+  /**
+   * Repeats a refused deletion with what follows it: a script (x^2y^3 without
+   * its "y" is x^2^3) or a second space in a `\text{}`. False, with the field
+   * as `before`, if that is refused too.
+   */
+  const widenDeletion = (
     before: State,
     kind: string,
     edited: { position: number; lastOffset: number },
@@ -125,7 +146,7 @@ const keepInGrammar = (
     const [low, high] = before.selection.ranges[0];
     const isForward = low === high && kind.endsWith("Forward");
     const last = isForward ? high + mf.lastOffset - edited.lastOffset : high;
-    // A deletion that only unwraps, as of a root sign, doesn't remove these.
+    // The deletion only unwrapped something, such as a root sign.
     if (depthAt(mf, last) !== depthAt(mf, high)) return false;
     const end =
       latexAt(mf, last + 1) === TEXT_SPACE ? last + 1 : scriptEnd(mf, last);
@@ -138,28 +159,40 @@ const keepInGrammar = (
     return false;
   };
 
-  const refuses = (): boolean => {
+  const undoIfRefused = (report = onRefusal): boolean => {
+    // A limit: what an input method reports while composing is not checked.
+    // MathLive deletes a selection as composing starts, so undoing that would
+    // put it back beside the composed text.
+    if (isComposing) return false;
     const before = settled;
-    const edits = begun;
+    const edits = announced;
     settle();
     const { value, ok } = settled;
     const isKind = (kind: string) => edits.some((edit) => edit.kind === kind);
-    const undone = isKind("historyUndo");
-    const redone = isKind("historyRedo");
-    // A new edit drops MathLive's redo steps.
-    if (value !== before.value && !undone && !redone) refusedValue = null;
-    if (ok || !before.ok || isKind("insertFromPaste")) return false;
-    // Undo and redo may reach a pasted value outside the grammar.
-    if (undone || (redone && value !== refusedValue)) return false;
+    const isHistory = isKind("historyUndo") || isKind("historyRedo");
+    if (
+      ok ||
+      !before.ok ||
+      isKind("insertFromPaste") ||
+      (isHistory && held.has(value))
+    ) {
+      if (!ok) held.add(value);
+      return false;
+    }
+    if (isHistory) {
+      // Each step fires an `input` of its own, which reports where it ended.
+      stepPast(before, isKind("historyUndo") ? "undo" : "redo");
+      return true;
+    }
 
-    refusedValue = value;
     const { position, lastOffset } = mf;
     restore(before);
-    if (redone) return true;
     const last = edits.at(-1);
+    // Widened, a cut would take more than it copied.
     if (
       last?.kind.startsWith("delete") &&
-      deletesWithNext(before, last.kind, { position, lastOffset })
+      last.kind !== "deleteByCut" &&
+      widenDeletion(before, last.kind, { position, lastOffset })
     )
       return false;
     // MathLive escapes some characters: "#" comes as "\#".
@@ -167,30 +200,47 @@ const keepInGrammar = (
       last?.kind === "insertText"
         ? (last.data ?? "").replace(/^\\(?=\W$)/, "")
         : "";
-    onRefusal?.({ character: Array.from(typed).length === 1 ? typed : null });
+    report({ character: Array.from(typed).length === 1 ? typed : null });
     return true;
   };
 
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
-  mf.addEventListener("keydown", () => refuses(), options);
+  mf.addEventListener("keydown", () => undoIfRefused(), options);
+  // Not capturing: MathLive stops the event, once it reaches its own input, if
+  // the field is to keep the focus, as for a press on the virtual keyboard.
+  mf.addEventListener("blur", () => undoIfRefused(() => {}), {
+    signal: controller.signal,
+  });
+  mf.addEventListener(
+    "compositionstart",
+    () => {
+      undoIfRefused();
+      isComposing = true;
+    },
+    options,
+  );
+  mf.addEventListener(
+    "compositionend",
+    () => {
+      isComposing = false;
+    },
+    options,
+  );
   mf.addEventListener(
     "beforeinput",
     ({ inputType, data }) => {
-      // An edit with no keydown (a virtual key's): take the caret here.
+      // An edit with no keydown (from a virtual key): its caret is read here.
       if (mf.getValue() === settled.value) {
-        settled = { ...settled, selection: mf.selection, mode: mf.mode };
+        settled = { ...settled, selection: mf.selection };
       }
-      begun.push({ kind: inputType, data });
+      announced.push({ kind: inputType, data });
     },
     options,
   );
   return {
-    refuses,
-    settle: () => {
-      refusedValue = null;
-      settle();
-    },
+    undoIfRefused: () => undoIfRefused(),
+    settle: accept,
     stop: () => controller.abort(),
   };
 };

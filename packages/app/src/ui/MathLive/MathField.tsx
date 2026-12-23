@@ -97,8 +97,8 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
-    // First, so that its keydown check runs before the others read the field.
     const notices = refusalNotices(mf);
+    // Before the other key handlers, so that its keydown check runs first.
     const veto = keepInGrammar(mf, notices.show);
     vetoRef.current = veto;
     const stops = [
@@ -164,7 +164,7 @@ const MathField = (props: MathfieldProps) => {
   }, [mf, value, reports]);
 
   const handleInput: OnMathFieldChange = (e) => {
-    if (vetoRef.current?.refuses()) return;
+    if (vetoRef.current?.undoIfRefused()) return;
     const field = e.currentTarget;
     const { inputType } = e.nativeEvent as InputEvent;
     // MathLive keeps text typed or pasted into an empty field as it came:

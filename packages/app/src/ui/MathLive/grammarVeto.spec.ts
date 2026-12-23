@@ -1,0 +1,158 @@
+import { beforeEach, expect, test } from "vitest";
+import type { MathfieldElement, Selector } from "mathlive";
+import mountRealMathfield from "@/test_util/realMathfield";
+import { keepInGrammar } from "./grammarVeto";
+import type { Refusal } from "./grammarVeto";
+import { inlineShortcuts } from "./options";
+
+/*
+ * What needs no browser. MathLive's keyboard, the clipboard and the app's other
+ * key handlers are in the E2E suite (mathfield-grammar.test.ts).
+ */
+
+let field: MathfieldElement;
+let sink: Element;
+let refusals: Refusal[];
+/** The field's value at each edit reported to the app. */
+let reported: string[];
+
+const mount = (loaded = "") => {
+  document.body.replaceChildren();
+  field = mountRealMathfield();
+  Object.assign(field, { inlineShortcuts, value: loaded });
+  sink = field.shadowRoot!.querySelector("[part=keyboard-sink]")!;
+  refusals = [];
+  reported = [];
+  const veto = keepInGrammar(field, (refusal) => refusals.push(refusal));
+  field.addEventListener("input", () => {
+    if (!veto.undoIfRefused()) reported.push(field.getValue());
+  });
+};
+
+beforeEach(() => mount());
+
+/** Lets MathLive report the last edit, from its timer. */
+const reports = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve);
+  });
+
+/** Whether the key is left to type its character. */
+const keydown = (key: string) =>
+  sink.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    }),
+  );
+
+/** Inserts `text` at once, with no keydown, as an input method does. */
+const insert = async (text: string) => {
+  sink.textContent = text;
+  sink.dispatchEvent(new InputEvent("input", { data: text }));
+  await reports();
+};
+
+const type = (keys: string) =>
+  [...keys].reduce(async (before, key) => {
+    await before;
+    if (keydown(key)) await insert(key);
+    else await reports();
+  }, Promise.resolve());
+
+/** Runs a command after a keydown, as MathLive does for a key bound to it. */
+const run = async (command: Selector) => {
+  keydown("Control");
+  field.executeCommand(command);
+  await reports();
+};
+
+const select = (from: number, to: number) =>
+  Object.assign(field, { selection: { ranges: [[from, to]] } });
+
+const OUTSIDE = /[é*]/;
+
+test("undo and redo step past the plain * that a \\cdot was typed as", async () => {
+  await type("a*");
+  await run("undo");
+  expect(field.getValue()).toBe("a");
+  await run("redo");
+  expect(field.getValue()).toBe(String.raw`a\cdot`);
+  expect(reported.filter((value) => OUTSIDE.test(value))).toEqual([]);
+});
+
+// MathLive makes an undo step of each run of like characters.
+test("undo steps past each part of a refused insert, to the edit before it", async () => {
+  await type("a+");
+  await insert("é+");
+  expect(field.getValue()).toBe("a+");
+  await run("undo");
+  expect(field.getValue()).toBe("a");
+  expect(reported.filter((value) => OUTSIDE.test(value))).toEqual([]);
+});
+
+// "_" changes the value and keeps MathLive's redo steps.
+test("redo onto a refused value changes nothing, even after a _", async () => {
+  await type("x+");
+  await insert("é");
+  await run("moveToSubscript");
+  const before = field.getValue();
+  await run("redo");
+  expect(field.getValue()).toBe(before);
+});
+
+test("a refused key held down leaves no steps for undo to cross", async () => {
+  await type("x+");
+  await [..."é".repeat(60)].reduce(
+    (before, key) => before.then(() => insert(key)),
+    Promise.resolve(),
+  );
+  await run("undo");
+  expect(field.getValue()).toBe("x");
+});
+
+test("undo reaches an edit made while the field was outside the grammar", async () => {
+  mount("2é");
+  await type("y");
+  await run("selectAll");
+  await type("z");
+  expect(field.getValue()).toBe("z");
+  await run("undo");
+  expect(field.getValue()).toBe("2éy");
+});
+
+test("a refused cut is undone, and not widened as a deletion is", async () => {
+  mount("x_1+y_2");
+  // "+y", which leaves "x_1_2".
+  select(4, 6);
+  const cut = new Event("cut", { bubbles: true, composed: true });
+  sink.dispatchEvent(
+    Object.assign(cut, { clipboardData: { setData: () => {} } }),
+  );
+  await reports();
+  expect(field.getValue()).toBe("x_1+y_2");
+  expect(refusals).toEqual([{ character: null }]);
+});
+
+// MathLive deletes the selection as composing starts, here leaving "x^2^3".
+test.each([
+  { composed: "a", expected: "x^2a^3" },
+  { composed: "é", expected: "x^2y^3" },
+])(
+  "$composed composed over a selection is checked once, when done",
+  async ({ composed, expected }) => {
+    mount("x^2y^3");
+    select(4, 5);
+    const compose = async (event: string) => {
+      const init = { data: composed, bubbles: true, composed: true };
+      sink.dispatchEvent(new CompositionEvent(event, init));
+      await reports();
+    };
+    await compose("compositionstart");
+    await compose("compositionupdate");
+    await compose("compositionend");
+    expect(field.getValue()).toBe(expected);
+  },
+);

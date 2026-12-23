@@ -133,7 +133,7 @@ const reportedLatex = (mf: Locator) =>
 /**
  * A key to press, a character with a key of its own on another keyboard, the
  * label of a virtual-keyboard key to click, or text to insert as an input
- * method or a dead key does. The last two send the field no keydown.
+ * method does. The last two send the field no keydown.
  */
 type Key = string | { char: string } | { label: string } | { text: string };
 const foreign = (char: string) => ({ char });
@@ -155,8 +155,8 @@ const pressForeign = async (page: Page, char: string, held = {}) => {
 };
 
 /**
- * What option+O types on a Mac: a refused character that the keydown filter
- * leaves to MathLive, as it does every key with alt held.
+ * What option+O types on a Mac. With alt held, the keydown filter leaves a
+ * character outside ASCII to MathLive.
  */
 const OPTION_O = "ø";
 const pressOptionO = (page: Page) =>
@@ -207,13 +207,15 @@ test("A key whose text the grammar refuses is swallowed", async ({
   const cases: [name: string, keys: Key[], expected: string][] = [
     // In text mode the "y" would be text; a prime would be a superscript.
     ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
-    // Undone after MathLive had it, it would end the run of shortcut letters.
+    // Undoing it, rather than cancelling its key, would end the run of shortcut
+    // letters.
     [
       "in math mode: an accented letter, within a shortcut",
       [..."si", foreign("é"), "n"],
       String.raw`\sin`,
     ],
-    // MathLive binds it to a switch to text mode, where "y" would be text.
+    // MathLive's default binding switches to text mode, where "y" would be
+    // text.
     ["in math mode: shift+alt+T", ["Shift+Alt+KeyT", "y"], "y"],
     // In math mode the "z" would follow the text.
     [
@@ -237,7 +239,7 @@ test("A key whose text the grammar refuses is swallowed", async ({
       ["y", "Home", ..."otherwise", "ArrowRight", " "],
       String.raw`\text{otherwise}y`,
     ],
-    // MathLive writes "\,\middle{\vert}\,", set-builder notation: undone.
+    // Undone: MathLive writes set-builder notation, "\,\middle{\vert}\,".
     [
       "a bar directly inside braces, and the caret stays there",
       [..."{x|y"],
@@ -438,20 +440,12 @@ test.describe("An edit that would leave the grammar", () => {
   const REFUSED = inserted("é");
   // MathLive writes "²" as "^2".
   const SQUARED = inserted("²");
-  // With no keydown MathLive makes no fence: this "(" stays plain, which can't
-  // follow a function.
-  const PLAIN_PAREN = inserted("(");
 
   const undone: Row[] = [
     {
       name: "a second superscript",
       keys: [..."x^2", SQUARED, "y"],
       expected: "x^2y",
-    },
-    {
-      name: "a plain parenthesis after a function",
-      keys: [..."sin", PLAIN_PAREN, "x"],
-      expected: String.raw`\sin x`,
     },
     // MathLive's undo step there is the "x", not the empty field.
     {
@@ -460,9 +454,9 @@ test.describe("An edit that would leave the grammar", () => {
       expected: "y",
     },
     {
-      name: "a character inside a fence, and the caret stays there",
-      keys: [..."(ab", REFUSED, ")"],
-      expected: String.raw`\left(ab\right)`,
+      name: "a character with no keydown after a move, and the caret stays there",
+      keys: [..."ab", "ArrowLeft", REFUSED, "c"],
+      expected: "acb",
     },
     {
       name: "a character in text, and the caret stays in the text",
@@ -482,6 +476,12 @@ test.describe("An edit that would leave the grammar", () => {
     name: "redo after one leaves the field as it was",
     keys: [..."x^2", SQUARED, "Control+y"],
     expected: "x^2",
+  };
+  // MathLive keeps the "*" as an undo step of its own.
+  const undo: Row = {
+    name: "undo after a * crosses the plain * its shortcut replaced",
+    keys: [..."a*", "Control+z"],
+    expected: "a",
   };
   const SCRIPTS = "x^2y^3";
   const afterY = ["End", ...Array(3).fill("ArrowLeft")];
@@ -550,7 +550,7 @@ test.describe("An edit that would leave the grammar", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    const rows = [...undone, redo, ...deletions];
+    const rows = [...undone, undo, redo, ...deletions];
     expect(await failedRows(page, mf, rows)).toEqual([]);
   });
 
@@ -566,6 +566,34 @@ test.describe("An edit that would leave the grammar", () => {
       "Control+z",
     ]);
     expect(values).toEqual(["x", "x", ""]);
+  });
+
+  // MathLive reports no edit for "^", which no later key follows here.
+  test("is undone when the field loses focus, which stays where it went", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await valuesWhileTyping(page, mf, ["x", foreign("²"), "^"]);
+    expect(isInGrammar(await mf.evaluate(getLatex))).toBe(false);
+    const other = page
+      .getByTestId("settings-1")
+      .getByRole("textbox", { name: "Description" });
+    await other.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("q");
+    await expect(other).toHaveValue("SomePointq");
+    expect(await reportedLatex(mf)).toBe("x^{2}");
+    await expect(notices(page)).toHaveText("");
+  });
+
+  test("is allowed in a field loaded outside it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusCoords(page, prepareScene, "2*t");
+    await valuesWhileTyping(page, mf, ["End", "y"]);
+    expect(await reportedLatex(mf)).toBe("2*ty");
   });
 
   test("takes no other key with it while the page is busy", async ({
@@ -913,6 +941,8 @@ test.describe("Text pasted into a math field", () => {
     const rewritten = String.raw`[1,2,\left(3\right)]`;
     await expect.poll(() => mf.evaluate(getLatex)).toBe(rewritten);
     expect(isInGrammar(rewritten)).toBe(false);
+    await page.keyboard.press("y");
+    expect(await reportedLatex(mf)).toBe(`${rewritten}y`);
   });
 
   // Text the rewrites don't change is left to MathLive's own paste.

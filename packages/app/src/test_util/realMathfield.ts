@@ -2,8 +2,8 @@ import { createRequire } from "node:module";
 import type { MathfieldElement } from "mathlive";
 
 /**
- * A mounted field of the real MathLive, which setupTests.ts mocks. Stands in
- * for what a field needs and jsdom lacks, for the rest of the spec file.
+ * Mounts a field of the real MathLive, which setupTests.ts mocks. Patches the
+ * globals jsdom lacks, for the rest of the spec file.
  */
 const mountRealMathfield = (): MathfieldElement => {
   const nothing = () => {};
@@ -17,10 +17,10 @@ const mountRealMathfield = (): MathfieldElement => {
   window.matchMedia = () =>
     ({ matches: false, addEventListener() {} }) as unknown as MediaQueryList;
   Object.defineProperty(document, "fonts", {
+    configurable: true,
     value: { ready: new Promise(() => {}) },
   });
-  // And what a command needs: it scrolls to the caret, and plays a sound when
-  // the caret can't move.
+  // A command scrolls to the caret, and plays a sound when it can't move.
   Element.prototype.scroll = nothing;
   globalThis.AudioContext = class {
     state = "running";
