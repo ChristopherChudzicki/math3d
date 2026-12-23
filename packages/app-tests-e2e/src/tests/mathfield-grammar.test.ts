@@ -504,6 +504,11 @@ test.describe("The virtual keyboard's bracket keys type what the physical keys d
       ["x", "y", "Shift+ArrowLeft", virtual("(")],
       String.raw`x\left(y\right)`,
     ],
+    [
+      "in text each is swallowed, and the caret stays in the text",
+      [..."otherwise", ...[..."()[]"].map(virtual), "z"],
+      String.raw`\text{otherwisez}`,
+    ],
   ];
   cases.forEach(([name, steps, expected]) => {
     test(name, async ({ page, prepareScene }) => {

@@ -9,7 +9,10 @@ import { handleCloserKeydown } from "./closers";
 import { keepCaretOutOfNames } from "./functionNames";
 import { grammarKeybindings } from "./keybindings";
 import { handlePaste } from "./pastedText";
-import { handleSwallowedKeydown } from "./swallowedKeys";
+import {
+  handleSwallowedBeforeInput,
+  handleSwallowedKeydown,
+} from "./swallowedKeys";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -99,12 +102,16 @@ const MathField = (props: MathfieldProps) => {
       handleCloserKeydown(mf, event);
     };
     const onPaste = (event: ClipboardEvent) => handlePaste(mf, event);
+    const onBeforeInput = (event: InputEvent) =>
+      handleSwallowedBeforeInput(mf, event);
+    mf.addEventListener("beforeinput", onBeforeInput);
     // Capture, so they run before MathLive's own handling.
     mf.addEventListener("keydown", onKeydown, { capture: true });
     mf.addEventListener("paste", onPaste, { capture: true });
     return () => {
       mf.removeEventListener("keydown", onKeydown, { capture: true });
       mf.removeEventListener("paste", onPaste, { capture: true });
+      mf.removeEventListener("beforeinput", onBeforeInput);
     };
   }, [mf]);
 

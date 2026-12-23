@@ -86,4 +86,17 @@ const handleSwallowedKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   event.stopPropagation();
 };
 
-export { handleSwallowedKeydown };
+/**
+ * Cancels a bracket about to be written into a `\text{}`. The virtual
+ * keyboard's bracket keys send no keydown, and MathLive types them in the
+ * field's mode.
+ */
+const handleSwallowedBeforeInput = (
+  mf: MathfieldElement,
+  event: InputEvent,
+) => {
+  if (mf.mode !== "text" || event.inputType !== "insertText") return;
+  if (/^[()[\]]$/.test(event.data ?? "")) event.preventDefault();
+};
+
+export { handleSwallowedBeforeInput, handleSwallowedKeydown };
