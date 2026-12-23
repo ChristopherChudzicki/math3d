@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
-import { keepCaretOutOfNames, rejoinFunctionNames } from "./functionNames";
+import { keepCaretOutOfNames } from "./functionNames";
 import { grammarKeybindings } from "./keybindings";
 import { handlePaste } from "./pastedText";
 import { handleSwallowedKeydown } from "./swallowedKeys";
@@ -169,8 +169,7 @@ const MathField = (props: MathfieldProps) => {
     const commands = nonAsciiChars(field.value).length
       ? field.getValue("latex-unstyled")
       : field.value;
-    const rewritten = rejoinFunctionNames(commands);
-    if (rewritten !== field.value) {
+    if (commands !== field.value) {
       if (inputType === "historyUndo" || inputType === "historyRedo") {
         // The rewrite is its own undo step: step past the state before it.
         // The repeated command fires its own input event.
@@ -178,7 +177,7 @@ const MathField = (props: MathfieldProps) => {
         return;
       }
       const { position } = field;
-      field.setValue(rewritten);
+      field.setValue(commands);
       field.position = position; // the same symbols, so the same position
     }
     countReport();
