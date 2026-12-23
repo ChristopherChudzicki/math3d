@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import type { Refusal } from "./grammarVeto";
 import { textSpacesBeside } from "./swallowedKeys";
 
 /*
@@ -190,6 +191,13 @@ const toTextSpelling = (mf: MathfieldElement, text: string): string => {
   return kept;
 };
 
+type PasteHandlers = {
+  /** Called after each paste made here: MathLive reports it as typed text. */
+  onPasted: () => void;
+  /** Called with a character that a paste into a `\text{}` leaves out. */
+  onRefusal: (refusal: Refusal) => void;
+};
+
 /**
  * Pastes the clipboard's text in the grammar's spelling, in place of
  * MathLive's own paste. Left to MathLive: text the rewrites don't change,
@@ -200,7 +208,7 @@ const toTextSpelling = (mf: MathfieldElement, text: string): string => {
 const onPaste = (
   mf: MathfieldElement,
   event: ClipboardEvent,
-  onPasted: () => void,
+  { onPasted, onRefusal }: PasteHandlers,
 ) => {
   const data = event.clipboardData;
   if (!data || mf.readOnly) return;
@@ -213,6 +221,8 @@ const onPaste = (
   if (rewritten === text) return;
   event.preventDefault();
   event.stopPropagation();
+  const [character] = inText ? text.match(/[^a-zA-Z0-9\s]/u) ?? [] : [];
+  if (character) onRefusal({ character });
   // An empty insert would still delete a selection, from between two spaces.
   if (inText && !rewritten) return;
   mf.insert(rewritten, { mode: inText ? "text" : "math" });
@@ -220,15 +230,14 @@ const onPaste = (
 };
 
 /**
- * Rewrites what is pasted into `mf`, before MathLive reads the event, and
- * calls `onPasted` after each paste it makes itself: MathLive reports those as
- * typed text. Returns a function that stops it.
+ * Rewrites what is pasted into `mf`, before MathLive reads the event. Returns
+ * a function that stops it.
  */
 const rewritePastes = (
   mf: MathfieldElement,
-  onPasted: () => void,
+  handlers: PasteHandlers,
 ): (() => void) => {
-  const listener = (event: ClipboardEvent) => onPaste(mf, event, onPasted);
+  const listener = (event: ClipboardEvent) => onPaste(mf, event, handlers);
   mf.addEventListener("paste", listener, { capture: true });
   return () => mf.removeEventListener("paste", listener, { capture: true });
 };

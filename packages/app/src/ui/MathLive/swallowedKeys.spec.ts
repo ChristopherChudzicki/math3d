@@ -6,11 +6,21 @@ import { swallowRefusedKeys } from "./swallowedKeys";
 // (mathfield-grammar.test.ts); these are the modifiers it cannot press.
 const isSwallowed = (init: KeyboardEventInit) => {
   const mf = Object.assign(document.createElement("div"), { mode: "text" });
-  swallowRefusedKeys(mf as unknown as MathfieldElement);
+  swallowRefusedKeys(mf as unknown as MathfieldElement, () => {});
   const event = new KeyboardEvent("keydown", { cancelable: true, ...init });
   mf.dispatchEvent(event);
   return event.defaultPrevented;
 };
+
+test("a refused character that Option names the key by is left to MathLive", () => {
+  const key = { key: "√", altKey: true };
+  expect(isSwallowed(key)).toBe(false);
+  // Firefox on a Mac reports Option as AltGr too.
+  expect(isSwallowed({ ...key, modifierAltGraph: true })).toBe(false);
+  // Windows reports AltGr as ctrl+alt.
+  const altGr = { ctrlKey: true, modifierAltGraph: true };
+  expect(isSwallowed({ ...key, ...altGr })).toBe(true);
+});
 
 test.each([
   { name: "alone", init: {}, swallowed: true },

@@ -131,28 +131,36 @@ const reportedLatex = (mf: Locator) =>
   );
 
 /**
- * A key to press, the label of a virtual-keyboard key to click, or text to
- * insert as an input method or a dead key does. The last two send the field
- * no keydown.
+ * A key to press, a character with a key of its own on another keyboard, the
+ * label of a virtual-keyboard key to click, or text to insert as an input
+ * method or a dead key does. The last two send the field no keydown.
  */
-type Key = string | { label: string } | { text: string };
+type Key = string | { char: string } | { label: string } | { text: string };
+const foreign = (char: string) => ({ char });
 const virtual = (label: string) => ({ label });
 const inserted = (text: string) => ({ text });
 
-/** What option+O types on a Mac: a refused character that has a keydown. */
-const OPTION_O = "ø";
-const pressOptionO = async (page: Page) => {
+/** Presses a key that types `char`, which Playwright's US keyboard lacks. */
+const pressForeign = async (page: Page, char: string, held = {}) => {
   const cdp = await page.context().newCDPSession(page);
-  const event = { key: OPTION_O, code: "KeyO", modifiers: 1 };
+  const event = { key: char, ...held };
   await Promise.all([
     cdp.send("Input.dispatchKeyEvent", {
       ...event,
       type: "keyDown",
-      text: OPTION_O,
+      text: char,
     }),
     cdp.send("Input.dispatchKeyEvent", { ...event, type: "keyUp" }),
   ]);
 };
+
+/**
+ * What option+O types on a Mac: a refused character that the keydown filter
+ * leaves to MathLive, as it does every key with alt held.
+ */
+const OPTION_O = "ø";
+const pressOptionO = (page: Page) =>
+  pressForeign(page, OPTION_O, { code: "KeyO", modifiers: 1 });
 
 /** The field's value after each key of `keys`. */
 const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
@@ -161,6 +169,7 @@ const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
   await inTurn(keys, async (key) => {
     if (key === OPTION_O) await pressOptionO(page);
     else if (typeof key === "string") await page.keyboard.press(chord(key));
+    else if ("char" in key) await pressForeign(page, key.char);
     else if ("text" in key) await page.keyboard.insertText(key.text);
     else await layer.getByLabel(key.label, { exact: true }).click();
     values.push(await reportedLatex(mf));
@@ -195,9 +204,15 @@ test("A key whose text the grammar refuses is swallowed", async ({
   page,
   prepareScene,
 }) => {
-  const cases: [name: string, keys: string[], expected: string][] = [
+  const cases: [name: string, keys: Key[], expected: string][] = [
     // In text mode the "y" would be text; a prime would be a superscript.
     ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
+    // Undone after MathLive had it, it would end the run of shortcut letters.
+    [
+      "in math mode: an accented letter, within a shortcut",
+      [..."si", foreign("é"), "n"],
+      String.raw`\sin`,
+    ],
     // MathLive binds it to a switch to text mode, where "y" would be text.
     ["in math mode: shift+alt+T", ["Shift+Alt+KeyT", "y"], "y"],
     // In math mode the "z" would follow the text.
@@ -222,7 +237,7 @@ test("A key whose text the grammar refuses is swallowed", async ({
       ["y", "Home", ..."otherwise", "ArrowRight", " "],
       String.raw`\text{otherwise}y`,
     ],
-    // MathLive alone writes "\,\middle{\vert}\,", set-builder notation.
+    // MathLive writes "\,\middle{\vert}\,", set-builder notation: undone.
     [
       "a bar directly inside braces, and the caret stays there",
       [..."{x|y"],
@@ -236,6 +251,82 @@ test("A key whose text the grammar refuses is swallowed", async ({
   ];
   const mf = await focusEmptyCoords(page, prepareScene);
   expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
+});
+
+test("A foreign key's Greek letter lands, and a product sign is written as \\cdot", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  // "x*y" comes from an input method all at once.
+  const keys = [foreign("γ"), foreign("×"), inserted("x*y")];
+  const values = await valuesWhileTyping(page, mf, keys);
+  expect(values.at(-1)).toBe(String.raw`\gamma\cdot x\cdot y`);
+});
+
+test("A product sign with no keydown reaches the scene", async ({
+  page,
+  prepareScene,
+}) => {
+  const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
+  const mf = await focusCoords(page, prepareScene, coords);
+  await page.keyboard.press("End");
+  await expect(mf).toHaveAttribute("aria-invalid", "false");
+  await page.keyboard.insertText("*");
+  // The field's error is read from the scene's copy of its value.
+  await expect(mf).toHaveAttribute("aria-invalid", "true");
+});
+
+/** The region a field's notices show in. */
+const notices = (page: Page) => page.getByRole("region", { name: "Notices" });
+
+test.describe("The notice beside the field", () => {
+  test("says what was refused", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const IN_TEXT =
+      "Text here can hold only the letters a–z, digits and spaces.";
+    const UNDONE = "That edit isn’t supported here, so it was undone.";
+    // No two in a row say the same.
+    const cases: [keys: Key[], message: string][] = [
+      [[foreign("é")], "Math can’t contain “é”."],
+      [["x", "'"], "Primes aren’t supported. For a derivative, type diff."],
+      // With no keydown, so undone; MathLive writes it as "\#".
+      [[inserted("#")], "Math can’t contain “#”."],
+      [[..."otherwise", "*"], IN_TEXT],
+      // A character, but one that math can contain elsewhere.
+      [[..."sin", inserted("(")], UNDONE],
+      [[..."otherwise", inserted("é")], IN_TEXT],
+      [[..."{x|"], UNDONE],
+      [[..."otherwise", foreign("γ")], IN_TEXT],
+    ];
+    await inTurn(cases, async ([keys, message]) => {
+      await reset(page, mf);
+      await valuesWhileTyping(page, mf, keys);
+      await expect(notices(page)).toHaveText(message);
+    });
+  });
+
+  test("doesn't show for a second space or a backslash", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const spaces = [" ", " ", inserted(" ")];
+    await valuesWhileTyping(page, mf, ["\\", ..."otherwise", "\\", ...spaces]);
+    await expect(notices(page)).toHaveText("");
+  });
+
+  test("closes with the field", async ({ page, prepareScene }) => {
+    await focusEmptyCoords(page, prepareScene);
+    await page.keyboard.press("'");
+    await expect(notices(page)).toHaveText(/^Primes/);
+    await page
+      .getByTestId("settings-1")
+      .getByRole("button", { name: "Remove Item" })
+      .click();
+    // Well before it would close by itself.
+    await expect(notices(page)).toHaveText("", { timeout: 2000 });
+  });
 });
 
 test("After each key of a sequence the field is inside the grammar", async ({
@@ -334,8 +425,9 @@ test.describe("An edit that would leave the grammar", () => {
   const REFUSED = inserted("é");
   // MathLive writes "²" as "^2".
   const SQUARED = inserted("²");
-  // MathLive's binding for a plain "(", which can't follow a function.
-  const PLAIN_PAREN = "Alt+Digit9";
+  // With no keydown MathLive makes no fence: this "(" stays plain, which can't
+  // follow a function.
+  const PLAIN_PAREN = inserted("(");
 
   const undone: Row[] = [
     {
@@ -746,6 +838,21 @@ test.describe("Text pasted into a math field", () => {
       await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
       expect(isInGrammar(expected)).toBe(true);
     });
+  });
+
+  test("into text says when it leaves out more than spaces", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await pressAll(page, [..."otherwise"]);
+    await paste(page, " a\n");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\text{otherwise a }`);
+    await expect(notices(page)).toHaveText("");
+    await paste(page, "b>0");
+    await expect(notices(page)).toHaveText(/^Text here can hold only/);
   });
 
   test("replaces a selection, leaves the caret after it, and is one undo step", async ({

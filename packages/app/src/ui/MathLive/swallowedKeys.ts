@@ -1,5 +1,7 @@
 import type { MathfieldElement } from "mathlive";
-import { enclosing, latexAt, select } from "./atoms";
+import { ACCEPTED_CHARS } from "./acceptedChars";
+import { latexAt, select } from "./atoms";
+import type { Refusal } from "./grammarVeto";
 import { replaceEdit } from "./replaceEdit";
 
 /*
@@ -10,17 +12,25 @@ import { replaceEdit } from "./replaceEdit";
 
 /**
  * In math mode `#` and `~` write `\#` and `\~`, a second `'` writes a second
- * superscript, and `"` writes itself where MathLive's binding for it (a
- * switch to text mode) isn't active.
+ * superscript, and `"` writes itself.
  */
 const MATH_KEYS = new Set(['"', "'", "#", "~"]);
 
 /**
  * ASCII punctuation: a `\text{}` holds only letters, digits and single
- * spaces. Other characters are left to MathLive: with alt held, a Mac names
- * the key by one (shift+alt+T, which leaves text mode, is "ˇ").
+ * spaces.
  */
 const TEXT_REFUSED = /^[!-/:-@[-`{-~]$/;
+
+/** A key that types something outside ASCII: the others have ASCII names. */
+const NON_ASCII = /^\P{ASCII}+$/u;
+
+/**
+ * Signs MathLive writes as something other than the grammar's one product
+ * sign. A typed `*` is an inline shortcut for that one; this `*` comes from an
+ * input method or a phone, with no keydown.
+ */
+const PRODUCT_SIGNS = new Set(["×", "*"]);
 
 /** The LaTeX of a space inside a `\text{}`. */
 const TEXT_SPACE = "\\text{ }";
@@ -47,34 +57,39 @@ const writesSecondSpace = (mf: MathfieldElement): boolean => {
   );
 };
 
-/** A fence with a brace on both sides, in either spelling. */
-const BRACE_FENCE = /^\\left(\\lbrace|\\\{).*\\right(\\rbrace|\\\})$/s;
-
-/**
- * Whether a `|` typed now would be set-builder notation: with the caret
- * directly inside braces, MathLive (0.111) writes `\,\middle{\vert}\,`.
- */
-const writesMiddleBar = (mf: MathfieldElement): boolean => {
-  if (!mf.selectionIsCollapsed) return false;
-  const [holder] = enclosing(mf, mf.position);
-  return holder !== undefined && BRACE_FENCE.test(latexAt(mf, holder));
-};
-
-const isSwallowed = (mf: MathfieldElement, key: string): boolean => {
+const isSwallowed = (
+  mf: MathfieldElement,
+  { key, altKey, ctrlKey }: KeyboardEvent,
+): boolean => {
   if (key === " ") return writesSecondSpace(mf);
+  if (NON_ASCII.test(key)) {
+    // With Option held a Mac names the key by a character even where MathLive
+    // has a binding for it: option+V is "√". With ctrl too it is AltGr.
+    if (altKey && !ctrlKey) return false;
+    if (mf.mode === "text") return true;
+    return !ACCEPTED_CHARS.has(key) && !PRODUCT_SIGNS.has(key);
+  }
   if (mf.mode === "text") return TEXT_REFUSED.test(key);
-  return MATH_KEYS.has(key) || (key === "|" && writesMiddleBar(mf));
+  return MATH_KEYS.has(key);
 };
+
+type OnRefusal = (refusal: Refusal) => void;
 
 /** Cancels a key that would write text outside the stored-math grammar. */
-const onKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
-  if (event.isComposing || event.metaKey) return;
+const onKeydown = (
+  mf: MathfieldElement,
+  event: KeyboardEvent,
+  onRefusal: OnRefusal,
+) => {
+  if (event.isComposing || event.metaKey || mf.readOnly) return;
   // Windows reports AltGr, which types "~", "{" and "[" on many layouts, as
   // ctrl+alt.
   if (event.ctrlKey && !event.getModifierState("AltGraph")) return;
-  if (!isSwallowed(mf, event.key)) return;
+  if (!isSwallowed(mf, event)) return;
   event.preventDefault();
   event.stopPropagation();
+  // A backslash does nothing in math either, and says nothing there.
+  if (event.key !== "\\") onRefusal({ character: event.key });
 };
 
 /**
@@ -100,14 +115,48 @@ const deletionBetweenSpaces = (
 };
 
 /**
+ * Writes `\cdot` in place of the product sign `event` announces. At once, so
+ * that it stays in order with the characters an input method adds with it.
+ * MathLive fires no `input` for a change made while it dispatches
+ * `beforeinput`, so this fires one, from a timer as MathLive does.
+ */
+const writeProduct = (mf: MathfieldElement, event: InputEvent) => {
+  event.preventDefault();
+  mf.insert("\\cdot", { format: "latex" });
+  setTimeout(() =>
+    mf.dispatchEvent(
+      new InputEvent("input", {
+        inputType: "insertText",
+        bubbles: true,
+        composed: true,
+      }),
+    ),
+  );
+};
+
+/**
  * Cancels a bracket about to be written into a `\text{}`: the virtual
  * keyboard's bracket keys send no keydown, and MathLive types them in the
- * field's mode. And widens a deletion that would leave two of a `\text{}`'s
- * spaces side by side, so that it takes one of them.
+ * field's mode. Writes a product sign as `\cdot`. And widens a deletion that
+ * would leave two of a `\text{}`'s spaces side by side, so that it takes one of
+ * them.
  */
-const onBeforeInput = (mf: MathfieldElement, event: InputEvent) => {
-  if (mf.mode === "text" && event.inputType === "insertText") {
-    if (/^[()[\]]$/.test(event.data ?? "")) event.preventDefault();
+const onBeforeInput = (
+  mf: MathfieldElement,
+  event: InputEvent,
+  onRefusal: OnRefusal,
+) => {
+  // The browser's own, for the input that MathLive reads keys from, comes
+  // before the one MathLive fires.
+  if (event.isTrusted) return;
+  if (event.inputType === "insertText") {
+    const character = event.data ?? "";
+    if (mf.mode !== "text") {
+      if (PRODUCT_SIGNS.has(character)) writeProduct(mf, event);
+    } else if (/^[()[\]]$/.test(character)) {
+      event.preventDefault();
+      onRefusal({ character });
+    }
     return;
   }
   const range = deletionBetweenSpaces(mf, event.inputType);
@@ -119,20 +168,25 @@ const onBeforeInput = (mf: MathfieldElement, event: InputEvent) => {
 };
 
 /**
- * Keeps what typing writes into `mf` inside the stored-math grammar. Returns
- * a function that stops it.
+ * Keeps what typing writes into `mf` inside the stored-math grammar, and calls
+ * `onRefusal` with each character it cancels. Returns a function that stops it.
  */
-const swallowRefusedKeys = (mf: MathfieldElement): (() => void) => {
+const swallowRefusedKeys = (
+  mf: MathfieldElement,
+  onRefusal: OnRefusal,
+): (() => void) => {
   const controller = new AbortController();
   const { signal } = controller;
-  mf.addEventListener("keydown", (event) => onKeydown(mf, event), {
+  mf.addEventListener("keydown", (event) => onKeydown(mf, event, onRefusal), {
     // So that it runs before MathLive's keyboard handling.
     capture: true,
     signal,
   });
-  mf.addEventListener("beforeinput", (event) => onBeforeInput(mf, event), {
-    signal,
-  });
+  mf.addEventListener(
+    "beforeinput",
+    (event) => onBeforeInput(mf, event, onRefusal),
+    { signal },
+  );
   return () => controller.abort();
 };
 

@@ -10,6 +10,7 @@ import { asCommands, keepInGrammar } from "./grammarVeto";
 import type { GrammarVeto } from "./grammarVeto";
 import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
+import { refusalNotices } from "./refusalNotices";
 import { swallowRefusedKeys } from "./swallowedKeys";
 import type { MathFieldWebComponentProps } from "./types";
 
@@ -97,14 +98,19 @@ const MathField = (props: MathfieldProps) => {
   useEffect(() => {
     if (!mf) return undefined;
     // First, so that its keydown check runs before the others read the field.
-    const veto = keepInGrammar(mf);
+    const notices = refusalNotices(mf);
+    const veto = keepInGrammar(mf, notices.show);
     vetoRef.current = veto;
     const stops = [
       veto.stop,
-      swallowRefusedKeys(mf),
+      swallowRefusedKeys(mf, notices.show),
       stepOutForClosers(mf),
-      rewritePastes(mf, veto.settle),
+      rewritePastes(mf, {
+        onPasted: veto.settle,
+        onRefusal: notices.show,
+      }),
       keepCaretOutOfNames(mf),
+      notices.stop,
     ];
     return () => stops.forEach((stop) => stop());
   }, [mf]);

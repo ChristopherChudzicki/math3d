@@ -163,7 +163,11 @@ const keepInGrammar = (
       deletesWithNext(before, last.kind, { position, lastOffset })
     )
       return false;
-    const typed = last?.kind === "insertText" ? last.data ?? "" : "";
+    // MathLive escapes some characters: "#" comes as "\#".
+    const typed =
+      last?.kind === "insertText"
+        ? (last.data ?? "").replace(/^\\(?=\W$)/, "")
+        : "";
     onRefusal?.({ character: Array.from(typed).length === 1 ? typed : null });
     return true;
   };
