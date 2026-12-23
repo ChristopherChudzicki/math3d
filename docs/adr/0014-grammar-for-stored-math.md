@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Built so far:** the grammar package, `packages/math-grammar`, with its examples, a spec that compares its checker with the parser Peggy builds, and a spec that runs the examples through MathLive. The parser's check, the editor's repair, the migrations, the API's check and the other tests are the plan, and the results quoted under [Tests](#tests) come from prototypes.
+**Built so far:** the grammar package, `packages/math-grammar`, with its examples, a spec that compares its checker with the parser Peggy builds, and a spec that runs the examples through MathLive; and the item defaults and seed scenes, which are written in the grammar's form. The parser's check, the editor's part, the migrations, the API's check and the other tests are the plan, and the results quoted under [Tests](#tests) come from prototypes.
 
 ## Context
 
@@ -167,16 +167,14 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 - **One package, `packages/math-grammar`**, holds the grammar file, a copy of it as JSON, and a small reader: an interpreter that checks text against the JSON. The parser, the editor, the CLI and the API can each use it alone. Peggy checks the grammar file and draws the diagrams, and is not shipped. It is the only part built so far.
 - **The parser** checks the text of each `lhs`, `rhs` and parameter before its own rules and reports text outside the grammar as an error, so the field is marked before anyone saves. It skips the sides the app writes itself (`appWritten`). A check takes about 36 µs on average over the corpus, and 40 ms for a string at the length limit.
-- **The API** checks every math field in `create_scene` and `update_scene`, parameters and slider ranges included; a change of title alone checks nothing. It reads the same JSON with the same reader, written again in Python: about 60 lines in a prototype, about 0.3 ms a string on average. A string at the length limit takes up to half a second there, so the check has to bound the math in one request. CI fails when the JSON is out of date, as it does for the API clients.
+- **The API** checks every math field in `create_scene` and `update_scene`, parameters and slider ranges included; a change of title alone checks nothing. It reads the same JSON with the same reader, written again in Python: about 60 lines in a prototype, about 0.3 ms a string on average. The limit of 100 nested groups is about 1,800 nested calls there, over CPython's default of 1,000, so the reader raises that limit. A string at the length limit takes up to half a second there, so the check has to bound the math in one request. CI fails when the JSON is out of date, as it does for the API clients.
 - **Not in `MathText`**, the schema type, which also runs on every read, on `Scene.save()` and inside the legacy translator.
 - **A refused save names the item, the field and the position.** The editor shows it there; today a refused save says only that it failed.
 - **The editor keeps typing inside the grammar: no sequence of keys ends outside it.** The grammar is not widened for this.
-  - Outside `\text`, a key with no meaning in the app is swallowed before it lands: `"`, `~`, `#`, and `'` until a prime has a meaning.
-  - Inside `\text`, so is a key whose character the grammar has no form for there: `*`, `~`, `[`, `{`, `^`, `\`, a second space.
-  - Other text is repaired in the same input event, in the handler that already rewrites non-ASCII text. After a decimal, MathLive leaves typed parentheses plain (`2.5cos(2x)` gives `2.5\cos(2x)`), and the repair fences them.
-  - A paste goes through the same repair, which also writes a `*` as `\cdot`. What is still outside the grammar (a pasted `[1,2,3]`, or `a + b`) is refused if MathLive lets a paste be refused, which is not yet checked; if not, the parser marks it.
-  - What the repair does with a `)` that lands in a script or fraction, with a plain `(` after a function's name, and with a split function name, is decided with the repair.
-- **Other app text comes inside**: the default key bindings that insert text outside the grammar are removed (`alt+5` inserts `\infty`, and `alt+|` a plain bar; [test 2](#tests) finds the others), the `arccot`, `csch` and `sech` shortcuts write an `\operatorname`, MathLive's rewrite of `1e3` as `1\times10^{3}` after a pause is turned off, the virtual keyboard's keys with plain parentheses get fences, and the item defaults and seed scenes are edited by hand, each edit checked to parse the same. `\ell` is in the table, and gets an `ell` shortcut and a keyboard key.
+  - A key whose character has no form where the caret is, is swallowed before it lands: a `"` in math, a `*` inside `\text`.
+  - Other text does not stay as typed. MathLive leaves parentheses typed after a decimal plain (`2.5cos(2x)` gives `2.5\cos(2x)`); they come out fenced.
+  - A paste is rewritten the same way, and a `*` in it becomes `\cdot`. What is still outside the grammar (a pasted `[1,2,3]`, or `a + b`) is refused if MathLive lets a paste be refused, which is not yet checked; if not, the parser marks it.
+- **Other app text comes inside**: the key bindings, inline shortcuts and virtual-keyboard keys that insert text outside the grammar are changed or removed, MathLive's rewrite of `1e3` as `1\times10^{3}` after a pause is turned off, and the item defaults and seed scenes are written in the grammar's form. `\ell` joins the table, with an `ell` shortcut and a keyboard key.
 - **The legacy translator makes three migrations.** It turns a math3d-react scene into this app's form on every read. It fences the plain parentheses that remain, nearly all on the left side of a definition (`f(x)` becomes `f\left(x\right)`); it removes the spaces that change nothing, which are those beside an operator, bracket or comma, around a command, and at either end; and it writes every `*` as `\cdot`. Three of the 2,075 corpus strings with a `*` hold `2.*b`, a decimal `2.` times `b` that mathjs reads as an elementwise product; they become the ordinary product, the same value for the scalars they hold.
 - **Scenes saved by this app get the same three as a data migration**, as migration 0029 did for brackets, because the translator never runs for them.
 - **The parser gets four fixes**, each for text in the grammar that it misreads today:
@@ -189,7 +187,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 1. **MathLive keeps what the grammar accepts.** For each string in the grammar, MathLive's rewrite is in the grammar and parses the same. Run in Node on every PR, and so on a MathLive upgrade, over the package's examples and strings generated from the grammar. The legacy corpus is not in the repository; a script run by hand covers it.
 2. **The app writes inside the grammar.** Every item default, seed scene and virtual-keyboard key, in Vitest; and in Playwright, the text the app's own field holds after each inline shortcut and each key binding that inserts text.
-3. **No key sequence ends outside the grammar.** Playwright tests on the app's own field, beside those in `mathfield.test.ts`, with real keys (MathLive's simulated typing gives other text): after each key of a fixed set of sequences, and of sequences drawn at random, the field's text is in the grammar; and for the repair, the caret, undo and redo, and a paste. The fixed set includes a `)` after a decimal, a caret inside a function's name, a pause after `1e3`, each swallowed key, and typing inside `\text`.
+3. **No key sequence ends outside the grammar.** Playwright tests on the app's own field, beside those in `mathfield.test.ts`, with real keys (MathLive's simulated typing gives other text): after each key of a fixed set of sequences, and of sequences drawn at random, the field's text is in the grammar; and for text that is rewritten, the caret, undo and redo, and a paste.
 4. **The migrations keep the meaning.** Every corpus string they change parses the same before and after, but for the three with `.*`, whose value is the same.
 5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 20,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
 6. **Editing loaded text.** For each `Delim`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
@@ -199,18 +197,19 @@ Beside the tests, production reports when a field that has lost focus holds text
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 
 - **Legacy corpus:** the three migrations leave about 315,670 distinct strings, all but 110 of them in the grammar. MathLive's rewrite of each one inside is in the grammar and parses the same. The first two migrations change how no string parses; the `*` one changes the three with `.*`.
-- **Generated and mutated:** 700,000 strings from a slightly wider grammar, which accepted everything this one does: each rewrite stayed in it and parsed the same.
+- **Generated:** 360,000 strings from this grammar, through a field in Chromium: none left the grammar, and 25 read differently, each the `cases` product that is the parser's fourth fix.
 - **Typing:** in 549 key sequences, the final states outside the grammar are a prime after a prime or a script, `"`, a non-ASCII character, a lone `*` (the app's shortcut writes a space before its `\cdot`), `a~b`, a typed `#`, `1e3` after a pause, and the `arccot`, `csch` and `sech` shortcuts. The parser reads four of them today: `a~b` as a product, `\#` as the start of a comment, `1\times10^{3}` as `1` times the cube of a name, `times10`, and the three functions as functions.
 
 ### Rolling it out
 
 1. The grammar package, with test 1 on its examples and the first half of test 5.
-2. The item defaults and the seed scenes, which depends on nothing else.
-3. In the editor: the repair, the swallowed keys, the shortcuts, the key bindings, the `1e3` rewrite, the keyboard's keys and `\ell`, with tests 2, 3 and 6.
-4. The parser's four fixes and its check, the translator's three migrations and the data migration, with test 4 and the rest of test 1. The production report starts here.
-5. The API refuses text outside the grammar and reports each refusal to Sentry, with the second half of test 5. The editor shows a refusal on its field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused.
+2. The item defaults and the seed scenes, which depend on nothing else.
+3. The translator's three migrations and the data migration, with test 4. They write text the parser reads today, so they need nothing above.
+4. The editor: no key sequence ends outside the grammar, and what the app inserts is inside it, with tests 2, 3 and 6.
+5. The parser's four fixes and its check, with the rest of test 1. The production report starts here.
+6. The API refuses text outside the grammar and reports each refusal to Sentry, with the second half of test 5. The editor shows a refusal on its field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused, and after a second run of the data migration, for scenes saved since the first.
 
-The parser's check does not ship before step 3, or typing `2.5cos(2x)` or `sech(x)` shows an error.
+The parser's check does not ship before the editor's step, or typing `2.5cos(2x)` or `sech(x)` shows an error.
 
 ### Changing the grammar later
 
@@ -234,7 +233,7 @@ The parser's check does not ship before step 3, or typing `2.5cos(2x)` or `sech(
 - **A command is in the table or it is refused.** A new shortcut whose command is missing fails test 2.
 - **Other writers are not checked:** the legacy translator (the 110 strings, and whatever the old site saves from now on), the stored copy of a legacy scene (served only when its translation fails), Django admin, and data migrations. Seed scenes are covered by test 2.
 - **The tests are evidence, not proof**, and they cover the MathLive version they ran on. A typing bug that leaves valid text with the wrong meaning passes all of them.
-- **The reader is ours to maintain.** A spec holds it to Peggy's parser; it overflows the stack near 340 nested groups, against the limit of 100.
+- **The reader is ours to maintain.** A spec holds it to Peggy's parser; it overflows the stack at about three times the limit of 100 nested groups.
 - **The grammar could give the parser a tree to read.** The reader answers yes or no today; one that also labels what each rule read gives a tree. One function from that tree to mathjs would replace the parser's text rules, remove their ordering, and make two spellings of one tree mean the same by construction. It is not decided here, and until then what text means is still the parser's chain of rules.
 
 ## Alternatives considered
@@ -249,4 +248,4 @@ The parser's check does not ship before step 3, or typing `2.5cos(2x)` or `sech(
 - **Run the JavaScript parser inside Django.** It works (quickjs-ng gave Node's answers on 1,092 strings), but a check of form does not need it.
 - **Our own expression parser in place of mathjs's.** The grammar is ours; operator precedence stays mathjs's, pinned by its version. Nothing found so far needs more.
 
-[^results]: The corpus run put the 315,453 strings inside the grammar of at most 3,000 characters through the rewrite: 25,906 changed, none left the grammar and none parsed differently; 107 longer ones were skipped. Of the 132,957 strings MathLive wrote back in a browser in the audit's fourth pass, none that the grammar accepted before its last tightening is refused now, once a `*` is written `\cdot`. Generated: 72,686 strings from one seed. Mutated: 631,218. Typing: 4,219 states, of which 53 are outside, most of them `0.5\sin(` before its closing parenthesis. In Chromium, in the app's own field, the repair kept the caret in seven sequences, and undo and redo stepped past the plain state in two. A Python reader of 63 lines gave the package's reason and position on 60,012 strings. The test in CI uses `setValue` and `getValue("latex-unstyled")` on a field in jsdom. A second run on that wider grammar, in headless Chromium with a generator of its own, put about 970,000 strings in the grammar through that rewrite: none left the grammar, and 17 read differently, all of them the `cases` product that is the parser's fourth fix.
+[^results]: The corpus run put the 315,453 strings inside the grammar of at most 3,000 characters through the rewrite: 25,906 changed, none left the grammar and none parsed differently; 107 longer ones were skipped. Of the 132,957 strings MathLive wrote back in a browser in the audit's fourth pass, none that the grammar accepted before its last tightening is refused now, once a `*` is written `\cdot`. Generated: three seeds of 120,000 strings of up to 70 characters, from a generator that reads the package's JSON. Typing: 4,219 states, of which 53 are outside, most of them `0.5\sin(` before its closing parenthesis. In Chromium, in the app's own field, the repair kept the caret in seven sequences, and undo and redo stepped past the plain state in two. A Python reader of 63 lines gave the package's reason and position on 60,012 strings. The test in CI uses `setValue` and `getValue("latex-unstyled")` on a field in jsdom. Earlier runs, on a slightly wider grammar, put about 1.7 million generated and mutated strings through the rewrite with the same result.
