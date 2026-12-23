@@ -19,6 +19,7 @@ const written = (char: string) =>
 
 // After a MathLive upgrade, `yarn workspace app test acceptedChars -u` writes
 // the file again.
+// Sets the field's value 84,000 times: seconds alone, more beside other files.
 test("acceptedChars.ts is what the installed MathLive and the grammar give", async () => {
   const field = mountRealMathfield();
   const accepted = nonAsciiCharacters().filter((char) => {
@@ -39,4 +40,4 @@ const ACCEPTED_CHARS: ReadonlySet<string> = new Set(
 
 export { ACCEPTED_CHARS };
 `).toMatchFileSnapshot("./acceptedChars.ts");
-});
+}, 30_000);
