@@ -1,6 +1,6 @@
 import "./mathlive";
 
-import type { MathfieldElement } from "mathlive";
+import { MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { nonAsciiChars } from "@math3d/parser";
@@ -29,6 +29,10 @@ const vetoLatexMode = (event: Event) => {
   const mf = event.target as MathfieldElement;
   if (mf.mode === "latex") event.preventDefault();
 };
+
+// Null turns off MathLive's rewrite of a typed "1e3" as "1\times10^{3}",
+// which is outside the stored-math grammar.
+MathfieldElement.scientificNotationTemplate = null;
 
 let textSizeSheet: CSSStyleSheet | undefined;
 

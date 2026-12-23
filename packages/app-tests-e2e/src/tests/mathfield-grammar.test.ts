@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { checkGrammar } from "@math3d/math-grammar";
 import { test } from "@/fixtures/users";
 import { focusEmptyCoords } from "@/utils/mathfield";
+import { getLatex } from "@/utils/selectors";
 
 /*
  * ADR-0014's rule for the editor: nothing done in the app's math field ends
@@ -14,6 +15,17 @@ const inTurn = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
   items.reduce((done, item) => done.then(() => step(item)), Promise.resolve());
 
 const isInGrammar = (latex: string) => checkGrammar(latex).ok;
+
+test("A typed 1e3 stays as typed", async ({ page, prepareScene }) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  await mf.pressSequentially("1e3");
+  // MathLive's rewrite to "1\times10^{3}" comes a second after the last digit.
+  await page.waitForTimeout(1200);
+  expect(await mf.evaluate(getLatex)).toBe("1e3");
+  // Or at the next key that isn't a digit.
+  await mf.press("Shift+Equal");
+  await expect.poll(() => mf.evaluate(getLatex)).toBe("1e3+");
+});
 
 test("No key binding's command writes text outside the grammar", async ({
   page,
