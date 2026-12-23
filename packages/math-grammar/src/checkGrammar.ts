@@ -26,7 +26,7 @@ const RULES = new Map(rules.map(({ name, expression }) => [name, expression]));
 // eslint-disable-next-line no-control-regex
 const NON_ASCII = /[^\x00-\x7F]/;
 const MAX_LENGTH = 50_000;
-const MAX_DEPTH = 100;
+const MAX_DEPTH = 40;
 
 type GrammarCheck =
   | { ok: true }

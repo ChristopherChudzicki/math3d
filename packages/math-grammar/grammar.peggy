@@ -16,7 +16,7 @@ Root         = "\\sqrt" (Braced / [0-9])
 Accent       = "\\" ("hat" / "vec" / "bar" / "tilde") Braced
 Operator     = "\\operatorname{" (Word / "\\mathrm{" Word "}") "}" !"("
 Text         = "\\text{" TextChar+ "}" !"\\text{"
-TextChar     = [a-zA-Z0-9'()+,\-./:;<=>?@`|] / " " !" " / "\\" [&_#!%]
+TextChar     = [a-zA-Z0-9] / " " !" "
 Placeholder  = "\\placeholder{}"
 
 Cases        = "\\begin{cases}" Rows "\\end{cases}"

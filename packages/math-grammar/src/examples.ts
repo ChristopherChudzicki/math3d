@@ -93,6 +93,7 @@ const REFUSED: Record<string, string[]> = {
       R`\text{a}\text{b}`,
       R`\text{\pi}`,
       R`\text{\$}`,
+      R`\text{a,b}`,
       R`\operatorname{1a}`,
     ],
 };
@@ -164,8 +165,7 @@ const ACCEPTED: Record<string, string[]> = {
     R`\vec{v}`,
     R`\bar{x}\tilde{y}`,
     R`\text{if }`,
-    "\\text{A1'()+,-./:;<=>?@`|}",
-    R`\text{\&\_\#\!\%}`,
+    R`\text{A1 b}`,
   ],
   "an escape": [R`x\ y`, R`\$x`, R`50\%`, R`a\&b`],
   "a number": [R`-2.98e-08`],
