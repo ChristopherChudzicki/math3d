@@ -316,6 +316,12 @@ test.describe("A function's name is one unit", () => {
       keys: [...TYPED, ...Array(3).fill("ArrowLeft"), "Delete"],
       expected: String.raw`2+\left(x\right)`,
     },
+    // MathLive alone steps into the name and deletes nothing.
+    {
+      name: "Alt+Backspace after a name removes it whole",
+      keys: [..."2+floor", "Alt+Backspace"],
+      expected: "2+",
+    },
     {
       name: "Shift+Right from before a name takes it in whole",
       keys: [

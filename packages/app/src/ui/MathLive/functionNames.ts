@@ -115,6 +115,14 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     mf.selection = { ranges: [[name.before, name.after]] };
   };
 
+  // MathLive's word deletion steps into the name before the caret.
+  const onBeforeInput = (event: InputEvent) => {
+    if (event.inputType !== "deleteWordBackward") return;
+    if (!NAME.test(mf.getElementInfo(mf.position)?.latex ?? "")) return;
+    event.preventDefault();
+    mf.executeCommand("deleteBackward");
+  };
+
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
   // On the document: a virtual keyboard key is pressed outside the field, and
@@ -137,6 +145,7 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
   );
   mf.addEventListener("selection-change", onSelectionChange, options);
   mf.addEventListener("dblclick", onDoubleClick, options);
+  mf.addEventListener("beforeinput", onBeforeInput, options);
   return () => controller.abort();
 };
 
