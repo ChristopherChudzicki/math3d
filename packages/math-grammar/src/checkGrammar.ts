@@ -23,6 +23,8 @@ const { rules } = grammar as unknown as {
 };
 const RULES = new Map(rules.map(({ name, expression }) => [name, expression]));
 
+// eslint-disable-next-line no-control-regex
+const NON_ASCII = /[^\x00-\x7F]/;
 const MAX_LENGTH = 50_000;
 const MAX_DEPTH = 100;
 
@@ -30,12 +32,15 @@ type GrammarCheck =
   | { ok: true }
   | {
       ok: false;
-      /** `grammar` is text the grammar has no reading for; the others are the two limits. */
-      reason: "grammar" | "length" | "depth";
+      /**
+       * `grammar` is text the grammar has no reading for, `non-ascii` a
+       * character outside ASCII; the others are the two limits.
+       */
+      reason: "grammar" | "non-ascii" | "length" | "depth";
       /**
        * Where reading stopped: the start of a command or character, or the
        * text's length when the text reads to its end and more is wanted.
-       * `MAX_LENGTH` for `length`.
+       * The first such character for `non-ascii`; `MAX_LENGTH` for `length`.
        */
       offset: number;
     };
@@ -160,6 +165,11 @@ const furthestFailure = (text: string): number | undefined => {
  * text evaluates: `1+` is in the grammar.
  */
 const checkGrammar = (text: string): GrammarCheck => {
+  // Before the limits and the reading: in ASCII text a length and an offset
+  // are the same numbers in every language, whatever unit its strings count.
+  const nonAscii = text.search(NON_ASCII);
+  if (nonAscii >= 0)
+    return { ok: false, reason: "non-ascii", offset: nonAscii };
   if (text.length > MAX_LENGTH) {
     return { ok: false, reason: "length", offset: MAX_LENGTH };
   }

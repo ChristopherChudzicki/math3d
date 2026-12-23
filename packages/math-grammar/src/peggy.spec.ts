@@ -51,7 +51,7 @@ const byPeggy = (text: string): GrammarCheck => {
 };
 
 const PIECES = [
-  ..."()[]{}^_ *.x1'+,&|!\\é",
+  ..."()[]{}^_ *.x1'+,&|!\\",
   ...String.raw`\left \right \{ \} \pi \sin \frac \sqrt \text{ \operatorname{`
     .concat(
       String.raw` \mathrm{ \begin{cases} \end{cases} \\ \lbrack \rbrack \vert`,

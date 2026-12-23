@@ -81,6 +81,23 @@ describe("the command table", () => {
   );
 });
 
+test.each([
+  ["a+é", 2],
+  // Not the command before it, which the grammar would refuse.
+  [R`\foo+é`, 5],
+  // Not the length limit, which counts another unit in another language.
+  ["😀".repeat(MAX_LENGTH), 0],
+])(
+  "a character outside ASCII is refused before anything else: %s at %i",
+  (text, offset) => {
+    expect(checkGrammar(text)).toEqual({
+      ok: false,
+      reason: "non-ascii",
+      offset,
+    });
+  },
+);
+
 describe("limits", () => {
   test("text at the length limit is read, and one character more is not", () => {
     expect(checkGrammar("1".repeat(MAX_LENGTH)).ok).toBe(true);

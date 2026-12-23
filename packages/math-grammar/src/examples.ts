@@ -68,7 +68,6 @@ const REFUSED: Record<string, string[]> = {
     R`a#b`,
     R`a~b`,
     R`a\~b`,
-    "é",
   ],
   "a spacing command other than an escaped space, or an escaped #": [
     R`1\,2`,
