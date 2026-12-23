@@ -2,7 +2,10 @@ import type { MathfieldElement } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
 import { showNotice } from "@/ui/Toast/toasts";
 import { ACCEPTED_CHARS } from "./acceptedChars";
+import { TEXT_CHARS } from "./atoms";
 import type { Refusal } from "./grammarVeto";
+
+const TEXT_CHAR = new RegExp(`^[${TEXT_CHARS}]$`);
 
 /**
  * Whether no math holds `character`: not so for a "(" or a bar refused only
@@ -22,7 +25,7 @@ const refusalMessage = (
   if (character === " ") return null;
   if (character !== null) {
     if (mode === "text") {
-      if (!/^[a-zA-Z0-9]$/.test(character)) {
+      if (!TEXT_CHAR.test(character)) {
         return "Text here can hold only the letters a–z, digits and spaces.";
       }
     } else if (/^['′″]$/.test(character)) {

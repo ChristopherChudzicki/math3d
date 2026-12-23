@@ -1,6 +1,6 @@
 import type { MathfieldElement } from "mathlive";
 import { ACCEPTED_CHARS } from "./acceptedChars";
-import { latexAt, select } from "./atoms";
+import { latexAt, select, TEXT_SPACE, textSpacesBeside } from "./atoms";
 import type { Refusal } from "./grammarVeto";
 import { replaceEdit } from "./replaceEdit";
 
@@ -31,18 +31,6 @@ const NON_ASCII = /^\P{ASCII}+$/u;
  * input method or a phone, with no keydown.
  */
 const PRODUCT_SIGNS = new Set(["×", "*"]);
-
-/** The LaTeX of a space inside a `\text{}`. */
-const TEXT_SPACE = "\\text{ }";
-
-/** Whether a `\text{}`'s space is just before the selection, and after it. */
-const textSpacesBeside = (mf: MathfieldElement) => {
-  const [anchor, focus] = mf.selection.ranges[0];
-  return {
-    before: latexAt(mf, Math.min(anchor, focus)) === TEXT_SPACE,
-    after: latexAt(mf, Math.max(anchor, focus) + 1) === TEXT_SPACE,
-  };
-};
 
 /** Whether a space typed now would stand beside another inside a `\text{}`. */
 const writesSecondSpace = (mf: MathfieldElement): boolean => {
@@ -190,4 +178,4 @@ const swallowRefusedKeys = (
   return () => controller.abort();
 };
 
-export { swallowRefusedKeys, TEXT_SPACE, textSpacesBeside };
+export { swallowRefusedKeys };

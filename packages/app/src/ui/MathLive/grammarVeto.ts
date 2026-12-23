@@ -1,8 +1,7 @@
 import type { MathfieldElement, Selection } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
 import { nonAsciiChars } from "@math3d/parser";
-import { depthAt, latexAt, select } from "./atoms";
-import { TEXT_SPACE } from "./swallowedKeys";
+import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 /*
  * An edit that is not a paste never takes a field out of the stored-math

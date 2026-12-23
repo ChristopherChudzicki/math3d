@@ -32,6 +32,21 @@ const enclosing = (mf: MathfieldElement, offset: number): number[] => {
   return holders;
 };
 
+/** The LaTeX of a space inside a `\text{}`. */
+const TEXT_SPACE = "\\text{ }";
+
+/** What a `\text{}` holds besides single spaces, as a regex class's content. */
+const TEXT_CHARS = "a-zA-Z0-9";
+
+/** Whether a `\text{}`'s space is just before the selection, and after it. */
+const textSpacesBeside = (mf: MathfieldElement) => {
+  const [anchor, focus] = mf.selection.ranges[0];
+  return {
+    before: latexAt(mf, Math.min(anchor, focus)) === TEXT_SPACE,
+    after: latexAt(mf, Math.max(anchor, focus) + 1) === TEXT_SPACE,
+  };
+};
+
 /* eslint-disable no-param-reassign -- MathLive takes both by assignment */
 
 /** Puts the caret at `offset`. */
@@ -49,4 +64,13 @@ const select = (mf: MathfieldElement, anchor: number, focus: number) => {
 
 /* eslint-enable no-param-reassign */
 
-export { depthAt, enclosing, latexAt, select, setCaret };
+export {
+  depthAt,
+  enclosing,
+  latexAt,
+  select,
+  setCaret,
+  TEXT_CHARS,
+  TEXT_SPACE,
+  textSpacesBeside,
+};

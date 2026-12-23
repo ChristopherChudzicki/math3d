@@ -1,6 +1,6 @@
 import type { MathfieldElement } from "mathlive";
+import { TEXT_CHARS, textSpacesBeside } from "./atoms";
 import type { Refusal } from "./grammarVeto";
-import { textSpacesBeside } from "./swallowedKeys";
 
 /*
  * MathLive (0.111) inserts pasted text as it reads it: plain parentheses stay
@@ -179,13 +179,16 @@ const withoutMathMarks = (text: string): string => {
   return trimmed.slice(marks[0].length, trimmed.length - marks[1].length);
 };
 
+/** Characters a `\text{}` doesn't hold, but for white space. */
+const NOT_IN_TEXT = new RegExp(`[^${TEXT_CHARS}\\s]`, "gu");
+
 /**
  * What of `text` a `\text{}` holds at the caret, as `swallowedKeys.ts` has it
  * for typing: letters, digits, and spaces that touch no other space.
  */
 const toTextSpelling = (mf: MathfieldElement, text: string): string => {
   const beside = textSpacesBeside(mf);
-  let kept = text.replace(/[^a-zA-Z0-9\s]/g, "").replace(/\s+/g, " ");
+  let kept = text.replace(NOT_IN_TEXT, "").replace(/\s+/g, " ");
   if (beside.before) kept = kept.replace(/^ /, "");
   if (beside.after) kept = kept.replace(/ $/, "");
   return kept;
@@ -194,7 +197,10 @@ const toTextSpelling = (mf: MathfieldElement, text: string): string => {
 type PasteHandlers = {
   /** Called after each paste made here: MathLive reports it as typed text. */
   onPasted: () => void;
-  /** Called with a character that a paste into a `\text{}` leaves out. */
+  /**
+   * Called with the first character, other than a space, that a paste into a
+   * `\text{}` drops.
+   */
   onRefusal: (refusal: Refusal) => void;
 };
 
@@ -221,7 +227,7 @@ const onPaste = (
   if (rewritten === text) return;
   event.preventDefault();
   event.stopPropagation();
-  const [character] = inText ? text.match(/[^a-zA-Z0-9\s]/u) ?? [] : [];
+  const [character] = inText ? text.match(NOT_IN_TEXT) ?? [] : [];
   if (character) onRefusal({ character });
   // An empty insert would still delete a selection, from between two spaces.
   if (inText && !rewritten) return;
