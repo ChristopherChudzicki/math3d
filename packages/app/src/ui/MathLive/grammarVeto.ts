@@ -163,6 +163,8 @@ const keepInGrammar = (
     // A limit: what an input method reports while composing is not checked.
     // MathLive deletes a selection as composing starts, so undoing that would
     // put it back beside the composed text.
+    // A composition cancelled over a selection can also leave the value last
+    // reported to the app behind the field's, until the next edit.
     if (isComposing) return false;
     const before = settled;
     const edits = announced;
@@ -215,7 +217,6 @@ const keepInGrammar = (
   mf.addEventListener(
     "compositionstart",
     () => {
-      undoIfRefused();
       isComposing = true;
     },
     options,

@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { MathfieldElement, Selector } from "mathlive";
 import mountRealMathfield from "@/test_util/realMathfield";
 import { keepInGrammar } from "./grammarVeto";
-import type { Refusal } from "./grammarVeto";
+import type { GrammarVeto, Refusal } from "./grammarVeto";
 import { inlineShortcuts } from "./options";
 
 /*
@@ -12,6 +12,7 @@ import { inlineShortcuts } from "./options";
 
 let field: MathfieldElement;
 let sink: Element;
+let veto: GrammarVeto;
 let refusals: Refusal[];
 /** The field's value at each edit reported to the app. */
 let reported: string[];
@@ -23,7 +24,7 @@ const mount = (loaded = "") => {
   sink = field.shadowRoot!.querySelector("[part=keyboard-sink]")!;
   refusals = [];
   reported = [];
-  const veto = keepInGrammar(field, (refusal) => refusals.push(refusal));
+  veto = keepInGrammar(field, (refusal) => refusals.push(refusal));
   field.addEventListener("input", () => {
     if (!veto.undoIfRefused()) reported.push(field.getValue());
   });
@@ -122,6 +123,27 @@ test("undo reaches an edit made while the field was outside the grammar", async 
   await run("undo");
   expect(field.getValue()).toBe("2éy");
 });
+
+// The edit has no keydown, whose check would record the value first.
+test.each([
+  { origin: "loaded with the field", open: () => mount("2é") },
+  {
+    origin: "set by the app",
+    open: () => {
+      field.setValue("2é");
+      veto.settle();
+    },
+  },
+])(
+  "undo comes back to a value outside the grammar $origin",
+  async ({ open }) => {
+    open();
+    field.executeCommand("selectAll");
+    await insert("z");
+    await run("undo");
+    expect(field.getValue()).toBe("2é");
+  },
+);
 
 test("a refused cut is undone, and not widened as a deletion is", async () => {
   mount("x_1+y_2");
