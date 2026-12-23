@@ -2,7 +2,6 @@
   "extends": "@math3d/tsconfig/base.json",
   "compilerOptions": {
     "types": ["node", "vite/client"],
-    "allowImportingTsExtensions": true,
     // Pass 4's page imports the app's own math field (src/pass4/page/).
     "paths": {
       "@/*": ["../app/src/*"]
