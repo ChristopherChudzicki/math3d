@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import type { MathfieldElement, Selector } from "mathlive";
 import { expect } from "@playwright/test";
 import { checkGrammar } from "@math3d/math-grammar";
@@ -6,25 +7,235 @@ import { focusEmptyCoords } from "@/utils/mathfield";
 import { getLatex } from "@/utils/selectors";
 
 /*
- * ADR-0014's rule for the editor: nothing done in the app's math field ends
- * with a value outside the stored-math grammar.
+ * ADR-0014's rule for the editor: no key sequence typed into the app's math
+ * field ends with a value outside the stored-math grammar. Keys are pressed
+ * for real: MathLive handles its own simulated typing differently.
  */
+
+/** The key that, with shift, types each character on a US keyboard. */
+const SHIFTED: Record<string, string> = {
+  "!": "Digit1",
+  "@": "Digit2",
+  "#": "Digit3",
+  $: "Digit4",
+  "%": "Digit5",
+  "^": "Digit6",
+  "&": "Digit7",
+  "*": "Digit8",
+  "(": "Digit9",
+  ")": "Digit0",
+  _: "Minus",
+  "+": "Equal",
+  "{": "BracketLeft",
+  "}": "BracketRight",
+  "|": "Backslash",
+  ":": "Semicolon",
+  '"': "Quote",
+  "<": "Comma",
+  ">": "Period",
+  "?": "Slash",
+  "~": "Backquote",
+};
+
+/**
+ * What to press for `key`: a character's chord on a US keyboard, or `key`
+ * itself when it names a key. Playwright presses "?" with no shift held, and
+ * MathLive then runs the binding of the unshifted key, a fraction.
+ */
+const chord = (key: string) => {
+  if (key.length > 1) return key;
+  if (key in SHIFTED) return `Shift+${SHIFTED[key]}`;
+  if (/[A-Z]/.test(key)) return `Shift+Key${key}`;
+  return key === " " ? "Space" : key;
+};
+
+const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) =>
+  String.fromCharCode(32 + i),
+);
+const PUNCTUATION = PRINTABLE_ASCII.filter((char) =>
+  /[^a-zA-Z0-9 ]/.test(char),
+);
 
 /** Runs `step` on each item, one after another. */
 const inTurn = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
   items.reduce((done, item) => done.then(() => step(item)), Promise.resolve());
 
-const isInGrammar = (latex: string) => checkGrammar(latex).ok;
+const pressAll = (page: Page, keys: readonly string[]) =>
+  inTurn(keys, (key) => page.keyboard.press(chord(key)));
+
+/** `checkGrammar`, and in each `\text{}` only letters, digits and single spaces. */
+const isInGrammar = (latex: string) =>
+  checkGrammar(latex).ok &&
+  Array.from(latex.matchAll(/\\text\{([^}]*)\}/g)).every(([, text]) =>
+    /^(?: ?[a-zA-Z0-9])* ?$/.test(text),
+  );
+
+/**
+ * Empties the focused field and returns it to math mode. The keys end
+ * MathLive's run of typed shortcut letters; setting the value and mode covers
+ * a key that leaves the field where the keys don't empty it.
+ */
+const reset = async (page: Page, mf: Locator) => {
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await mf.evaluate((el: MathfieldElement) => {
+    Object.assign(el, { value: "", mode: "math" });
+  });
+};
+
+const SWEEPS = [
+  { where: "alone in an empty field", before: [], mode: "math" },
+  { where: "after x", before: ["x"], mode: "math" },
+  // shift+alt+T is MathLive's binding into text mode.
+  {
+    where: String.raw`inside a \text{}`,
+    before: ["Shift+Alt+KeyT", "a", "b", "ArrowLeft"],
+    mode: "text",
+  },
+];
+
+SWEEPS.forEach(({ where, before, mode }) => {
+  test(`Each printable ASCII key, typed ${where}, leaves the field inside the grammar`, async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const outside: string[] = [];
+    await inTurn(PRINTABLE_ASCII, async (char) => {
+      await reset(page, mf);
+      await pressAll(page, before);
+      expect(await mf.evaluate((el: MathfieldElement) => el.mode)).toBe(mode);
+      await page.keyboard.press(chord(char));
+      const latex = await mf.evaluate(getLatex);
+      if (!isInGrammar(latex)) outside.push(`${char} gives ${latex}`);
+    });
+    expect(outside).toEqual([]);
+  });
+});
+
+test.describe("A key whose text the grammar refuses is swallowed", () => {
+  const cases: [name: string, keys: string[], expected: string][] = [
+    // In text mode the "y" would be text; a prime would be a superscript.
+    ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
+    // In math mode the "z" would follow the text.
+    [
+      "in text: every punctuation key, and the caret stays in the text",
+      [..."otherwise", ...PUNCTUATION, "z"],
+      String.raw`\text{otherwisez}`,
+    ],
+    [
+      "in text: a space on either side of a space",
+      [..."otherwise  x", "ArrowLeft", " ", "ArrowLeft", " "],
+      String.raw`\text{otherwise x}`,
+    ],
+    // MathLive alone writes this space into the text, twice.
+    [
+      "in math mode: a space just before text",
+      [..."otherwise", "Home", " "],
+      String.raw`\text{otherwise}`,
+    ],
+    [
+      "in math mode: a space one atom after text",
+      ["y", "Home", ..."otherwise", "ArrowRight", " "],
+      String.raw`\text{otherwise}y`,
+    ],
+  ];
+  cases.forEach(([name, keys, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await pressAll(page, keys);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
+  });
+});
 
 test("A typed 1e3 stays as typed", async ({ page, prepareScene }) => {
   const mf = await focusEmptyCoords(page, prepareScene);
-  await mf.pressSequentially("1e3");
+  await pressAll(page, [..."1e3"]);
   // MathLive's rewrite to "1\times10^{3}" comes a second after the last digit.
   await page.waitForTimeout(1200);
   expect(await mf.evaluate(getLatex)).toBe("1e3");
   // Or at the next key that isn't a digit.
-  await mf.press("Shift+Equal");
+  await page.keyboard.press(chord("+"));
   await expect.poll(() => mf.evaluate(getLatex)).toBe("1e3+");
+});
+
+/** The field's value after each key of `keys`. */
+const valuesWhileTyping = async (page: Page, mf: Locator, keys: string[]) => {
+  const values: string[] = [];
+  await inTurn(keys, async (key) => {
+    await page.keyboard.press(chord(key));
+    values.push(await mf.evaluate(getLatex));
+  });
+  return values;
+};
+
+test.describe("After each key of a sequence the field is inside the grammar", () => {
+  const sequences: [name: string, keys: string[], expected: string][] = [
+    [
+      "a function, a fence, a product, a power and a fraction",
+      [..."sin(pi*x)^2/3"],
+      String.raw`\sin\frac{\left(\pi\cdot x\right)^2}{3}`,
+    ],
+    [
+      "an array with a subscript",
+      [..."[1,2,x_1]+1"],
+      String.raw`\left\lbrack1,2,x_1\right\rbrack+1`,
+    ],
+    [
+      "a root over bars",
+      [..."sqrtx", "ArrowRight", ..."/|y|"],
+      String.raw`\frac{\sqrt{x}}{\left|y\right|}`,
+    ],
+    [
+      "a cases, filled and extended",
+      [..."casesx^2", "Tab", ..."x<=0", "Tab", ..."e^-x", "Enter", ..."1/2"],
+      String.raw`\begin{cases}x^2 & x\le0\\ \frac12 & \placeholder{}\\ e^{-x} & \text{otherwise}\end{cases}`,
+    ],
+    [
+      "relations and a logical operator",
+      [..."f(x,y)=x<=yandy!=0"],
+      String.raw`f\left(x,y\right)=x\le y\operatorname{\mathrm{and}}y\ne0`,
+    ],
+    [
+      "a derivative template, an accent and a named function",
+      [..."pdifff", "Tab", "x", "ArrowRight", ..."*thetahat*abs(x)"],
+      String.raw`\frac{\partial f}{\partial x}\cdot\hat{\theta}\cdot\operatorname{\mathrm{abs}}\left(x\right)`,
+    ],
+    [
+      "text typed on after a shortcut",
+      [..."otherwise if x"],
+      String.raw`\text{otherwise if x}`,
+    ],
+  ];
+  sequences.forEach(([name, keys, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      const values = await valuesWhileTyping(page, mf, keys);
+      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
+      expect(values.at(-1)).toBe(expected);
+    });
+  });
+
+  // These end outside the grammar, and no rule says what the editor does
+  // with them.
+  const outside: [name: string, keys: string[]][] = [
+    [
+      String.raw`a bar typed inside braces (MathLive writes \,\middle{\vert}\,)`,
+      [..."{x|"],
+    ],
+    [
+      String.raw`a letter typed at the end of a function's name (\operatorname{\mathrm{abs}y})`,
+      [..."abs(x", "ArrowLeft", "ArrowLeft", "ArrowLeft", "y"],
+    ],
+  ];
+  outside.forEach(([name, keys]) => {
+    test.fail(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      const values = await valuesWhileTyping(page, mf, keys);
+      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
+    });
+  });
 });
 
 test("No key binding's command writes text outside the grammar", async ({

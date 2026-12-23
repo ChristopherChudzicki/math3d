@@ -7,6 +7,7 @@ import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
 import { grammarKeybindings } from "./keybindings";
+import { handleSwallowedKeydown } from "./swallowedKeys";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -95,7 +96,10 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
-    const onKeydown = (event: KeyboardEvent) => handleCloserKeydown(mf, event);
+    const onKeydown = (event: KeyboardEvent) => {
+      handleSwallowedKeydown(mf, event);
+      handleCloserKeydown(mf, event);
+    };
     // Capture, so it runs before MathLive's keyboard handling.
     mf.addEventListener("keydown", onKeydown, { capture: true });
     return () =>
