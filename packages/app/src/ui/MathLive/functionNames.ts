@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { replaceEdit } from "./replaceEdit";
 
 /*
  * A function MathLive has no command for is `\operatorname{abs}`, and MathLive
@@ -105,22 +106,19 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     };
   };
 
-  // MathLive selects the group around the caret, which a click on a name's
-  // left half has put before the name.
-  const onDoubleClick = (event: MouseEvent) => {
-    const offset = mf.getOffsetFromPoint(event.clientX, event.clientY);
-    const name = nameHolding(mf, offset);
-    if (!name || offset > name.lettersEnd) return;
-    // eslint-disable-next-line no-param-reassign
-    mf.selection = { ranges: [[name.before, name.after]] };
-  };
-
-  // MathLive's word deletion steps into the name before the caret.
+  // MathLive's word deletion steps into the name beside the caret, and the
+  // caret rule then moves it across with nothing deleted.
   const onBeforeInput = (event: InputEvent) => {
-    if (event.inputType !== "deleteWordBackward") return;
-    if (!NAME.test(mf.getElementInfo(mf.position)?.latex ?? "")) return;
-    event.preventDefault();
-    mf.executeCommand("deleteBackward");
+    const backward = event.inputType === "deleteWordBackward";
+    if (!backward && event.inputType !== "deleteWordForward") return;
+    const { position } = mf;
+    const besideName = backward
+      ? NAME.test(mf.getElementInfo(position)?.latex ?? "")
+      : nameHolding(mf, position + 1)?.before === position;
+    if (!besideName) return;
+    replaceEdit(event, () =>
+      mf.executeCommand(backward ? "deleteBackward" : "deleteForward"),
+    );
   };
 
   const controller = new AbortController();
@@ -144,7 +142,6 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     options,
   );
   mf.addEventListener("selection-change", onSelectionChange, options);
-  mf.addEventListener("dblclick", onDoubleClick, options);
   mf.addEventListener("beforeinput", onBeforeInput, options);
   return () => controller.abort();
 };

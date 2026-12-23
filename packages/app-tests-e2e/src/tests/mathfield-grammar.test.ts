@@ -340,6 +340,11 @@ test.describe("A function's name is one unit", () => {
       expected: "2+",
     },
     {
+      name: "Alt+Delete before a name removes it whole",
+      keys: [...TYPED, ...Array(3).fill("ArrowLeft"), "Alt+Delete"],
+      expected: String.raw`2+\left(x\right)`,
+    },
+    {
       name: "Shift+Right from before a name takes it in whole",
       keys: [
         ...TYPED,
@@ -390,6 +395,20 @@ test.describe("A function's name is one unit", () => {
     });
   });
 
+  // The field's error is read from the scene's copy of its value.
+  test("A name removed by Alt+Backspace is removed from the scene's value too", async ({
+    page,
+    prepareScene,
+  }) => {
+    const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
+    const mf = await focusCoords(page, prepareScene, coords);
+    await pressAll(page, ["End", ..."floor"]);
+    await expect(mf).toHaveAttribute("aria-invalid", "true");
+    await page.keyboard.press("Alt+Backspace");
+    await expect(mf).toHaveAttribute("aria-invalid", "false");
+    expect(await mf.evaluate(getLatex)).toBe(coords);
+  });
+
   test("A letter, a digit, +, ( and ^ typed at each caret stop around a name leave the name as it was", async ({
     page,
     prepareScene,
@@ -429,20 +448,6 @@ test.describe("A function's name is one unit", () => {
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`2+y\operatorname{norm}z\left(x\right)`);
-  });
-
-  // MathLive selects the group around the caret, which the first click has
-  // put before the name.
-  test("A double-click on the left half of a name selects the name", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusCoords(page, prepareScene, LOADED);
-    await page.mouse.dblclick(...(await pointOnName(mf, 0.25)));
-    await page.keyboard.press("y");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`2+y\left(x\right)`);
   });
 
   // A press on the field puts the caret on the nearer side; a press on a
