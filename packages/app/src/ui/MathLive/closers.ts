@@ -14,8 +14,8 @@ import type { MathfieldElement } from "mathlive";
  * either.
  *
  * Not handled:
- * - The virtual keyboard's ")" and "]" (keyboards.ts) insert without a
- *   keydown, so they still land inside the fraction.
+ * - The virtual keyboard's ")" and "]" (keyboards.ts) send no keydown, so
+ *   MathLive handles them alone.
  * - A closer typed at the end of a numerator, of the subscript in "x_1^2", or
  *   of a script on an operator such as "\sin", which sits on the operator's
  *   atom.

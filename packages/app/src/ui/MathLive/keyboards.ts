@@ -7,6 +7,12 @@ const { mathVirtualKeyboard } = window;
 
 type CustomKeyboards = "numeric" | "functions";
 
+/**
+ * A bracket's keycap types the key, which MathLive pairs into a fence as it
+ * does the physical key. Inserted, "\left(" and "\right)" stay one-sided.
+ */
+const bracket = (key: string) => ({ label: key, key });
+
 const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
   numeric: {
     label: "123",
@@ -57,14 +63,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         },
       ],
       [
-        {
-          label: "[",
-          latex: "\\left[",
-        },
-        {
-          label: "]",
-          latex: "\\right]",
-        },
+        bracket("["),
+        bracket("]"),
         "[separator-5]",
         "[4]",
         "[5]",
@@ -87,8 +87,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         },
       ],
       [
-        { latex: "(", insert: "\\left(" },
-        { latex: ")", insert: "\\right)" },
+        bracket("("),
+        bracket(")"),
         "[separator-5]",
         "[1]",
         "[2]",

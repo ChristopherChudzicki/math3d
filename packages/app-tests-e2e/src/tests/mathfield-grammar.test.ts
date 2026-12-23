@@ -480,6 +480,48 @@ test.describe("A function's name is one unit", () => {
   });
 });
 
+// A virtual key sends the field no keydown: MathLive types the key itself.
+test.describe("The virtual keyboard's bracket keys type what the physical keys do", () => {
+  const virtual = (label: string) => ({ label });
+  const cases: [
+    name: string,
+    steps: (string | { label: string })[],
+    expected: string,
+  ][] = [
+    [
+      "( and ) make a fence that the next key follows",
+      [virtual("("), "1", virtual(")"), "+", "1"],
+      String.raw`\left(1\right)+1`,
+    ],
+    [
+      "[ and ] make a fence that the next key follows",
+      [virtual("["), "1", virtual("]"), "+", "1"],
+      String.raw`\left\lbrack1\right\rbrack+1`,
+    ],
+    [") with no fence open is a plain )", ["1", virtual(")")], "1)"],
+    [
+      "( goes around a selection",
+      ["x", "y", "Shift+ArrowLeft", virtual("(")],
+      String.raw`x\left(y\right)`,
+    ],
+  ];
+  cases.forEach(([name, steps, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await page.getByRole("button", { name: "Enable math keyboard" }).click();
+      const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
+      const values: string[] = [];
+      await inTurn(steps, async (step) => {
+        if (typeof step === "string") await page.keyboard.press(chord(step));
+        else await layer.getByLabel(step.label, { exact: true }).click();
+        values.push(await reportedLatex(mf));
+      });
+      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
+      expect(values.at(-1)).toBe(expected);
+    });
+  });
+});
+
 test.describe("Text pasted into a math field", () => {
   /** Pastes `text` with the keyboard, as a person does. */
   const paste = async (page: Page, text: string) => {
