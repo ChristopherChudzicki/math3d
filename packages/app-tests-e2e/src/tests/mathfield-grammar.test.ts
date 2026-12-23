@@ -289,15 +289,18 @@ test.describe("The notice beside the field", () => {
     // No two in a row say the same.
     const cases: [keys: Key[], message: string][] = [
       [[foreign("é")], "Math can’t contain “é”."],
-      [["x", "'"], "Primes aren’t supported. For a derivative, type diff."],
+      // Typed for "'" where punctuation is made curly.
+      [[foreign("’")], "Primes aren’t supported. For a derivative, type diff."],
       // With no keydown, so undone; MathLive writes it as "\#".
       [[inserted("#")], "Math can’t contain “#”."],
       [[..."otherwise", "*"], IN_TEXT],
       // A character, but one that math can contain elsewhere.
       [[..."sin", inserted("(")], UNDONE],
       [[..."otherwise", inserted("é")], IN_TEXT],
+      // It lands elsewhere, so it isn't named.
+      [[..."x^2", foreign("²")], UNDONE],
+      [["'"], "Primes aren’t supported. For a derivative, type diff."],
       [[..."{x|"], UNDONE],
-      [[..."otherwise", foreign("γ")], IN_TEXT],
     ];
     await inTurn(cases, async ([keys, message]) => {
       await reset(page, mf);
@@ -314,6 +317,15 @@ test.describe("The notice beside the field", () => {
     const spaces = [" ", " ", inserted(" ")];
     await valuesWhileTyping(page, mf, ["\\", ..."otherwise", "\\", ...spaces]);
     await expect(notices(page)).toHaveText("");
+  });
+
+  test("closes when the field loses focus", async ({ page, prepareScene }) => {
+    await focusEmptyCoords(page, prepareScene);
+    await page.keyboard.press("'");
+    await expect(notices(page)).toHaveText(/^Primes/);
+    await page.keyboard.press("Tab");
+    // Well before it would close by itself.
+    await expect(notices(page)).toHaveText("", { timeout: 2000 });
   });
 
   test("closes with the field", async ({ page, prepareScene }) => {

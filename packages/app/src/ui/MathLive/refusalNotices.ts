@@ -8,8 +8,8 @@ import type { Refusal } from "./grammarVeto";
 const TEXT_CHAR = new RegExp(`^[${TEXT_CHARS}]$`);
 
 /**
- * Whether no math holds `character`: not so for a "(" or a bar refused only
- * where it was typed.
+ * Whether math can't hold `character` anywhere. A bar can be in math, as a
+ * fence, though the grammar refuses it alone.
  */
 const isNeverMath = (character: string) =>
   character !== "|" &&
@@ -21,14 +21,14 @@ const refusalMessage = (
   mode: MathfieldElement["mode"],
   { character }: Refusal,
 ): string | null => {
-  // A second space changes nothing worth a message.
+  // A second space: nothing worth a message.
   if (character === " ") return null;
   if (character !== null) {
     if (mode === "text") {
       if (!TEXT_CHAR.test(character)) {
         return "Text here can hold only the letters a–z, digits and spaces.";
       }
-    } else if (/^['′″]$/.test(character)) {
+    } else if (/^['’′″]$/.test(character)) {
       return "Primes aren’t supported. For a derivative, type diff.";
     } else if (isNeverMath(character)) {
       return `Math can’t contain “${character}”.`;
@@ -39,19 +39,24 @@ const refusalMessage = (
 
 type RefusalNotices = {
   show: (refusal: Refusal) => void;
-  /** Closes the notice, if one of this field's is open. */
+  /** Closes this field's notice, if open. */
   stop: () => void;
 };
 
-/** Says beside `mf` why an edit of it was refused. */
+/** Says beside `mf` why an edit of it was refused, until the field loses focus. */
 const refusalNotices = (mf: MathfieldElement): RefusalNotices => {
   let close: (() => void) | undefined;
+  const stop = () => close?.();
+  mf.addEventListener("blur", stop);
   return {
     show: (refusal) => {
       const description = refusalMessage(mf.mode, refusal);
       if (description) close = showNotice({ description, anchor: mf });
     },
-    stop: () => close?.(),
+    stop: () => {
+      stop();
+      mf.removeEventListener("blur", stop);
+    },
   };
 };
 
