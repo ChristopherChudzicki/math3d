@@ -105,6 +105,16 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     };
   };
 
+  // MathLive selects the group around the caret, which a click on a name's
+  // left half has put before the name.
+  const onDoubleClick = (event: MouseEvent) => {
+    const offset = mf.getOffsetFromPoint(event.clientX, event.clientY);
+    const name = nameHolding(mf, offset);
+    if (!name || offset > name.lettersEnd) return;
+    // eslint-disable-next-line no-param-reassign
+    mf.selection = { ranges: [[name.before, name.after]] };
+  };
+
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
   // On the document: a virtual keyboard key is pressed outside the field, and
@@ -126,6 +136,7 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     options,
   );
   mf.addEventListener("selection-change", onSelectionChange, options);
+  mf.addEventListener("dblclick", onDoubleClick, options);
   return () => controller.abort();
 };
 

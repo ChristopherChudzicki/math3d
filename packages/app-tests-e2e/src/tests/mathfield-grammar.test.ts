@@ -408,6 +408,20 @@ test.describe("A function's name is one unit", () => {
       .toBe(String.raw`2+y\operatorname{norm}z\left(x\right)`);
   });
 
+  // MathLive selects the group around the caret, which the first click has
+  // put before the name.
+  test("A double-click on the left half of a name selects the name", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusCoords(page, prepareScene, LOADED);
+    await page.mouse.dblclick(...(await pointOnName(mf, 0.25)));
+    await page.keyboard.press("y");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`2+y\left(x\right)`);
+  });
+
   // A press on the field puts the caret on the nearer side; a press on a
   // keyboard key comes after it and must not.
   test("The virtual keyboard's arrow crosses a name after a click on the field", async ({
