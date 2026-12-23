@@ -160,12 +160,24 @@ test("A typed 1e3 stays as typed", async ({ page, prepareScene }) => {
   await expect.poll(() => mf.evaluate(getLatex)).toBe("1e3+");
 });
 
+/**
+ * The field's value once MathLive has reported the last key. It fires `input`
+ * from a timer, and the app rewrites some values there.
+ */
+const reportedLatex = (mf: Locator) =>
+  mf.evaluate(
+    (el: MathfieldElement) =>
+      new Promise<string>((resolve) => {
+        setTimeout(() => resolve(el.getValue()));
+      }),
+  );
+
 /** The field's value after each key of `keys`. */
 const valuesWhileTyping = async (page: Page, mf: Locator, keys: string[]) => {
   const values: string[] = [];
   await inTurn(keys, async (key) => {
     await page.keyboard.press(chord(key));
-    values.push(await mf.evaluate(getLatex));
+    values.push(await reportedLatex(mf));
   });
   return values;
 };
@@ -207,6 +219,23 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       [..."otherwise if x"],
       String.raw`\text{otherwise if x}`,
     ],
+    // In each the second key lands beside the first only if the caret was
+    // kept.
+    [
+      String.raw`letters typed at the end of a function's name (MathLive writes \mathrm{abs}y)`,
+      [..."abs(x", "ArrowLeft", "ArrowLeft", "ArrowLeft", "y", "z"],
+      String.raw`\operatorname{absyz}\left(x\right)`,
+    ],
+    [
+      String.raw`a letter and a digit typed inside a function's name (\mathrm{a}\mathrm{y}\mathrm{bs})`,
+      [..."abs(x", "Home", "ArrowRight", "ArrowRight", "y", "2"],
+      String.raw`\operatorname{ay2bs}\left(x\right)`,
+    ],
+    [
+      String.raw`letters typed at the start of a function's name (y\mathrm{abs})`,
+      [..."abs(x", "Home", "ArrowRight", "y", "z"],
+      String.raw`\operatorname{yzabs}\left(x\right)`,
+    ],
   ];
   sequences.forEach(([name, keys, expected]) => {
     test(name, async ({ page, prepareScene }) => {
@@ -225,8 +254,20 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       [..."{x|"],
     ],
     [
-      String.raw`a letter typed at the end of a function's name (\operatorname{\mathrm{abs}y})`,
-      [..."abs(x", "ArrowLeft", "ArrowLeft", "ArrowLeft", "y"],
+      String.raw`a digit typed at the start of a function's name (\operatorname{2\mathrm{abs}})`,
+      [..."abs(x", "Home", "ArrowRight", "2"],
+    ],
+    [
+      String.raw`an operator typed inside a function's name (\operatorname{\mathrm{a}+\mathrm{bs}})`,
+      [..."abs(x", "Home", "ArrowRight", "ArrowRight", "+"],
+    ],
+    [
+      String.raw`a shortcut completed inside a function's name (\operatorname{\mathrm{a}\mathrm{\pi}\mathrm{bs}})`,
+      [..."abs(x", "Home", "ArrowRight", "ArrowRight", "p", "i"],
+    ],
+    [
+      String.raw`every letter of a function's name deleted (\operatorname{})`,
+      [..."abs(x", "Home", "ArrowRight", "Delete", "Delete", "Delete"],
     ],
   ];
   outside.forEach(([name, keys]) => {
@@ -236,6 +277,29 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
     });
   });
+});
+
+test("Undo and redo step past a function's name in pieces", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  const typed = String.raw`\operatorname{\mathrm{abs}}\left(x\right)`;
+  const edited = String.raw`\operatorname{absy}\left(x\right)`;
+  await pressAll(page, [
+    ..."abs(x",
+    "ArrowLeft",
+    "ArrowLeft",
+    "ArrowLeft",
+    "y",
+  ]);
+  await expect.poll(() => mf.evaluate(getLatex)).toBe(edited);
+  // MathLive's bindings where the browser reports Windows, as Playwright's
+  // Desktop Chrome does on every host.
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => mf.evaluate(getLatex)).toBe(typed);
+  await page.keyboard.press("Control+Shift+z");
+  await expect.poll(() => mf.evaluate(getLatex)).toBe(edited);
 });
 
 test("No key binding's command writes text outside the grammar", async ({
