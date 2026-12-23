@@ -1,46 +1,18 @@
-import { createRequire } from "node:module";
 import { beforeAll, expect, test } from "vitest";
 import type { MathfieldElement, Selector } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import mountRealMathfield from "@/test_util/realMathfield";
 import { grammarKeybindings } from "./keybindings";
 
 let field: MathfieldElement;
 
 beforeAll(() => {
-  // What a field needs to mount and jsdom lacks.
-  const nothing = () => {};
-  globalThis.ResizeObserver = class {
-    observe = nothing;
-
-    unobserve = nothing;
-
-    disconnect = nothing;
-  };
-  window.matchMedia = () =>
-    ({ matches: false, addEventListener() {} }) as unknown as MediaQueryList;
-  Object.defineProperty(document, "fonts", {
-    value: { ready: new Promise(() => {}) },
-  });
-  // And what a command needs: it scrolls to the caret, and plays a sound when
-  // the caret can't move.
-  Element.prototype.scroll = nothing;
-  globalThis.AudioContext = class {
-    state = "running";
-  } as unknown as typeof AudioContext;
-  // The real MathLive, which setupTests.ts mocks, in its browser build: an
-  // import here would resolve to the `node` one, which cannot make a field.
-  const { MathfieldElement: Field } = createRequire(__filename)(
-    "mathlive",
-  ) as typeof import("mathlive");
-  Field.fontsDirectory = null;
-  Field.plonkSound = null;
-  field = new Field();
-  document.body.append(field);
+  field = mountRealMathfield();
 });
 
 // A sweep over MathLive's own list, so that a binding a MathLive upgrade adds
 // is run too. That a key reaches its binding is tested in the E2E suite.
-test("no key binding left by grammarKeybindings writes text outside the grammar", () => {
+test("no key binding left by grammarKeybindings writes text outside the grammar, or starts text", () => {
   // Each start, with the atom the caret follows (none: the field's start).
   const starts = [
     { latex: "", after: "" },
@@ -59,6 +31,7 @@ test("no key binding left by grammarKeybindings writes text outside the grammar"
   );
   const written: string[] = [];
   const outside: string[] = [];
+  const startsText: string[] = [];
   bindings.forEach(({ key, command }) => {
     starts.forEach(({ latex, after }) => {
       field.setValue(latex);
@@ -66,8 +39,12 @@ test("no key binding left by grammarKeybindings writes text outside the grammar"
       field.position =
         offsets.find((o) => field.getElementInfo(o)?.latex === after) ?? 0;
       // An earlier command may have switched it.
-      field.mode = "math";
+      Object.assign(field, { mode: "math" });
       field.executeCommand(command as Selector);
+      // In a field that holds a \text{} the caret can move into it.
+      if (field.mode === "text" && !latex.includes("\\text")) {
+        startsText.push(`${key} (${command})`);
+      }
       const value = field.getValue();
       written.push(value);
       if (!checkGrammar(value).ok) {
@@ -78,4 +55,5 @@ test("no key binding left by grammarKeybindings writes text outside the grammar"
   // alt+p, so the commands above did run.
   expect(written).toContain(String.raw`x\pi`);
   expect(outside).toEqual([]);
+  expect(startsText).toEqual([]);
 });

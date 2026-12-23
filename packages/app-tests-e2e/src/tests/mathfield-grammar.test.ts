@@ -87,12 +87,11 @@ const reset = async (page: Page, mf: Locator, latex = "") => {
 
 const SWEEPS = [
   { where: "alone in an empty field", before: [], mode: "math", typed: "+" },
-  // shift+alt+T is MathLive's binding into text mode.
   {
     where: String.raw`inside a \text{}`,
-    before: ["Shift+Alt+KeyT", "a", "b", "ArrowLeft"],
+    before: [..."otherwise", "ArrowLeft"],
     mode: "text",
-    typed: String.raw`\text{a b}`,
+    typed: String.raw`\text{otherwis e}`,
   },
 ];
 
@@ -199,6 +198,8 @@ test("A key whose text the grammar refuses is swallowed", async ({
   const cases: [name: string, keys: string[], expected: string][] = [
     // In text mode the "y" would be text; a prime would be a superscript.
     ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
+    // MathLive binds it to a switch to text mode, where "y" would be text.
+    ["in math mode: shift+alt+T", ["Shift+Alt+KeyT", "y"], "y"],
     // In math mode the "z" would follow the text.
     [
       "in text: punctuation, and the caret stays in the text",

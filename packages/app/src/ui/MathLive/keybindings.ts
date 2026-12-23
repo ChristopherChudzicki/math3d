@@ -24,6 +24,14 @@ const REFUSED_COMMANDS = new Set([
   "removeColumn",
 ]);
 
+/**
+ * Whether `command` switches between math and text, as shift+alt+T and shift+"
+ * do. With a selection it converts what is selected, and MathLive (0.111)
+ * fires no `input` for that.
+ */
+const switchesMathAndText = ([name, mode]: readonly unknown[]) =>
+  name === "switchMode" && (mode === "text" || mode === "math");
+
 /** `bindings` without those that write text outside the stored-math grammar. */
 const grammarKeybindings = (bindings: readonly Keybinding[]): Keybinding[] =>
   bindings.flatMap((binding) => {
@@ -31,6 +39,7 @@ const grammarKeybindings = (bindings: readonly Keybinding[]): Keybinding[] =>
     if (typeof command === "string") {
       return REFUSED_COMMANDS.has(command) ? [] : [binding];
     }
+    if (switchesMathAndText(command)) return [];
     const [name, text] = command;
     if (name !== "insert") return [binding];
     // The "^" key of a German layout. Inserted, "^" stays bare in an empty
