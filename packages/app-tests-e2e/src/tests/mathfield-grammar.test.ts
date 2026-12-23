@@ -248,6 +248,19 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       [..."otherwise if x"],
       String.raw`\text{otherwise if x}`,
     ],
+    // Each deletion alone would leave the two spaces side by side.
+    [
+      "a letter between two spaces in text removed by Backspace, and one by Delete",
+      [
+        ..."otherwise a b c",
+        "ArrowLeft",
+        "ArrowLeft",
+        "Backspace",
+        "ArrowLeft",
+        "Delete",
+      ],
+      String.raw`\text{otherwise c}`,
+    ],
     [
       "a bar in parentheses inside braces",
       [..."{(x|"],

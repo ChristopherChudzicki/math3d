@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { replaceEdit } from "./replaceEdit";
 
 /*
  * Keys whose text the stored-math grammar refuses are cancelled before
@@ -93,16 +94,48 @@ const handleSwallowedKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
 };
 
 /**
- * Cancels a bracket about to be written into a `\text{}`. The virtual
+ * What a Backspace or Delete (`inputType`) of the one atom between two spaces
+ * of a `\text{}` takes: the atom and the space beyond it, so that the spaces
+ * don't meet. Null for any other deletion.
+ */
+const deletionBetweenSpaces = (
+  mf: MathfieldElement,
+  inputType: string,
+): [number, number] | null => {
+  if (!mf.selectionIsCollapsed) return null;
+  const { position } = mf;
+  const spaces = (...offsets: number[]) =>
+    offsets.every((offset) => latexAt(mf, offset) === TEXT_SPACE);
+  if (inputType === "deleteContentBackward") {
+    return spaces(position - 1, position + 1) ? [position - 2, position] : null;
+  }
+  if (inputType === "deleteContentForward") {
+    return spaces(position, position + 2) ? [position, position + 2] : null;
+  }
+  return null;
+};
+
+/**
+ * Cancels a bracket about to be written into a `\text{}`: the virtual
  * keyboard's bracket keys send no keydown, and MathLive types them in the
- * field's mode.
+ * field's mode. And widens a deletion that would leave two of a `\text{}`'s
+ * spaces side by side, so that it takes one of them.
  */
 const handleSwallowedBeforeInput = (
   mf: MathfieldElement,
   event: InputEvent,
 ) => {
-  if (mf.mode !== "text" || event.inputType !== "insertText") return;
-  if (/^[()[\]]$/.test(event.data ?? "")) event.preventDefault();
+  if (mf.mode === "text" && event.inputType === "insertText") {
+    if (/^[()[\]]$/.test(event.data ?? "")) event.preventDefault();
+    return;
+  }
+  const range = deletionBetweenSpaces(mf, event.inputType);
+  if (!range) return;
+  replaceEdit(event, () => {
+    // eslint-disable-next-line no-param-reassign
+    mf.selection = { ranges: [range] };
+    mf.executeCommand("deleteBackward");
+  });
 };
 
 export { handleSwallowedBeforeInput, handleSwallowedKeydown, textSpacesBeside };
