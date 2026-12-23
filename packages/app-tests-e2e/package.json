@@ -14,6 +14,7 @@
     "@fontsource/roboto": "^5.3.1",
     "@math3d/api": "workspace:^",
     "@math3d/eslint-config": "workspace:^",
+    "@math3d/math-grammar": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
     "@math3d/mock-api": "workspace:^",
     "@playwright/test": "^1.65.2",

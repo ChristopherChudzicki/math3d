@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
+import { grammarKeybindings } from "./keybindings";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -74,6 +75,18 @@ const MathField = (props: MathfieldProps) => {
     addTextSizeSheet(mf);
     mf.addEventListener("mode-change", vetoLatexMode);
     return () => mf.removeEventListener("mode-change", vetoLatexMode);
+  }, [mf]);
+
+  useEffect(() => {
+    if (!mf) return undefined;
+    // MathLive restores its default bindings when the element is moved in the
+    // DOM, then fires "mount". Out of the DOM, `keybindings` throws.
+    const removeBindings = () => {
+      if (mf.isConnected) mf.keybindings = grammarKeybindings(mf.keybindings);
+    };
+    removeBindings();
+    mf.addEventListener("mount", removeBindings);
+    return () => mf.removeEventListener("mount", removeBindings);
   }, [mf]);
 
   useEffect(() => {

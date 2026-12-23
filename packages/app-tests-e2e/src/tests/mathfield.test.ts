@@ -1,27 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import type { MathfieldElement } from "mathlive";
-import { test, type Fixtures } from "@/fixtures/users";
+import { test } from "@/fixtures/users";
 import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import AppPage from "@/utils/pages/AppPage";
+import { focusEmptyCoords } from "@/utils/mathfield";
 import { getByFieldLabel, getLatex } from "@/utils/selectors";
-
-/** An empty Point's Coordinates field, focused. */
-const focusEmptyCoords = async (
-  page: Page,
-  prepareScene: Fixtures["prepareScene"],
-) => {
-  const scene = new SceneBuilder();
-  scene.folder().point({ description: "SomePoint", coords: "" });
-  const key = await prepareScene(scene.json());
-  await page.goto(`/${key}`);
-  const app = new AppPage(page);
-  const item = await app.getUniqueItemSettings({ description: "SomePoint" });
-  const mf = item.field("Coordinates");
-  await mf.click();
-  await expect(mf).toBeFocused();
-  return mf;
-};
 
 test("Typing arrays into an empty <math-field />", async ({
   page,
