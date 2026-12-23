@@ -229,6 +229,11 @@ test.describe("After each key of a sequence the field is inside the grammar", ()
       String.raw`\begin{cases}x^2 & x\le0\\ \frac12 & \placeholder{}\\ e^{-x} & \text{otherwise}\end{cases}`,
     ],
     [
+      "a function's parenthesis typed directly inside bars",
+      [..."|sin(x)|+1"],
+      String.raw`\left|\sin\left(x\right)\right|+1`,
+    ],
+    [
       "relations and a logical operator",
       [..."f(x,y)=x<=yandy!=0"],
       String.raw`f\left(x,y\right)=x\le y\operatorname{\mathrm{and}}y\ne0`,
