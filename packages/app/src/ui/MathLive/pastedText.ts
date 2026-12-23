@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { textSpacesBeside } from "./swallowedKeys";
 
 /*
  * MathLive (0.111) inserts pasted text as it reads it: plain parentheses stay
@@ -7,9 +8,12 @@ import type { MathfieldElement } from "mathlive";
  * spaces, `\cdot` for `*`, fenced parentheses. What the rewrites can't bring
  * inside the grammar is pasted as it is, for the field to show as an error.
  *
- * The backend rewrites stored math the same way, in `math_grammar.py` and
- * `parens.py` (webserver/scenes/legacy_scene_utils): a change to one belongs
- * in the other.
+ * The backend's rewrite of stored math (`math_grammar.py` and `parens.py` in
+ * webserver/scenes/legacy_scene_utils) has the same three steps, and the two
+ * agree on a `*` between factors and on a plain pair in one group and cell.
+ * They differ elsewhere: the backend keeps each space whose loss would change
+ * what a stored scene means (`2e - 3`) and pairs a stored `\left(` with a
+ * plain `)`; only this module reads `\operatorname*`, `\bigl(` and `x_(…)`.
  *
  * Each expression reads its text once, left to right, and no quantifier
  * holds another, so the work grows with the text's length.
@@ -18,52 +22,55 @@ import type { MathfieldElement } from "mathlive";
 /** A `\text{…}`, which may hold an escaped brace. Kept as written. */
 const TEXT = String.raw`\\text\{(?:\\.|[^{}\\])*\}`;
 
-/** Operators and brackets: a space beside one is idle, with exceptions. */
-const BESIDE = String.raw`+\-*/=<>,()\[\]{}|:;!?`;
-
-/** Spaces that separate nothing: beside an operator or bracket, or at an end. */
-const IDLE = [
-  // Joined, `x_ \pi` is one name and `2. /x` the elementwise `2 ./ x`.
-  // A `cases` row keeps the spaces MathLive writes: `a & b\\ -c & d`.
-  String.raw`(?<![&_^.])(?<!\\\\) +(?=[${BESIDE}\\])`,
-  String.raw`(?<=[${BESIDE}]) +(?![_^&])`,
-  String.raw`^\s+|\s+$`,
-].join("|");
-
-/** Group 1 is a command whose spaces go, group 2 an idle run. The rest is kept. */
-const SPACES = new RegExp(
+/**
+ * A `*` or mathjs's elementwise `.*`. Group 1 is what holds a `*` that is no
+ * product: text, a starred environment's name, `\operatorname*`, an escape.
+ */
+const STARS = new RegExp(
   [
-    TEXT,
-    String.raw`\\[^a-zA-Z]`,
-    // mathjs reads `2e-` as the start of a number: `2e - 3` keeps its spaces.
-    String.raw`(?<=[0-9.])[eE] *[+\-] *`,
-    // Joined, `n! = 2` would read as `n != 2`.
-    String.raw`(?<=[<>=!]) +(?==)`,
-    // A letter, digit, `.`, script or `&` after a command keeps one space.
-    String.raw`(\\[a-zA-Z]+) +(?![a-zA-Z0-9._^&])`,
-    `(${IDLE})`,
-    // Any other run is kept whole, so no run is read twice.
-    String.raw`\s+`,
+    `(${TEXT}`,
+    String.raw`\\(?:begin|end)\{[a-zA-Z]+\*\}`,
+    String.raw`\\operatorname\*`,
+    String.raw`\\[^a-zA-Z])`,
+    String.raw`\.?\*`,
   ].join("|"),
   "g",
 );
 
-/** `latex` without its idle spaces. */
-const stripSpaces = (latex: string): string =>
-  latex.replace(SPACES, (kept: string, command?: string, idle?: string) => {
-    if (idle !== undefined) return "";
-    return command ?? kept;
-  });
-
-/** A `*` or mathjs's elementwise `.*`, and the letter after it, if one is next. */
-const STARS = new RegExp(String.raw`(${TEXT})|\.?\*(?=([a-zA-Z])?)`, "g");
-
-/** `latex` with each `*` and `.*` as `\cdot`, and the space a letter after it needs. */
+/**
+ * `latex` with each `*` and `.*` as `\cdot `, whose space `stripSpaces` drops
+ * unless a letter follows.
+ */
 const dotStars = (latex: string): string =>
-  latex.replace(STARS, (_match, text?: string, letter?: string) => {
-    if (text) return text;
-    return letter ? "\\cdot " : "\\cdot";
-  });
+  latex.replace(STARS, (_match, kept?: string) => kept ?? "\\cdot ");
+
+/**
+ * Kept: text, an escape, one space between a command and a letter (groups 1
+ * and 2), and the space between two names or numbers. Group 3 is the rest.
+ */
+const SPACES = new RegExp(
+  [
+    TEXT,
+    String.raw`(\\[a-zA-Z]+)\s+(?=([a-zA-Z])?)`,
+    String.raw`\\[^a-zA-Z]`,
+    String.raw`(?<=[a-zA-Z0-9.])\s+(?=[a-zA-Z0-9.])`,
+    String.raw`(\s+)`,
+  ].join("|"),
+  "g",
+);
+
+/**
+ * `latex` without its idle spaces, line breaks and tabs. MathLive drops them
+ * too, at the next key, even where that changes the meaning: `2e - 3`.
+ */
+const stripSpaces = (latex: string): string =>
+  latex.replace(
+    SPACES,
+    (kept: string, command?: string, letter?: string, idle?: string) => {
+      if (command) return letter ? `${command} ` : command;
+      return idle === undefined ? kept : "";
+    },
+  );
 
 /**
  * A `\left` or `\right` with its delimiter (groups 1 and 2), a command, an
@@ -73,32 +80,28 @@ const TOKEN =
   /(\\left(?![A-Za-z])(?:\\[A-Za-z]+|\\.|.))|(\\right(?![A-Za-z])(?:\\[A-Za-z]+|\\.|.))|\\[A-Za-z]+|\\.|./gs;
 
 /** Commands whose braces hold text, where a parenthesis is a character. */
-const TEXT_COMMANDS = new Set([
-  "\\text",
-  "\\textrm",
-  "\\textbf",
-  "\\textit",
-  "\\textsf",
-  "\\texttt",
-  "\\textnormal",
-  "\\mbox",
-  "\\operatorname",
-]);
+const TEXT_COMMANDS = new Set(["\\text", "\\operatorname"]);
 
 /** Tokens that end a `cases` cell, or start or end an environment. */
 const CELL_BREAKS = new Set(["&", "\\\\", "\\begin", "\\end"]);
 
-/** A brace group or a `\left…\right` fence, and the plain brackets open in it. */
+/** What takes one argument: a fence after it is braced, to be all of it. */
+const TAKES_ARGUMENT = new Set(["^", "_", "\\sqrt"]);
+
+/** `\bigl` and its family: the bracket after one is its delimiter. */
+const SIZE = /^\\[Bb]igg?[lrm]?$/;
+
+/** A brace group or a `\left…\right` fence, and its open plain brackets. */
 interface Group {
   brace: boolean;
   inText: boolean;
-  opens: { bracket: string; index: number; exponent: boolean }[];
+  opens: { bracket: string; index: number; braced: boolean }[];
 }
 
 /**
- * `latex` with each plain `(…)` as `\left(…\right)`, braced if it is an
- * exponent: `x^(2)` becomes `x^{\left(2\right)}`. LaTeX needs a `\left` and
- * its `\right` in one group and one `cases` cell, so only such a pair is
+ * `latex` with each plain `(…)` as `\left(…\right)`, braced if it is a script
+ * or under a root: `x^(2)` becomes `x^{\left(2\right)}`. LaTeX needs a `\left`
+ * and its `\right` in one group and one `cases` cell, so only such a pair is
  * fenced. Text whose braces or fences don't balance is returned as it is.
  */
 const fenceParens = (latex: string): string => {
@@ -115,13 +118,16 @@ const fenceParens = (latex: string): string => {
       groups.push({ brace: true, inText, opens: [] });
     } else if (left) {
       groups.push({ brace: false, inText: group.inText, opens: [] });
+    } else if (SIZE.test(before)) {
+      // Neither opens nor closes a pair.
     } else if (token === "(" || token === "[") {
-      group.opens.push({ bracket: token, index, exponent: before === "^" });
+      const braced = TAKES_ARGUMENT.has(before);
+      group.opens.push({ bracket: token, index, braced });
     } else if (token === ")" || token === "]") {
       const open = group.opens.pop();
       if (open?.bracket === "(" && token === ")" && !group.inText) {
-        out[open.index] = open.exponent ? "{\\left(" : "\\left(";
-        out[index] = open.exponent ? "\\right)}" : "\\right)";
+        out[open.index] = open.braced ? "{\\left(" : "\\left(";
+        out[index] = open.braced ? "\\right)}" : "\\right)";
       }
     } else if (token === "}" || right) {
       if (groups.length === 1 || group.brace !== (token === "}")) return latex;
@@ -137,20 +143,28 @@ const fenceParens = (latex: string): string => {
 
 /** `latex` in the grammar's spelling, as far as the three rewrites reach. */
 const toGrammarSpelling = (latex: string): string =>
-  // The stars first: a space before `.*` is beside a command only as `\cdot`.
+  // The stars first: `stripSpaces` reads the `\cdot` each becomes.
   fenceParens(stripSpaces(dotStars(latex)));
 
-/** The marks other text puts around math, `$$` first so that `$` leaves none. */
+/**
+ * The marks other text puts around math, `$$` first so that `$` leaves none.
+ * MathLive's own paste removes each of them.
+ */
 const MATH_MARKS = [
   ["$$", "$$"],
   ["$", "$"],
   ["\\(", "\\)"],
   ["\\[", "\\]"],
+  ["`", "`"],
+  ...["math", "displaymath", "equation", "equation*"].map((name) => [
+    `\\begin{${name}}`,
+    `\\end{${name}}`,
+  ]),
 ];
 
 /**
- * `text` without the marks around it. MathLive's own paste removes them, and
- * `insert` would leave them in an empty field's value.
+ * `text` without the marks around it: `insert` leaves them in an empty
+ * field's value.
  */
 const withoutMathMarks = (text: string): string => {
   const trimmed = text.trim();
@@ -165,23 +179,40 @@ const withoutMathMarks = (text: string): string => {
 };
 
 /**
+ * What of `text` a `\text{}` holds at the caret, as `swallowedKeys.ts` has it
+ * for typing: letters, digits, and spaces that touch no other space.
+ */
+const toTextSpelling = (mf: MathfieldElement, text: string): string => {
+  const beside = textSpacesBeside(mf);
+  let kept = text.replace(/[^a-zA-Z0-9\s]/g, "").replace(/\s+/g, " ");
+  if (beside.before) kept = kept.replace(/^ /, "");
+  if (beside.after) kept = kept.replace(/ $/, "");
+  return kept;
+};
+
+/**
  * Pastes the clipboard's text in the grammar's spelling, in place of
  * MathLive's own paste. Register it in the capture phase, so it runs before
  * MathLive reads the event. Left to MathLive: text the rewrites don't change,
- * a paste into a `\text{}`, and a copy from a math field, which carries the
- * field's symbols. MathLive undoes an insert together with keys of the same
- * kind typed beside it, which it doesn't do for its own paste.
+ * and in math mode a copy from a math field, which carries the field's
+ * symbols. MathLive undoes an insert together with keys of the same kind
+ * typed beside it, which it doesn't do for its own paste.
  */
 const handlePaste = (mf: MathfieldElement, event: ClipboardEvent) => {
   const data = event.clipboardData;
-  if (!data || mf.mode !== "math" || mf.readOnly) return;
-  if (data.getData("application/json+mathlive")) return;
-  const text = withoutMathMarks(data.getData("text/plain"));
-  const rewritten = toGrammarSpelling(text);
+  if (!data || mf.readOnly) return;
+  const inText = mf.mode === "text";
+  if (!inText && mf.mode !== "math") return;
+  if (!inText && data.getData("application/json+mathlive")) return;
+  const plain = data.getData("text/plain");
+  const text = inText ? plain : withoutMathMarks(plain);
+  const rewritten = inText ? toTextSpelling(mf, text) : toGrammarSpelling(text);
   if (rewritten === text) return;
   event.preventDefault();
   event.stopPropagation();
-  mf.insert(rewritten);
+  // An empty insert would still delete a selection, from between two spaces.
+  if (inText && !rewritten) return;
+  mf.insert(rewritten, { mode: inText ? "text" : "math" });
 };
 
 export { handlePaste, toGrammarSpelling };

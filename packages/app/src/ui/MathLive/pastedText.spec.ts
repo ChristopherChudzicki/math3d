@@ -23,9 +23,14 @@ test.each([
     expected: R`2^{\left(n+1\right)}k`,
   },
   {
-    name: "a star before a letter, which needs a space, and before a digit",
-    latex: R`3*k*2`,
-    expected: R`3\cdot k\cdot2`,
+    name: "a subscript and a root's argument in parentheses, which it braces",
+    latex: R`\sqrt(t_(k+1))`,
+    expected: R`\sqrt{\left(t_{\left(k+1\right)}\right)}`,
+  },
+  {
+    name: "a star before a letter, which needs a space, a command and a digit",
+    latex: R`3*k*\pi*2`,
+    expected: R`3\cdot k\cdot\pi\cdot2`,
   },
   {
     name: "mathjs's elementwise product",
@@ -43,10 +48,24 @@ test.each([
     expected: R`\beta k+\beta+1`,
   },
   {
-    // The space before `.*` is beside a command only once it is `\cdot`.
+    name: "a line break and a tab beside operators",
+    latex: "u +\n  v =\tw",
+    expected: "u+v=w",
+  },
+  {
+    name: "the space between a command and a digit",
+    latex: R`\pi 2`,
+    expected: R`\pi2`,
+  },
+  {
     name: "a star, then spaces, then parentheses",
     latex: R`2 .*(m)`,
     expected: R`2\cdot\left(m\right)`,
+  },
+  {
+    name: "the spaces MathLive writes in a cases",
+    latex: R`\begin{cases}u & v>0\\ -u & \text{otherwise}\end{cases}`,
+    expected: R`\begin{cases}u&v>0\\-u&\text{otherwise}\end{cases}`,
   },
 ])("rewrites $name", ({ latex, expected }) => {
   expect(toGrammarSpelling(latex)).toBe(expected);
@@ -55,16 +74,14 @@ test.each([
 });
 
 test.each([
-  // Joined, each would read differently.
-  { name: "a space inside a number's exponent", latex: R`2e - 3` },
-  { name: "a space between ! and =", latex: R`n! =2` },
+  // Joined, they would be one name.
   { name: "a space between two names", latex: R`m n` },
-  { name: "a space after a script's _ or ^", latex: R`y_ \pi^ k` },
-  {
-    name: "the spaces MathLive writes in a cases",
-    latex: R`\begin{cases}u & v>0\\ -u & \text{otherwise}\end{cases}`,
-  },
   { name: "text", latex: R`\text{g(t) * 2}` },
+  // A star that is no product.
+  { name: "a starred environment", latex: R`\begin{align*}2x\end{align*}` },
+  { name: "a starred command", latex: R`\operatorname*{argmax}f` },
+  { name: "an escaped star", latex: R`a\*b` },
+  { name: "a sized pair of parentheses", latex: R`\bigl(x\bigr)` },
   { name: "a parenthesis with no partner", latex: R`(q` },
   // The ] closes the (, so the ) after it has no partner.
   { name: "a parenthesis closed by another bracket", latex: R`(a,b]+c)` },

@@ -545,7 +545,7 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    const cases = [
+    const cases: [pasted: string, expected: string, before?: string[]][] = [
       ["g(t) = 2*t", String.raw`g\left(t\right)=2\cdot t`],
       [
         String.raw`\sin(2(u + 1))`,
@@ -554,9 +554,18 @@ test.describe("Text pasted into a math field", () => {
       ["e^(k.*t)", String.raw`e^{\left(k\cdot t\right)}`],
       // MathLive's own paste removes the marks around math.
       ["$$ h(v) $$", String.raw`h\left(v\right)`],
+      [String.raw`\begin{equation*}2*t\end{equation*}`, String.raw`2\cdot t`],
+      ["`a*b`", String.raw`a\cdot b`],
+      // Into text, where typing takes letters, digits and single spaces.
+      [
+        " if (t > 0)\n",
+        String.raw`\text{otherwise if t 0 }`,
+        [..."otherwise "],
+      ],
     ];
-    await inTurn(cases, async ([pasted, expected]) => {
+    await inTurn(cases, async ([pasted, expected, before = []]) => {
       await reset(page, mf);
+      await pressAll(page, before);
       await paste(page, pasted);
       await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
       expect(isInGrammar(expected)).toBe(true);

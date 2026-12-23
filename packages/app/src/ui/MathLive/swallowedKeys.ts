@@ -26,14 +26,20 @@ const TEXT_SPACE = "\\text{ }";
 const latexAt = (mf: MathfieldElement, offset: number) =>
   mf.getElementInfo(offset)?.latex ?? "";
 
+/** Whether a `\text{}`'s space is just before the selection, and after it. */
+const textSpacesBeside = (mf: MathfieldElement) => {
+  const [anchor, focus] = mf.selection.ranges[0];
+  return {
+    before: latexAt(mf, Math.min(anchor, focus)) === TEXT_SPACE,
+    after: latexAt(mf, Math.max(anchor, focus) + 1) === TEXT_SPACE,
+  };
+};
+
 /** Whether a space typed now would stand beside another inside a `\text{}`. */
 const writesSecondSpace = (mf: MathfieldElement): boolean => {
   if (mf.mode === "text") {
-    const [anchor, focus] = mf.selection.ranges[0];
-    return (
-      latexAt(mf, Math.min(anchor, focus)) === TEXT_SPACE ||
-      latexAt(mf, Math.max(anchor, focus) + 1) === TEXT_SPACE
-    );
+    const { before, after } = textSpacesBeside(mf);
+    return before || after;
   }
   // MathLive (0.111) writes a space typed in math mode into text one atom
   // away on either side, and writes it twice.
@@ -99,4 +105,4 @@ const handleSwallowedBeforeInput = (
   if (/^[()[\]]$/.test(event.data ?? "")) event.preventDefault();
 };
 
-export { handleSwallowedBeforeInput, handleSwallowedKeydown };
+export { handleSwallowedBeforeInput, handleSwallowedKeydown, textSpacesBeside };
