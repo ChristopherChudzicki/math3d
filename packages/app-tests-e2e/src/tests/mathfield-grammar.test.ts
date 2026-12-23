@@ -377,9 +377,74 @@ test.describe("An edit that would leave the grammar", () => {
     keys: [..."x^2", SQUARED, "Control+y"],
     expected: "x^2",
   };
-  test("is undone", async ({ page, prepareScene }) => {
+  const SCRIPTS = "x^2y^3";
+  const afterY = ["End", ...Array(3).fill("ArrowLeft")];
+  const deletions: Row[] = [
+    {
+      name: "Backspace between two scripts takes the second too",
+      loaded: SCRIPTS,
+      keys: [...afterY, "Backspace", "+"],
+      expected: "x^2+",
+    },
+    {
+      name: "one undo brings back what such a Backspace took",
+      loaded: SCRIPTS,
+      keys: [...afterY, "Backspace", "Control+z"],
+      expected: SCRIPTS,
+    },
+    {
+      name: "Backspace leaves the script where it can stay",
+      loaded: "x^4",
+      keys: ["Home", "ArrowRight", "Backspace", "y"],
+      expected: "y^4",
+    },
+    {
+      name: "a selection between two scripts takes the second too",
+      loaded: "x_1+y_2",
+      keys: [...afterY, ...Array(2).fill("Shift+ArrowLeft"), "Backspace"],
+      expected: "x_1",
+    },
+    {
+      name: "a selection that ends just inside the second script takes it",
+      loaded: "x_1+y_2",
+      keys: [
+        ...afterY.slice(0, -1),
+        ...Array(3).fill("Shift+ArrowLeft"),
+        "Backspace",
+      ],
+      expected: "x_1",
+    },
+    // MathLive's Delete takes the script itself, but not in a fraction.
+    {
+      name: "Delete between two scripts in a fraction takes the second too",
+      loaded: String.raw`\frac{x^2y^3}{2}`,
+      keys: ["Home", ...Array(5).fill("ArrowRight"), "Delete"],
+      expected: String.raw`\frac{x^2}{2}`,
+    },
+    {
+      name: "a word selected between two spaces in text takes a space too",
+      keys: [
+        ..."otherwise b c",
+        "ArrowLeft",
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Backspace",
+      ],
+      expected: String.raw`\text{otherwise c}`,
+    },
+    {
+      name: "a deletion that can't take a script is undone",
+      loaded: String.raw`\sqrt{x^2}^3`,
+      keys: ["Home", "Delete"],
+      expected: String.raw`\sqrt{x^2}^3`,
+    },
+  ];
+  test("is undone, or takes what follows it too", async ({
+    page,
+    prepareScene,
+  }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    const rows = [...undone, redo];
+    const rows = [...undone, redo, ...deletions];
     expect(await failedRows(page, mf, rows)).toEqual([]);
   });
 

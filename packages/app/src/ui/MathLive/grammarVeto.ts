@@ -1,6 +1,8 @@
 import type { MathfieldElement, Selection } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
 import { nonAsciiChars } from "@math3d/parser";
+import { depthAt, latexAt, select } from "./atoms";
+import { TEXT_SPACE } from "./swallowedKeys";
 
 /*
  * An edit that is not a paste never takes a field out of the stored-math
@@ -45,6 +47,19 @@ type GrammarVeto = {
 const asCommands = (mf: MathfieldElement): string => {
   const value = mf.getValue();
   return nonAsciiChars(value).length ? mf.getValue("latex-unstyled") : value;
+};
+
+/**
+ * The end of the script on the atom that ends at `offset`, or null where there
+ * is none. A script starts with an atom of no LaTeX (functionNames.ts), and a
+ * selection can end on it.
+ */
+const scriptEnd = (mf: MathfieldElement, offset: number): number | null => {
+  const base = latexAt(mf, offset) === "" ? offset - 1 : offset;
+  const depth = depthAt(mf, base);
+  let end = base + 1;
+  while (end <= mf.lastOffset && depthAt(mf, end) > depth) end += 1;
+  return /^[\^_]/.test(latexAt(mf, end)) ? end : null;
 };
 
 /**
@@ -97,6 +112,33 @@ const keepInGrammar = (
     begun = [];
   };
 
+  /**
+   * Repeats a refused deletion, `edited` being the field after it, and takes
+   * what follows it too: a script, as Backspace after the "y" of x^2y^3 leaves
+   * x^2^3, or a space, where two of a `\text{}`'s would meet. Returns whether
+   * that is inside the grammar.
+   */
+  const deletesWithNext = (
+    before: State,
+    kind: string,
+    edited: { position: number; lastOffset: number },
+  ) => {
+    const [low, high] = before.selection.ranges[0];
+    const isForward = low === high && kind.endsWith("Forward");
+    const last = isForward ? high + mf.lastOffset - edited.lastOffset : high;
+    // A deletion that only unwraps, as of a root sign, doesn't remove these.
+    if (depthAt(mf, last) !== depthAt(mf, high)) return false;
+    const end =
+      latexAt(mf, last + 1) === TEXT_SPACE ? last + 1 : scriptEnd(mf, last);
+    if (end === null) return false;
+    select(mf, edited.position, end);
+    mf.executeCommand("deleteBackward");
+    settle();
+    if (settled.ok) return true;
+    restore(before);
+    return false;
+  };
+
   const refuses = (): boolean => {
     const before = settled;
     const edits = begun;
@@ -112,9 +154,15 @@ const keepInGrammar = (
     if (undone || (redone && value !== refusedValue)) return false;
 
     refusedValue = value;
+    const { position, lastOffset } = mf;
     restore(before);
     if (redone) return true;
     const last = edits.at(-1);
+    if (
+      last?.kind.startsWith("delete") &&
+      deletesWithNext(before, last.kind, { position, lastOffset })
+    )
+      return false;
     const typed = last?.kind === "insertText" ? last.data ?? "" : "";
     onRefusal?.({ character: Array.from(typed).length === 1 ? typed : null });
     return true;

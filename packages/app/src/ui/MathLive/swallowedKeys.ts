@@ -22,6 +22,7 @@ const MATH_KEYS = new Set(['"', "'", "#", "~"]);
  */
 const TEXT_REFUSED = /^[!-/:-@[-`{-~]$/;
 
+/** The LaTeX of a space inside a `\text{}`. */
 const TEXT_SPACE = "\\text{ }";
 
 /** Whether a `\text{}`'s space is just before the selection, and after it. */
@@ -135,4 +136,4 @@ const swallowRefusedKeys = (mf: MathfieldElement): (() => void) => {
   return () => controller.abort();
 };
 
-export { swallowRefusedKeys, textSpacesBeside };
+export { swallowRefusedKeys, TEXT_SPACE, textSpacesBeside };
