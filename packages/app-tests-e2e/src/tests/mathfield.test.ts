@@ -972,9 +972,8 @@ test.describe("The piece toolbar", () => {
   });
 });
 
-// By default MathLive leaves a "(" typed after a decimal number plain, and a
-// ")" typed in a fraction or script never pairs with it.
-// `repeatingDecimalParentheses = false` makes it a fence.
+// Stock MathLive leaves a "(" typed after a decimal number plain, for its
+// repeating decimal notation; `repeatingDecimalParentheses` is off here.
 test.describe("A parenthesis typed after a decimal number", () => {
   const cases = [
     [
@@ -983,9 +982,15 @@ test.describe("A parenthesis typed after a decimal number", () => {
       String.raw`0.5\left(\frac12\right)+1`,
     ],
     [
+      "is a fence that a closer typed in a subscript closes",
+      "[0.5(x_1),2]",
+      String.raw`\left\lbrack0.5\left(x_1\right),2\right\rbrack`,
+    ],
+    // With the option on this is MathLive's repeating decimal, "1.23(456)".
+    [
       "is a fence around digits alone",
-      "0.5(12)",
-      String.raw`0.5\left(12\right)`,
+      "1.23(456)+1",
+      String.raw`1.23\left(456\right)+1`,
     ],
   ];
   cases.forEach(([name, typed, expected]) => {

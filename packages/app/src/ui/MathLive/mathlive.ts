@@ -6,6 +6,10 @@ import "mathlive/fonts.css";
 import "mathlive/static.css";
 import { MathfieldElement } from "mathlive";
 
-// A parenthesis after a decimal number is a product here, never a repeating
-// decimal: "0.5(12)" gets the same \left(…\right) as "0.5(x)".
+// Null turns off MathLive's rewrite of a typed "1e3" as "1\times10^{3}",
+// which is outside the stored-math grammar.
+MathfieldElement.scientificNotationTemplate = null;
+
+// A parenthesis after a decimal is a product here, never MathLive's repeating
+// decimal: "0.5(3)" gets the same \left(…\right) as "0.5(x)".
 MathfieldElement.repeatingDecimalParentheses = false;

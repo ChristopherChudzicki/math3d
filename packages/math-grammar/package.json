@@ -10,7 +10,7 @@
     "@types/node": "^26.6.11",
     "eslint": "^8.57.1",
     "jsdom": "^31.0.1",
-    "mathlive": "^0.111.4",
+    "mathlive": "npm:@math3d/math-live@0.111.4-math3d.2",
     "peggy": "^5.1.1",
     "peggy-tracks": "^3.2.2",
     "vite": "^8.4.0",
