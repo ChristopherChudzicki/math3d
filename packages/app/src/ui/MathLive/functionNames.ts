@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { depthAt, enclosing, latexAt, select, setCaret } from "./atoms";
 import { replaceEdit } from "./replaceEdit";
 
 /*
@@ -8,10 +9,10 @@ import { replaceEdit } from "./replaceEdit";
  * out, so that a name is stepped over, selected and deleted whole, as `\sin`
  * is.
  *
- * It reads the caret's surroundings from `getElementInfo` and relies on atom
- * ordering MathLive doesn't document: an atom's offset follows its children's
- * (closers.ts), and a name's letters come before its scripts' atoms, each
- * script starting with an atom whose LaTeX is empty. The E2E tests in
+ * It reads the caret's surroundings from the field's atoms (atoms.ts). Beside
+ * the ordering noted there, it relies on one more thing MathLive doesn't
+ * document: a name's letters come before its scripts' atoms, each script
+ * starting with an atom whose LaTeX is empty. The E2E tests in
  * mathfield-grammar.test.ts ("A function's name is one unit") catch a change.
  */
 
@@ -28,25 +29,18 @@ type Name = {
 
 /** The innermost name with `offset` in its letters or in a script, or null. */
 const nameHolding = (mf: MathfieldElement, offset: number): Name | null => {
-  const info = (o: number) => mf.getElementInfo(o) ?? {};
-  const depth = (o: number) => info(o).depth ?? 0;
-  // The atoms that hold `offset` are the next offsets at each shallower depth.
-  let d = depth(offset);
-  for (let after = offset + 1; after <= mf.lastOffset && d > 0; after += 1) {
-    if (depth(after) < d) {
-      d = depth(after);
-      if (NAME.test(info(after).latex ?? "")) {
-        let before = after - 1;
-        while (depth(before) > d) before -= 1;
-        let lettersEnd = before + 1;
-        while (lettersEnd + 1 < after && info(lettersEnd + 1).latex !== "") {
-          lettersEnd += 1;
-        }
-        return { before, lettersEnd, after };
-      }
-    }
+  const after = enclosing(mf, offset).find((holder) =>
+    NAME.test(latexAt(mf, holder)),
+  );
+  if (after === undefined) return null;
+  const depth = depthAt(mf, after);
+  let before = after - 1;
+  while (depthAt(mf, before) > depth) before -= 1;
+  let lettersEnd = before + 1;
+  while (lettersEnd + 1 < after && latexAt(mf, lettersEnd + 1) !== "") {
+    lettersEnd += 1;
   }
-  return null;
+  return { before, lettersEnd, after };
 };
 
 const inScripts = (name: Name, offset: number) =>
@@ -73,8 +67,7 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
       const forward = byPointer
         ? low - name.before > afterLetters - low
         : low > from;
-      // eslint-disable-next-line no-param-reassign
-      mf.position = forward ? afterLetters : name.before;
+      setCaret(mf, forward ? afterLetters : name.before);
       return;
     }
     // `position` is the end that moves.
@@ -94,16 +87,10 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     for (let name = nameToLeave(anchor); name; name = nameToLeave(anchor)) {
       anchor = focus > anchor ? name.before : name.after;
     }
-    const ends: [number, number] = [
-      Math.min(anchor, focus),
-      Math.max(anchor, focus),
-    ];
-    if (ends[0] === low && ends[1] === high) return;
-    // eslint-disable-next-line no-param-reassign
-    mf.selection = {
-      ranges: [ends],
-      direction: focus < anchor ? "backward" : "forward",
-    };
+    if (Math.min(anchor, focus) === low && Math.max(anchor, focus) === high) {
+      return;
+    }
+    select(mf, anchor, focus);
   };
 
   // MathLive's word deletion steps into the name beside the caret, and the
@@ -113,7 +100,7 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     if (!backward && event.inputType !== "deleteWordForward") return;
     const { position } = mf;
     const besideName = backward
-      ? NAME.test(mf.getElementInfo(position)?.latex ?? "")
+      ? NAME.test(latexAt(mf, position))
       : nameHolding(mf, position + 1)?.before === position;
     if (!besideName) return;
     replaceEdit(event, () =>

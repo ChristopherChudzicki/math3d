@@ -1,13 +1,14 @@
 import { expect, test } from "vitest";
 import type { MathfieldElement } from "mathlive";
-import { handleSwallowedKeydown } from "./swallowedKeys";
+import { swallowRefusedKeys } from "./swallowedKeys";
 
 // Which keys are swallowed where is tested with real keys, in the E2E suite
 // (mathfield-grammar.test.ts); these are the modifiers it cannot press.
 const isSwallowed = (init: KeyboardEventInit) => {
-  const mf = { mode: "text" } as MathfieldElement;
+  const mf = Object.assign(document.createElement("div"), { mode: "text" });
+  swallowRefusedKeys(mf as unknown as MathfieldElement);
   const event = new KeyboardEvent("keydown", { cancelable: true, ...init });
-  handleSwallowedKeydown(mf, event);
+  mf.dispatchEvent(event);
   return event.defaultPrevented;
 };
 

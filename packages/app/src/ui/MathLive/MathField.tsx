@@ -5,14 +5,11 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
-import { handleCloserKeydown } from "./closers";
+import { stepOutForClosers } from "./closers";
 import { keepCaretOutOfNames } from "./functionNames";
 import { grammarKeybindings } from "./keybindings";
-import { handlePaste } from "./pastedText";
-import {
-  handleSwallowedBeforeInput,
-  handleSwallowedKeydown,
-} from "./swallowedKeys";
+import { rewritePastes } from "./pastedText";
+import { swallowRefusedKeys } from "./swallowedKeys";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -97,25 +94,14 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
-    const onKeydown = (event: KeyboardEvent) => {
-      handleSwallowedKeydown(mf, event);
-      handleCloserKeydown(mf, event);
-    };
-    const onPaste = (event: ClipboardEvent) => handlePaste(mf, event);
-    const onBeforeInput = (event: InputEvent) =>
-      handleSwallowedBeforeInput(mf, event);
-    mf.addEventListener("beforeinput", onBeforeInput);
-    // Capture, so they run before MathLive's own handling.
-    mf.addEventListener("keydown", onKeydown, { capture: true });
-    mf.addEventListener("paste", onPaste, { capture: true });
-    return () => {
-      mf.removeEventListener("keydown", onKeydown, { capture: true });
-      mf.removeEventListener("paste", onPaste, { capture: true });
-      mf.removeEventListener("beforeinput", onBeforeInput);
-    };
+    const stops = [
+      swallowRefusedKeys(mf),
+      stepOutForClosers(mf),
+      rewritePastes(mf),
+      keepCaretOutOfNames(mf),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [mf]);
-
-  useEffect(() => (mf ? keepCaretOutOfNames(mf) : undefined), [mf]);
 
   useEffect(() => {
     if (!mf || !options) return undefined;

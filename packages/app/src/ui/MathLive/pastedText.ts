@@ -192,13 +192,12 @@ const toTextSpelling = (mf: MathfieldElement, text: string): string => {
 
 /**
  * Pastes the clipboard's text in the grammar's spelling, in place of
- * MathLive's own paste. Register it in the capture phase, so it runs before
- * MathLive reads the event. Left to MathLive: text the rewrites don't change,
+ * MathLive's own paste. Left to MathLive: text the rewrites don't change,
  * and in math mode a copy from a math field, which carries the field's
  * symbols. MathLive undoes an insert together with keys of the same kind
  * typed beside it, which it doesn't do for its own paste.
  */
-const handlePaste = (mf: MathfieldElement, event: ClipboardEvent) => {
+const onPaste = (mf: MathfieldElement, event: ClipboardEvent) => {
   const data = event.clipboardData;
   if (!data || mf.readOnly) return;
   const inText = mf.mode === "text";
@@ -215,4 +214,14 @@ const handlePaste = (mf: MathfieldElement, event: ClipboardEvent) => {
   mf.insert(rewritten, { mode: inText ? "text" : "math" });
 };
 
-export { handlePaste, toGrammarSpelling };
+/**
+ * Rewrites what is pasted into `mf`, before MathLive reads the event. Returns
+ * a function that stops it.
+ */
+const rewritePastes = (mf: MathfieldElement): (() => void) => {
+  const listener = (event: ClipboardEvent) => onPaste(mf, event);
+  mf.addEventListener("paste", listener, { capture: true });
+  return () => mf.removeEventListener("paste", listener, { capture: true });
+};
+
+export { rewritePastes, toGrammarSpelling };
