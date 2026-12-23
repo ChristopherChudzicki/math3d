@@ -48,7 +48,9 @@ const showToast = (description: string): void => {
 };
 
 const noticeManager = createToastManager();
-let openNotice: string | undefined;
+let openNotice:
+  | { id: string; description: string; anchor: Element; close: () => void }
+  | undefined;
 
 type NoticeOptions = {
   description: string;
@@ -60,7 +62,8 @@ type NoticeOptions = {
 /**
  * Show a short notice beside `anchor`, replacing any open one. Returns a
  * function that closes it if it's still open. Replacing closes and adds rather
- * than updating, so the new text is announced.
+ * than updating, so the new text is announced. Does nothing where the open one
+ * says the same beside the same `anchor`, as for a key held down.
  */
 const showNotice = ({
   description,
@@ -69,15 +72,18 @@ const showNotice = ({
   timeout = 6000,
 }: NoticeOptions): (() => void) => {
   const previous = openNotice;
+  if (previous?.description === description && previous.anchor === anchor) {
+    return previous.close;
+  }
   const id = `notice-${(nextId += 1)}`;
-  openNotice = id;
   const close = () => {
-    if (openNotice !== id) return;
+    if (openNotice?.id !== id) return;
     openNotice = undefined;
     afterEffects(() => noticeManager.close(id));
   };
+  openNotice = { id, description, anchor, close };
   afterEffects(() => {
-    if (previous !== undefined) noticeManager.close(previous);
+    if (previous) noticeManager.close(previous.id);
     noticeManager.add({
       id,
       description,
@@ -92,7 +98,7 @@ const showNotice = ({
         },
       },
       onClose: () => {
-        if (openNotice === id) openNotice = undefined;
+        if (openNotice?.id === id) openNotice = undefined;
       },
     });
   });
