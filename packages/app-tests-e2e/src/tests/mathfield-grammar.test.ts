@@ -325,6 +325,90 @@ test("Undo and redo step past a function's name in pieces", async ({
   await expect.poll(() => mf.evaluate(getLatex)).toBe(edited);
 });
 
+test.describe("Text pasted into a math field", () => {
+  /** Pastes `text` with the keyboard, as a person does. */
+  const paste = async (page: Page, text: string) => {
+    await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+    await page.keyboard.press("ControlOrMeta+v");
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+  });
+
+  test("is rewritten into the grammar's spelling", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const cases = [
+      ["g(t) = 2*t", String.raw`g\left(t\right)=2\cdot t`],
+      [
+        String.raw`\sin(2(u + 1))`,
+        String.raw`\sin\left(2\left(u+1\right)\right)`,
+      ],
+      ["e^(k.*t)", String.raw`e^{\left(k\cdot t\right)}`],
+      // MathLive's own paste removes the marks around math.
+      ["$$ h(v) $$", String.raw`h\left(v\right)`],
+    ];
+    await inTurn(cases, async ([pasted, expected]) => {
+      await reset(page, mf);
+      await paste(page, pasted);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+      expect(isInGrammar(expected)).toBe(true);
+    });
+  });
+
+  test("replaces a selection, leaves the caret after it, and is one undo step", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await pressAll(page, [..."x+y", "ArrowLeft", "Shift+ArrowLeft"]);
+    await paste(page, "*(t)");
+    const pasted = String.raw`x\cdot\left(t\right)y`;
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(pasted);
+    await page.keyboard.press("2");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`x\cdot\left(t\right)2y`);
+    // ctrl+z is MathLive's undo where the browser reports Windows, as
+    // Playwright's Desktop Chrome does on every host.
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(pasted);
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("x+y");
+  });
+
+  // Setting the field's whole value would close the open parenthesis around
+  // everything after it.
+  test("leaves a parenthesis typed before it open, for a ) typed after it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await pressAll(page, [..."a+b", "Home", "("]);
+    await paste(page, "g(t)");
+    await page.keyboard.press(chord(")"));
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\left(g\left(t\right)\right)a+b`);
+  });
+
+  test("stays in the field when the rewrites can't bring it inside the grammar", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await paste(page, "[1, 2, (3)]");
+    const rewritten = String.raw`[1,2,\left(3\right)]`;
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(rewritten);
+    expect(isInGrammar(rewritten)).toBe(false);
+  });
+});
+
 test.describe("One side of a loaded fence, deleted and retyped, gives the fence as loaded", () => {
   const fences: [open: string, close: string, loaded: string][] = [
     ["(", ")", String.raw`\left(x+1\right)`],
