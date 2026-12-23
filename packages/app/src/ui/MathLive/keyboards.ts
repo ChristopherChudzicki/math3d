@@ -9,7 +9,8 @@ type CustomKeyboards = "numeric" | "functions";
 
 /**
  * A bracket's keycap types the key, which MathLive pairs into a fence as it
- * does the physical key. Inserted, "\left(" and "\right)" stay one-sided.
+ * does the physical key. Inserted, "\left(", "1" and "\right)" pair with
+ * nothing and leave `1\right)`, which the stored-math grammar refuses.
  */
 const bracket = (key: string) => ({ label: key, key });
 

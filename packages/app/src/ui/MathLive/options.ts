@@ -76,6 +76,7 @@ const shortcuts = {
   arctan: "\\arctan",
   arccsc: "\\arccsc",
   arcsec: "\\arcsec",
+  // MathLive has no \arccot, \csch or \sech, and draws each as an error.
   arccot: "\\operatorname{arccot}",
   // hyperbolic trig
   sinh: "\\sinh",

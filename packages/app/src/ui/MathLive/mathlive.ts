@@ -11,5 +11,6 @@ import { MathfieldElement } from "mathlive";
 MathfieldElement.scientificNotationTemplate = null;
 
 // A parenthesis after a decimal is a product here, never MathLive's repeating
-// decimal: "0.5(3)" gets the same \left(…\right) as "0.5(x)".
+// decimal, which keeps "0.5(12)" plain. The stored-math grammar refuses that,
+// so the ")" could not be typed.
 MathfieldElement.repeatingDecimalParentheses = false;

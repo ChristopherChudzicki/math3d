@@ -26,7 +26,8 @@ const REFUSED_COMMANDS = new Set([
 
 /**
  * Whether `command` switches between math and text (shift+alt+T, shift+").
- * It converts a selection, and MathLive (0.111) fires no `input` for that.
+ * It turns a selected `xy` into `\text{x y}`, and MathLive (0.111) fires no
+ * `input` for that, so the app would keep `xy`.
  */
 const switchesMathAndText = ([name, mode]: readonly unknown[]) =>
   name === "switchMode" && (mode === "text" || mode === "math");
@@ -42,7 +43,7 @@ const grammarKeybindings = (bindings: readonly Keybinding[]): Keybinding[] =>
     const [name, text] = command;
     if (name !== "insert") return [binding];
     // The "^" key of a German layout. Inserted, "^" stays bare in an empty
-    // field and adds a second superscript to an atom that has one.
+    // field, and after `x^2` it writes `x^2^{}`.
     if (text === "^") return [{ ...binding, command: "moveToSuperscript" }];
     return REFUSED_INSERTS.has(text) ? [] : [binding];
   });

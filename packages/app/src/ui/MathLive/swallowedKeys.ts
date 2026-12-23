@@ -5,19 +5,22 @@ import type { Refusal } from "./grammarVeto";
 
 /*
  * Cancels keys whose text the stored-math grammar refuses, before MathLive
- * handles them. What gets past is undone by grammarVeto.ts. Tested with real
- * keys, in mathfield-grammar.test.ts.
+ * handles them. What gets past is undone by grammarVeto.ts, but undoing costs
+ * more than the key: it ends MathLive's run of shortcut letters, so that
+ * "si#n" gives the letters `sin` and not `\sin`, and it drops the redo steps.
+ * Tested with real keys, in mathfield-grammar.test.ts.
  */
 
 /**
- * In math mode `#` and `~` write `\#` and `\~`, a second `'` writes a second
- * superscript, and `"` writes itself.
+ * In math mode `#` and `~` write `\#` and `\~`, and `"` writes itself. The
+ * grammar takes the `^{\prime}` that a first `'` writes, but the parser reads
+ * no prime, and a second one is a second superscript.
  */
 const MATH_KEYS = new Set(['"', "'", "#", "~"]);
 
 /**
  * ASCII punctuation: a `\text{}` holds only letters, digits and single
- * spaces.
+ * spaces, and MathLive would write `\text{otherwise(}`.
  */
 const TEXT_REFUSED = /^[!-/:-@[-`{-~]$/;
 
@@ -25,9 +28,10 @@ const TEXT_REFUSED = /^[!-/:-@[-`{-~]$/;
 const NON_ASCII = /^\P{ASCII}+$/u;
 
 /**
- * Written as `\cdot`, the grammar's one product sign. A `*` key is MathLive's
- * shortcut for it; this `*` is one inserted with no such key, as by an input
- * method.
+ * Written as `\cdot`, the grammar's one product sign: MathLive writes "×" as
+ * `\times`, which would be refused. A `*` key is the app's shortcut for
+ * `\cdot`; this `*` is one inserted with no such key, as by an input method,
+ * and MathLive would leave it as `x*`.
  */
 const PRODUCT_SIGNS = new Set(["×", "*"]);
 
@@ -38,7 +42,7 @@ const writesSecondSpace = (mf: MathfieldElement): boolean => {
     return before || after;
   }
   // MathLive (0.111) writes a space typed in math mode into text one atom
-  // away on either side, and writes it twice.
+  // away on either side, and writes it twice: `\text{  otherwise}`.
   return [mf.position - 1, mf.position + 1].some((offset) =>
     latexAt(mf, offset).startsWith("\\text{"),
   );
@@ -51,7 +55,8 @@ const isSwallowed = (
   if (key === " ") return writesSecondSpace(mf);
   if (NON_ASCII.test(key)) {
     // On a Mac, Option names a key by a character even where MathLive binds
-    // it: option+V is "√". With ctrl too it is AltGr.
+    // it: option+V is "√", and cancelled it would not insert its `\sqrt{}`.
+    // With ctrl too it is AltGr.
     if (altKey && !ctrlKey) return false;
     if (mf.mode === "text") return true;
     return !ACCEPTED_CHARS.has(key) && !PRODUCT_SIGNS.has(key);
@@ -81,8 +86,9 @@ const onKeydown = (
 
 /**
  * Writes `\cdot` for the product sign `event` announces. Not by `replaceEdit`:
- * a microtask later, an input method's "x*y" would come out as "xy*". So it
- * fires the `input` that MathLive doesn't.
+ * a microtask later, an input method's "x*y" would come out as `xy\cdot`. So
+ * it fires the `input` that MathLive doesn't, without which the app would keep
+ * the value from before the sign.
  */
 const writeProduct = (mf: MathfieldElement, event: InputEvent) => {
   event.preventDefault();

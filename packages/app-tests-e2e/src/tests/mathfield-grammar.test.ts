@@ -631,9 +631,11 @@ const pointOnName = (mf: Locator, fraction: number) =>
     return [x + width * across, y + height / 2] as const;
   }, fraction);
 
-// MathLive alone lets the caret into the letters of a name it has no command
-// for, where an edit writes the name in pieces.
-test.describe("A function's name is one unit", () => {
+// Among a name's letters a typed "t" writes
+// \operatorname{\mathrm{ab}\mathrm{t}\mathrm{s}}, outside the grammar. Keys
+// that cross, select or delete a name take it whole because the caret has no
+// stop inside it, not because deleting one letter would be wrong.
+test.describe("The caret stays out of a function's name", () => {
   const LOADED = String.raw`2+\operatorname{norm}\left(x\right)`;
   // "floor" is typed through the app's shortcut.
   const TYPED = [..."2+floor(x"];
@@ -708,7 +710,7 @@ test.describe("A function's name is one unit", () => {
       expected: String.raw`\operatorname{\mathrm{norm}}^{2y\left(x\right)}`,
     },
   ];
-  test("Keys cross it, select it and delete it whole", async ({
+  test("so keys cross, select and delete the name whole", async ({
     page,
     prepareScene,
   }) => {

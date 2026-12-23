@@ -5,15 +5,21 @@ import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 /*
  * Typing never takes a field out of the stored-math grammar: an edit that
- * would is undone, or, for a deletion, widened. Pastes may, undo and redo may
- * go back to a value the field held outside it, and a field already outside
- * takes any edit.
+ * would is undone, or, for a deletion, widened. MathLive alone lets a "²"
+ * after `x^2` write `x^2^{2}`. Three exceptions:
+ *
+ * - A paste stays: undone, a pasted `[1,2,3]` would vanish instead of being
+ *   there to correct.
+ * - A field already outside takes any edit: undoing would refuse even the
+ *   Backspaces that correct a loaded `2*t`.
+ * - Undo and redo may go back to a value the field was left with outside.
  *
  * No one MathLive (0.111) event follows every edit before the next key:
  * `input` comes from a timer, and "^" fires none. So the check runs on
- * `input`, at each keydown, and when the field loses focus. `beforeinput`
- * records the kind of edit, since `input` reports MathLive's own paste into
- * math as inserted text.
+ * `input`; at each keydown, or on a busy page the late undo would take the
+ * keys typed since with it; and when the field loses focus, or "x²^" and a
+ * click elsewhere would leave `x^{2}^{}`. `beforeinput` records the kind of
+ * edit, since `input` reports MathLive's own paste into math as inserted text.
  */
 
 type State = {
@@ -80,7 +86,9 @@ const keepInGrammar = (
   // The edits `beforeinput` announced since `settled` was read.
   let announced: { kind: string; data: string | null }[] = [];
   let isComposing = false;
-  // The values outside the grammar that the field has been left with.
+  // The values outside the grammar that the field has been left with, where
+  // undo and redo may stop. Without it, undoing a "y" typed over a pasted
+  // "2é+1" would step past the paste to the empty field.
   const held = new Set(settled.ok ? [] : [settled.value]);
 
   const settle = () => {
@@ -94,12 +102,14 @@ const keepInGrammar = (
   };
 
   const restore = (state: State) => {
-    // `undo` first: it steps back past the edit and clears MathLive's run of
-    // typed shortcut letters.
+    // `undo` first, to take the edit's own step back: a refused key held down
+    // would else leave more steps than `stepPast` crosses, and undo would do
+    // nothing.
     mf.executeCommand("undo");
     // MathLive merges some edits into the undo step before them, so one undo
-    // can go too far. `insert` keeps that step, where `setValue` drops it if
-    // nothing is left to undo; but `insert` ignores "" at a bare caret.
+    // can go too far: "x" then a refused "é" goes back to the empty field.
+    // `insert` keeps that step, where `setValue` drops it if nothing is left
+    // to undo; but `insert` ignores "" at a bare caret.
     const undone = mf.getValue() === state.value;
     if (!undone && state.value === "") mf.setValue("");
     else if (!undone) {
@@ -162,7 +172,8 @@ const keepInGrammar = (
   const undoIfRefused = (report = onRefusal): boolean => {
     // A limit: what an input method reports while composing is not checked.
     // MathLive deletes a selection as composing starts, so undoing that would
-    // put it back beside the composed text.
+    // put it back beside the composed text: "a" composed over the "y" of
+    // `x^2y^3` would give `x^2y^3a`.
     // A composition cancelled over a selection can also leave the value last
     // reported to the app behind the field's, until the next edit.
     if (isComposing) return false;
@@ -190,7 +201,8 @@ const keepInGrammar = (
     const { position, lastOffset } = mf;
     restore(before);
     const last = edits.at(-1);
-    // Widened, a cut would take more than it copied.
+    // Widened, a cut would take more than it copied: "+y" cut from `x_1+y_2`
+    // would leave `x_1`.
     if (
       last?.kind.startsWith("delete") &&
       last.kind !== "deleteByCut" &&
@@ -232,6 +244,8 @@ const keepInGrammar = (
     "beforeinput",
     ({ inputType, data }) => {
       // An edit with no keydown (from a virtual key): its caret is read here.
+      // Else, with the caret moved back in `ab`, a refused "é" would return it
+      // to the end, and a "c" typed next would give `abc`.
       if (mf.getValue() === settled.value) {
         settled = { ...settled, selection: mf.selection };
       }

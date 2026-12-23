@@ -3,17 +3,26 @@ import { depthAt, enclosing, latexAt, select, setCaret } from "./atoms";
 import { replaceEdit } from "./replaceEdit";
 
 /*
- * A function MathLive has no command for is `\operatorname{abs}`, and MathLive
- * (0.111) lets the caret into its letters, where an edit writes the name in
- * pieces that the stored-math grammar refuses. This module keeps the caret
- * out, so that a name is stepped over, selected and deleted whole, as `\sin`
- * is.
+ * Keeps the caret out of the letters of a function MathLive has no command
+ * for, such as `\operatorname{abs}`. MathLive (0.111) lets it in, and a "t"
+ * typed before the "s" writes `\operatorname{\mathrm{ab}\mathrm{t}\mathrm{s}}`,
+ * which the stored-math grammar refuses.
+ *
+ * Undoing such keys (grammarVeto.ts) is not enough, nor is a wider grammar.
+ * The last stop inside the name is drawn where the stop after it is, so a "("
+ * meant to follow the name can go into it, as
+ * `\operatorname{\mathrm{abs}\left(\right)}`.
+ *
+ * Deleting letters is no problem in itself: `\operatorname{\mathrm{as}}` is a
+ * name too. That a name is stepped over, selected and deleted whole follows
+ * from keeping the caret out.
  *
  * It reads the caret's surroundings from the field's atoms (atoms.ts). Beside
  * the ordering noted there, it relies on one more thing MathLive doesn't
  * document: a name's letters come before its scripts' atoms, each script
  * starting with an atom whose LaTeX is empty. The E2E tests in
- * mathfield-grammar.test.ts ("A function's name is one unit") catch a change.
+ * mathfield-grammar.test.ts ("The caret stays out of a function's name") catch
+ * a change.
  */
 
 const NAME = /^\\operatorname\{/;
@@ -93,8 +102,9 @@ const keepCaretOutOfNames = (mf: MathfieldElement): (() => void) => {
     select(mf, anchor, focus);
   };
 
-  // MathLive's word deletion steps into the name beside the caret, and the
-  // caret rule then moves it across with nothing deleted.
+  // Alt+Backspace after a name does nothing but move the caret across it
+  // without this: MathLive's first word deletion only steps into the letters,
+  // and the caret rule moves it on out.
   const onBeforeInput = (event: InputEvent) => {
     const backward = event.inputType === "deleteWordBackward";
     if (!backward && event.inputType !== "deleteWordForward") return;

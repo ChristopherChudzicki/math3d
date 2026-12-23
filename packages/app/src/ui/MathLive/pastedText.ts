@@ -3,11 +3,12 @@ import { TEXT_CHARS, textSpacesBeside } from "./atoms";
 import type { Refusal } from "./grammarVeto";
 
 /*
- * MathLive (0.111) inserts pasted text as it reads it: plain parentheses stay
- * plain and a `*` stays a `*`, which the stored-math grammar refuses. So a
- * paste is rewritten first, to the one spelling the grammar takes: no idle
- * spaces, `\cdot` for `*`, fenced parentheses. What the rewrites can't bring
- * inside the grammar is pasted as it is, for the field to show as an error.
+ * MathLive (0.111) inserts pasted text as it reads it, so ordinary math from
+ * elsewhere, such as `g(t)`, `2*t` or `a + b`, lands outside the stored-math
+ * grammar. So a paste is rewritten first, to the one spelling the grammar
+ * takes: fenced parentheses, `\cdot` for `*`, no idle spaces. What the
+ * rewrites can't bring inside the grammar is pasted as it is, for the field to
+ * show as an error.
  *
  * The backend's rewrite of stored math (`math_grammar.py` and `parens.py` in
  * webserver/scenes/legacy_scene_utils) has the same three steps, and the two
@@ -86,7 +87,10 @@ const TEXT_COMMANDS = new Set(["\\text", "\\operatorname"]);
 /** Tokens that end a `cases` cell, or start or end an environment. */
 const CELL_BREAKS = new Set(["&", "\\\\", "\\begin", "\\end"]);
 
-/** What takes one argument: a fence after it is braced, to be all of it. */
+/**
+ * What takes one argument. A fence after one is braced: the grammar refuses
+ * `x^\left(2\right)`.
+ */
 const TAKES_ARGUMENT = new Set(["^", "_", "\\sqrt"]);
 
 /** `\bigl` and its family: the bracket after one is its delimiter. */
@@ -165,7 +169,7 @@ const MATH_MARKS = [
 
 /**
  * `text` without the marks around it: `insert` leaves them in an empty
- * field's value.
+ * field's value, as `$$h(v)$$`, which the grammar refuses.
  */
 const withoutMathMarks = (text: string): string => {
   const trimmed = text.trim();
@@ -184,7 +188,8 @@ const NOT_IN_TEXT = new RegExp(`[^${TEXT_CHARS}\\s]`, "gu");
 
 /**
  * What of `text` a `\text{}` holds at the caret, as `swallowedKeys.ts` has it
- * for typing: letters, digits, and spaces that touch no other space.
+ * for typing: letters, digits, and spaces that touch no other space. MathLive
+ * would paste " if (t > 0)" whole, as `\text{otherwise if (t > 0)}`.
  */
 const toTextSpelling = (mf: MathfieldElement, text: string): string => {
   const beside = textSpacesBeside(mf);
