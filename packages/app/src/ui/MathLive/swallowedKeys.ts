@@ -1,13 +1,12 @@
 import type { MathfieldElement } from "mathlive";
 import { ACCEPTED_CHARS } from "./acceptedChars";
-import { latexAt, select, TEXT_SPACE, textSpacesBeside } from "./atoms";
+import { latexAt, textSpacesBeside } from "./atoms";
 import type { Refusal } from "./grammarVeto";
-import { replaceEdit } from "./replaceEdit";
 
 /*
- * Keys whose text the stored-math grammar refuses are cancelled before
- * MathLive handles them, so nothing typed leaves the field outside the
- * grammar. Tested with real keys, in mathfield-grammar.test.ts.
+ * Cancels keys whose text the stored-math grammar refuses, before MathLive
+ * handles them. What gets past is undone by grammarVeto.ts. Tested with real
+ * keys, in mathfield-grammar.test.ts.
  */
 
 /**
@@ -22,13 +21,13 @@ const MATH_KEYS = new Set(['"', "'", "#", "~"]);
  */
 const TEXT_REFUSED = /^[!-/:-@[-`{-~]$/;
 
-/** A key that types something outside ASCII: the others have ASCII names. */
+/** A typed character outside ASCII. Named keys ("Enter", "Dead") don't match. */
 const NON_ASCII = /^\P{ASCII}+$/u;
 
 /**
- * Signs MathLive writes as something other than the grammar's one product
- * sign. A typed `*` is an inline shortcut for that one; this `*` comes from an
- * input method or a phone, with no keydown.
+ * Written as `\cdot`, the grammar's one product sign. A `*` key is MathLive's
+ * shortcut for it; this `*` is one inserted with no such key, as by an input
+ * method.
  */
 const PRODUCT_SIGNS = new Set(["×", "*"]);
 
@@ -51,8 +50,8 @@ const isSwallowed = (
 ): boolean => {
   if (key === " ") return writesSecondSpace(mf);
   if (NON_ASCII.test(key)) {
-    // With Option held a Mac names the key by a character even where MathLive
-    // has a binding for it: option+V is "√". With ctrl too it is AltGr.
+    // On a Mac, Option names a key by a character even where MathLive binds
+    // it: option+V is "√". With ctrl too it is AltGr.
     if (altKey && !ctrlKey) return false;
     if (mf.mode === "text") return true;
     return !ACCEPTED_CHARS.has(key) && !PRODUCT_SIGNS.has(key);
@@ -70,43 +69,20 @@ const onKeydown = (
   onRefusal: OnRefusal,
 ) => {
   if (event.isComposing || event.metaKey || mf.readOnly) return;
-  // Windows reports AltGr, which types "~", "{" and "[" on many layouts, as
-  // ctrl+alt.
+  // Some Windows browsers report AltGr, which types "~", "{" and "[" on many
+  // layouts, as ctrl+alt.
   if (event.ctrlKey && !event.getModifierState("AltGraph")) return;
   if (!isSwallowed(mf, event)) return;
   event.preventDefault();
   event.stopPropagation();
-  // A backslash does nothing in math either, and says nothing there.
+  // Silent, as a backslash is in math (`vetoLatexMode`).
   if (event.key !== "\\") onRefusal({ character: event.key });
 };
 
 /**
- * What a Backspace or Delete (`inputType`) of the one atom between two spaces
- * of a `\text{}` takes: the atom and the space beyond it, so that the spaces
- * don't meet. Null for any other deletion.
- */
-const deletionBetweenSpaces = (
-  mf: MathfieldElement,
-  inputType: string,
-): [number, number] | null => {
-  if (!mf.selectionIsCollapsed) return null;
-  const { position } = mf;
-  const spaces = (...offsets: number[]) =>
-    offsets.every((offset) => latexAt(mf, offset) === TEXT_SPACE);
-  if (inputType === "deleteContentBackward") {
-    return spaces(position - 1, position + 1) ? [position - 2, position] : null;
-  }
-  if (inputType === "deleteContentForward") {
-    return spaces(position, position + 2) ? [position, position + 2] : null;
-  }
-  return null;
-};
-
-/**
- * Writes `\cdot` in place of the product sign `event` announces. At once, so
- * that it stays in order with the characters an input method adds with it.
- * MathLive fires no `input` for a change made while it dispatches
- * `beforeinput`, so this fires one, from a timer as MathLive does.
+ * Writes `\cdot` for the product sign `event` announces. Not by `replaceEdit`:
+ * a microtask later, an input method's "x*y" would come out as "xy*". So it
+ * fires the `input` that MathLive doesn't.
  */
 const writeProduct = (mf: MathfieldElement, event: InputEvent) => {
   event.preventDefault();
@@ -123,41 +99,9 @@ const writeProduct = (mf: MathfieldElement, event: InputEvent) => {
 };
 
 /**
- * Cancels a bracket about to be written into a `\text{}`: the virtual
- * keyboard's bracket keys send no keydown, and MathLive types them in the
- * field's mode. Writes a product sign as `\cdot`. And widens a deletion that
- * would leave two of a `\text{}`'s spaces side by side, so that it takes one of
- * them.
- */
-const onBeforeInput = (
-  mf: MathfieldElement,
-  event: InputEvent,
-  onRefusal: OnRefusal,
-) => {
-  // The browser's own, for the input that MathLive reads keys from, comes
-  // before the one MathLive fires.
-  if (event.isTrusted) return;
-  if (event.inputType === "insertText") {
-    const character = event.data ?? "";
-    if (mf.mode !== "text") {
-      if (PRODUCT_SIGNS.has(character)) writeProduct(mf, event);
-    } else if (/^[()[\]]$/.test(character)) {
-      event.preventDefault();
-      onRefusal({ character });
-    }
-    return;
-  }
-  const range = deletionBetweenSpaces(mf, event.inputType);
-  if (!range) return;
-  replaceEdit(event, () => {
-    select(mf, ...range);
-    mf.executeCommand("deleteBackward");
-  });
-};
-
-/**
- * Keeps what typing writes into `mf` inside the stored-math grammar, and calls
- * `onRefusal` with each character it cancels. Returns a function that stops it.
+ * Cancels keys that would write text outside the stored-math grammar into
+ * `mf`, calling `onRefusal` with each character, and writes a product sign as
+ * `\cdot`. Returns a function that stops it.
  */
 const swallowRefusedKeys = (
   mf: MathfieldElement,
@@ -172,7 +116,11 @@ const swallowRefusedKeys = (
   });
   mf.addEventListener(
     "beforeinput",
-    (event) => onBeforeInput(mf, event, onRefusal),
+    (event) => {
+      const isProduct =
+        event.inputType === "insertText" && PRODUCT_SIGNS.has(event.data ?? "");
+      if (isProduct && mf.mode !== "text") writeProduct(mf, event);
+    },
     { signal },
   );
   return () => controller.abort();

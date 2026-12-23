@@ -397,6 +397,7 @@ test("After each key of a sequence the field is inside the grammar", async ({
         "ArrowLeft",
         "Backspace",
         "ArrowLeft",
+        "ArrowLeft",
         "Delete",
       ],
       String.raw`\text{otherwise c}`,
