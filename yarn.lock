@@ -1813,7 +1813,7 @@ __metadata:
     "@types/node": "npm:^26.6.11"
     eslint: "npm:^8.57.1"
     jsdom: "npm:^31.0.1"
-    mathlive: "npm:@math3d/math-live@0.111.4-math3d.2"
+    mathlive: "npm:@math3d/math-live@0.111.4-math3d.3"
     peggy: "npm:^5.1.1"
     peggy-tracks: "npm:^3.2.2"
     vite: "npm:^8.4.0"
@@ -4568,7 +4568,7 @@ __metadata:
     "@types/three": "npm:^0.146.0"
     envalid: "npm:^8.2.0"
     eslint: "npm:^8.57.1"
-    mathlive: "npm:@math3d/math-live@0.111.4-math3d.2"
+    mathlive: "npm:@math3d/math-live@0.111.4-math3d.3"
     sharp: "npm:^0.35.6"
     three: "npm:^0.147.0"
     tiny-invariant: "npm:^1.3.3"
@@ -4635,7 +4635,7 @@ __metadata:
     marked: "npm:^18.2.1"
     mathbox: "npm:^2.3.1"
     mathbox-react: "npm:^1.0.1"
-    mathlive: "npm:@math3d/math-live@0.111.4-math3d.2"
+    mathlive: "npm:@math3d/math-live@0.111.4-math3d.3"
     msw: "npm:^3.0.8"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
@@ -8485,10 +8485,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mathlive@npm:@math3d/math-live@0.111.4-math3d.2":
-  version: 0.111.4-math3d.2
-  resolution: "@math3d/math-live@npm:0.111.4-math3d.2"
-  checksum: 10/d1b77b9c853c3dadfadb3ec1daf30be74b23cdc6fa48c2f3dfc9b8ad3cd19959f3b8565f2101f08dd2db95bd7c7a21dae01fe0230d0184b1ec4aa0a11db30edb
+"mathlive@npm:@math3d/math-live@0.111.4-math3d.3":
+  version: 0.111.4-math3d.3
+  resolution: "@math3d/math-live@npm:0.111.4-math3d.3"
+  checksum: 10/23ba42f0a6142cb181b3a6ec07b7f26ba94560b8978afb531ac13d1117590f41811a63075551e923f53eb040989655617f5e7e30e7c3d42d75281034c16606ea
   languageName: node
   linkType: hard
 

@@ -34,7 +34,7 @@
       "enabled": false
     },
     {
-      "description": "MathLive comes from a fork whose versions are prereleases of upstream's (0.111.4-math3d.2). By default Renovate offers a prerelease only within the same upstream version. Never automerged: a new upstream version can change what typing gives.",
+      "description": "MathLive comes from a fork whose versions are prereleases of upstream's (0.111.4-math3d.3). By default Renovate offers a prerelease only within the same upstream version. Never automerged: a new upstream version can change what typing gives.",
       "matchPackageNames": ["@math3d/math-live"],
       "ignoreUnstable": false,
       "automerge": false
