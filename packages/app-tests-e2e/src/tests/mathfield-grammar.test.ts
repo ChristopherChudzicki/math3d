@@ -3,7 +3,8 @@ import type { MathfieldElement, Selector } from "mathlive";
 import { expect } from "@playwright/test";
 import { checkGrammar } from "@math3d/math-grammar";
 import { test } from "@/fixtures/users";
-import { focusEmptyCoords } from "@/utils/mathfield";
+import type { Fixtures } from "@/fixtures/users";
+import { focusCoords, focusEmptyCoords } from "@/utils/mathfield";
 import { getLatex } from "@/utils/selectors";
 
 /*
@@ -322,6 +323,46 @@ test("Undo and redo step past a function's name in pieces", async ({
   await expect.poll(() => mf.evaluate(getLatex)).toBe(typed);
   await page.keyboard.press("Control+Shift+z");
   await expect.poll(() => mf.evaluate(getLatex)).toBe(edited);
+});
+
+test.describe("One side of a loaded fence, deleted and retyped, gives the fence as loaded", () => {
+  const fences: [open: string, close: string, loaded: string][] = [
+    ["(", ")", String.raw`\left(x+1\right)`],
+    ["[", "]", String.raw`\left\lbrack x+1\right\rbrack`],
+    ["{", "}", String.raw`\left\lbrace x+1\right\rbrace`],
+    ["|", "|", String.raw`\left|x+1\right|`],
+  ];
+  const cases = fences.flatMap(([open, close, loaded]) => [
+    {
+      name: `the opening ${open} of ${loaded}`,
+      loaded,
+      keys: ["Home", "ArrowRight", "Backspace", open],
+    },
+    {
+      name: `the closing ${close} of ${loaded}`,
+      loaded,
+      keys: ["End", "Backspace", close],
+    },
+  ]);
+  const check =
+    (loaded: string, keys: string[]) =>
+    async ({ page, prepareScene }: Pick<Fixtures, "page" | "prepareScene">) => {
+      const mf = await focusCoords(page, prepareScene, loaded);
+      const values = await valuesWhileTyping(page, mf, keys);
+      expect(values.filter((latex) => !isInGrammar(latex))).toEqual([]);
+      // The Backspace took the side away.
+      expect(values.at(-2)).not.toBe(loaded);
+      expect(values.at(-1)).toBe(loaded);
+    };
+  cases.forEach(({ name, loaded, keys }) => {
+    test(name, check(loaded, keys));
+  });
+
+  // With the caret there a ")", "]" or "}" closes its fence.
+  test.fail(
+    "a closing bar retyped from after the fence opens a second fence",
+    check(String.raw`\left|x+1\right|`, ["End", "Backspace", "End", "|"]),
+  );
 });
 
 test("No key binding's command writes text outside the grammar", async ({

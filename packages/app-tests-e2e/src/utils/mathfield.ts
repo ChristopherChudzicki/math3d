@@ -4,13 +4,14 @@ import { SceneBuilder } from "@math3d/mock-api";
 import type { Fixtures } from "@/fixtures/users";
 import AppPage from "@/utils/pages/AppPage";
 
-/** An empty Point's Coordinates field, focused. */
-const focusEmptyCoords = async (
+/** A Point's Coordinates field holding `coords`, focused. */
+const focusCoords = async (
   page: Page,
   prepareScene: Fixtures["prepareScene"],
+  coords: string,
 ) => {
   const scene = new SceneBuilder();
-  scene.folder().point({ description: "SomePoint", coords: "" });
+  scene.folder().point({ description: "SomePoint", coords });
   const key = await prepareScene(scene.json());
   await page.goto(`/${key}`);
   const app = new AppPage(page);
@@ -21,4 +22,8 @@ const focusEmptyCoords = async (
   return mf;
 };
 
-export { focusEmptyCoords };
+/** An empty Point's Coordinates field, focused. */
+const focusEmptyCoords = (page: Page, prepareScene: Fixtures["prepareScene"]) =>
+  focusCoords(page, prepareScene, "");
+
+export { focusCoords, focusEmptyCoords };
