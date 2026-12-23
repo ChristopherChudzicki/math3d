@@ -25,9 +25,8 @@ const REFUSED_COMMANDS = new Set([
 ]);
 
 /**
- * Whether `command` switches between math and text, as shift+alt+T and shift+"
- * do. With a selection it converts what is selected, and MathLive (0.111)
- * fires no `input` for that.
+ * Whether `command` switches between math and text (shift+alt+T, shift+").
+ * It converts a selection, and MathLive (0.111) fires no `input` for that.
  */
 const switchesMathAndText = ([name, mode]: readonly unknown[]) =>
   name === "switchMode" && (mode === "text" || mode === "math");

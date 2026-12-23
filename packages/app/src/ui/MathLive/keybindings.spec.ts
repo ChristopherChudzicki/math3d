@@ -12,7 +12,7 @@ beforeAll(() => {
 
 // A sweep over MathLive's own list, so that a binding a MathLive upgrade adds
 // is run too. That a key reaches its binding is tested in the E2E suite.
-test("no key binding left by grammarKeybindings writes text outside the grammar, or starts text", () => {
+test("no key binding left by grammarKeybindings writes text outside the grammar, or switches to text mode", () => {
   // Each start, with the atom the caret follows (none: the field's start).
   const starts = [
     { latex: "", after: "" },

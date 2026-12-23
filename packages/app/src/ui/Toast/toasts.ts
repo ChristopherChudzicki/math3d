@@ -60,10 +60,10 @@ type NoticeOptions = {
 };
 
 /**
- * Show a short notice beside `anchor`, replacing any open one. Returns a
- * function that closes it if it's still open. Replacing closes and adds rather
- * than updating, so the new text is announced. Does nothing where the open one
- * says the same beside the same `anchor`, as for a key held down.
+ * Show a short notice beside `anchor`, replacing any open one, and return a
+ * function that closes it if it's still open. A new text closes and adds
+ * rather than updating, so that it is announced; the same text beside the same
+ * `anchor`, as from a held key, leaves the open notice as it is.
  */
 const showNotice = ({
   description,
