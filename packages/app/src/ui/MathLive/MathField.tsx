@@ -8,6 +8,7 @@ import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
 import { rejoinFunctionNames } from "./functionNames";
 import { grammarKeybindings } from "./keybindings";
+import { handlePaste } from "./pastedText";
 import { handleSwallowedKeydown } from "./swallowedKeys";
 import type { MathFieldWebComponentProps } from "./types";
 
@@ -101,10 +102,14 @@ const MathField = (props: MathfieldProps) => {
       handleSwallowedKeydown(mf, event);
       handleCloserKeydown(mf, event);
     };
-    // Capture, so it runs before MathLive's keyboard handling.
+    const onPaste = (event: ClipboardEvent) => handlePaste(mf, event);
+    // Capture, so they run before MathLive's own handling.
     mf.addEventListener("keydown", onKeydown, { capture: true });
-    return () =>
+    mf.addEventListener("paste", onPaste, { capture: true });
+    return () => {
       mf.removeEventListener("keydown", onKeydown, { capture: true });
+      mf.removeEventListener("paste", onPaste, { capture: true });
+    };
   }, [mf]);
 
   useEffect(() => {
