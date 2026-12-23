@@ -3,10 +3,11 @@ import "./mathlive";
 import type { MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { stepOutForClosers } from "./closers";
 import { keepCaretOutOfNames } from "./functionNames";
+import { asCommands, keepInGrammar } from "./grammarVeto";
+import type { GrammarVeto } from "./grammarVeto";
 import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
 import { swallowRefusedKeys } from "./swallowedKeys";
@@ -72,6 +73,7 @@ const MathField = (props: MathfieldProps) => {
   const [mf, setMf] = useState<MathfieldElement | null>(null);
   const appliedRef = useRef<Partial<MathfieldPropsOptions>>({});
   const [reports, countReport] = useReducer((n: number) => n + 1, 0);
+  const vetoRef = useRef<GrammarVeto | null>(null);
 
   useEffect(() => {
     if (!mf) return undefined;
@@ -94,10 +96,14 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
+    // First, so that its keydown check runs before the others read the field.
+    const veto = keepInGrammar(mf);
+    vetoRef.current = veto;
     const stops = [
+      veto.stop,
       swallowRefusedKeys(mf),
       stepOutForClosers(mf),
-      rewritePastes(mf),
+      rewritePastes(mf, veto.settle),
       keepCaretOutOfNames(mf),
     ];
     return () => stops.forEach((stop) => stop());
@@ -147,17 +153,17 @@ const MathField = (props: MathfieldProps) => {
       if (value?.endsWith("?") && !mfValue.endsWith("?")) {
         mf.executeCommand("moveToPreviousWord");
       }
+      vetoRef.current?.settle();
     }
   }, [mf, value, reports]);
 
   const handleInput: OnMathFieldChange = (e) => {
+    if (vetoRef.current?.refuses()) return;
     const field = e.currentTarget;
     const { inputType } = e.nativeEvent as InputEvent;
     // MathLive keeps text typed or pasted into an empty field as it came:
     // rewrite it as commands (γ → \gamma).
-    const commands = nonAsciiChars(field.value).length
-      ? field.getValue("latex-unstyled")
-      : field.value;
+    const commands = asCommands(field);
     if (commands !== field.value) {
       if (inputType === "historyUndo" || inputType === "historyRedo") {
         // The rewrite is its own undo step: step past the state before it.
@@ -168,6 +174,7 @@ const MathField = (props: MathfieldProps) => {
       const { position } = field;
       field.setValue(commands);
       field.position = position; // the same symbols, so the same position
+      vetoRef.current?.settle();
     }
     countReport();
     onChange?.(e);

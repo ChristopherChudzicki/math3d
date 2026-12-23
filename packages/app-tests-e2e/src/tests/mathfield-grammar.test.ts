@@ -132,18 +132,37 @@ const reportedLatex = (mf: Locator) =>
   );
 
 /**
- * A key to press, or the label of a virtual-keyboard key to click. A virtual
- * key sends the field no keydown: MathLive types the key itself.
+ * A key to press, the label of a virtual-keyboard key to click, or text to
+ * insert as an input method or a dead key does. The last two send the field
+ * no keydown.
  */
-type Key = string | { label: string };
+type Key = string | { label: string } | { text: string };
 const virtual = (label: string) => ({ label });
+const inserted = (text: string) => ({ text });
+
+/** What option+O types on a Mac: a refused character that has a keydown. */
+const OPTION_O = "ø";
+const pressOptionO = async (page: Page) => {
+  const cdp = await page.context().newCDPSession(page);
+  const event = { key: OPTION_O, code: "KeyO", modifiers: 1 };
+  await Promise.all([
+    cdp.send("Input.dispatchKeyEvent", {
+      ...event,
+      type: "keyDown",
+      text: OPTION_O,
+    }),
+    cdp.send("Input.dispatchKeyEvent", { ...event, type: "keyUp" }),
+  ]);
+};
 
 /** The field's value after each key of `keys`. */
 const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
   const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
   const values: string[] = [];
   await inTurn(keys, async (key) => {
-    if (typeof key === "string") await page.keyboard.press(chord(key));
+    if (key === OPTION_O) await pressOptionO(page);
+    else if (typeof key === "string") await page.keyboard.press(chord(key));
+    else if ("text" in key) await page.keyboard.insertText(key.text);
     else await layer.getByLabel(key.label, { exact: true }).click();
     values.push(await reportedLatex(mf));
   });
@@ -308,6 +327,97 @@ test("After each key of a sequence the field is inside the grammar", async ({
   ];
   const mf = await focusEmptyCoords(page, prepareScene);
   expect(await failedRows(page, mf, rowsOf(sequences))).toEqual([]);
+});
+
+test.describe("An edit that would leave the grammar", () => {
+  const REFUSED = inserted("é");
+  // MathLive writes "²" as "^2".
+  const SQUARED = inserted("²");
+  // MathLive's binding for a plain "(", which can't follow a function.
+  const PLAIN_PAREN = "Alt+Digit9";
+
+  const undone: Row[] = [
+    {
+      name: "a second superscript",
+      keys: [..."x^2", SQUARED, "y"],
+      expected: "x^2y",
+    },
+    {
+      name: "a plain parenthesis after a function",
+      keys: [..."sin", PLAIN_PAREN, "x"],
+      expected: String.raw`\sin x`,
+    },
+    // MathLive's undo step there is the "x", not the empty field.
+    {
+      name: "a character in a field just emptied",
+      keys: ["x", "Backspace", OPTION_O, "y"],
+      expected: "y",
+    },
+    {
+      name: "a character inside a fence, and the caret stays there",
+      keys: [..."(ab", REFUSED, ")"],
+      expected: String.raw`\left(ab\right)`,
+    },
+    {
+      name: "a character in text, and the caret stays in the text",
+      keys: [..."otherwise", REFUSED, "z"],
+      expected: String.raw`\text{otherwisez}`,
+    },
+    // MathLive reports no edit for "^".
+    {
+      name: "a character in the superscript just opened",
+      keys: ["x", "^", OPTION_O, "2"],
+      expected: "x^2",
+    },
+  ];
+  // ctrl+z and ctrl+y are MathLive's undo and redo where the browser reports
+  // Windows, as Playwright's Desktop Chrome does on every host.
+  const redo: Row = {
+    name: "redo after one leaves the field as it was",
+    keys: [..."x^2", SQUARED, "Control+y"],
+    expected: "x^2",
+  };
+  test("is undone", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const rows = [...undone, redo];
+    expect(await failedRows(page, mf, rows)).toEqual([]);
+  });
+
+  // In a field with no history: MathLive treats its first undo step apart.
+  test("leaves undo to step back from the edit before it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const values = await valuesWhileTyping(page, mf, [
+      "x",
+      REFUSED,
+      "Control+z",
+    ]);
+    expect(values).toEqual(["x", "x", ""]);
+  });
+
+  test("takes no other key with it while the page is busy", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    // Stands in for a scene slow to evaluate: MathLive reports an edit from a
+    // timer, which then runs after the next key.
+    await page.evaluate(() => {
+      document.addEventListener("input", () => {
+        const end = performance.now() + 60;
+        while (performance.now() < end);
+      });
+    });
+    // Sent without waiting for each other. No chords: their keys would mix.
+    await Promise.all([
+      page.keyboard.press("x"),
+      pressOptionO(page),
+      ...[..."y-1"].map((key) => page.keyboard.press(key)),
+    ]);
+    await expect.poll(() => reportedLatex(mf)).toBe("xy-1");
+  });
 });
 
 /** A point `fraction` of the way across the first function name in `mf`. */
@@ -617,6 +727,49 @@ test.describe("Text pasted into a math field", () => {
     const rewritten = String.raw`[1,2,\left(3\right)]`;
     await expect.poll(() => mf.evaluate(getLatex)).toBe(rewritten);
     expect(isInGrammar(rewritten)).toBe(false);
+  });
+
+  // Text the rewrites don't change is left to MathLive's own paste.
+  test("lands whole when it holds a character the grammar refuses, and can be edited", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await paste(page, "2é+1");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("2é+1");
+    await page.keyboard.press("y");
+    expect(await reportedLatex(mf)).toBe("2é+1y");
+  });
+
+  test("can be reached by undo and redo from inside the grammar", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await paste(page, "2é+1");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("2é+1");
+    await pressAll(page, ["Shift+Home", "y"]);
+    expect(await reportedLatex(mf)).toBe("y");
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => reportedLatex(mf)).toBe("2é+1");
+    await pressAll(page, ["Control+z", "Control+y"]);
+    expect(await reportedLatex(mf)).toBe("2é+1");
+  });
+
+  // It fires no `paste` event.
+  test("by the virtual keyboard stays in the field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await page.getByRole("button", { name: "Enable math keyboard" }).click();
+    await page.keyboard.press("x");
+    await page.evaluate(() => navigator.clipboard.writeText("é"));
+    await page
+      .locator(".ML__keyboard .MLK__layer.is-visible")
+      .locator('[data-command*="pasteFromClipboard"]')
+      .click();
+    await expect.poll(() => reportedLatex(mf)).toBe("xé");
   });
 });
 

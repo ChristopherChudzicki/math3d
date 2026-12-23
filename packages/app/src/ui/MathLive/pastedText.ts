@@ -197,7 +197,11 @@ const toTextSpelling = (mf: MathfieldElement, text: string): string => {
  * symbols. MathLive undoes an insert together with keys of the same kind
  * typed beside it, which it doesn't do for its own paste.
  */
-const onPaste = (mf: MathfieldElement, event: ClipboardEvent) => {
+const onPaste = (
+  mf: MathfieldElement,
+  event: ClipboardEvent,
+  onPasted: () => void,
+) => {
   const data = event.clipboardData;
   if (!data || mf.readOnly) return;
   const inText = mf.mode === "text";
@@ -212,14 +216,19 @@ const onPaste = (mf: MathfieldElement, event: ClipboardEvent) => {
   // An empty insert would still delete a selection, from between two spaces.
   if (inText && !rewritten) return;
   mf.insert(rewritten, { mode: inText ? "text" : "math" });
+  onPasted();
 };
 
 /**
- * Rewrites what is pasted into `mf`, before MathLive reads the event. Returns
- * a function that stops it.
+ * Rewrites what is pasted into `mf`, before MathLive reads the event, and
+ * calls `onPasted` after each paste it makes itself: MathLive reports those as
+ * typed text. Returns a function that stops it.
  */
-const rewritePastes = (mf: MathfieldElement): (() => void) => {
-  const listener = (event: ClipboardEvent) => onPaste(mf, event);
+const rewritePastes = (
+  mf: MathfieldElement,
+  onPasted: () => void,
+): (() => void) => {
+  const listener = (event: ClipboardEvent) => onPaste(mf, event, onPasted);
   mf.addEventListener("paste", listener, { capture: true });
   return () => mf.removeEventListener("paste", listener, { capture: true });
 };
