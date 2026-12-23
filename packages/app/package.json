@@ -58,6 +58,7 @@
     "@faker-js/faker": "^10.6.0",
     "@julr/vite-plugin-validate-env": "^2.2.2",
     "@math3d/eslint-config": "workspace:^",
+    "@math3d/math-grammar": "workspace:^",
     "@math3d/mock-api": "workspace:^",
     "@math3d/test-utils": "workspace:^",
     "@math3d/tsconfig": "workspace:^",

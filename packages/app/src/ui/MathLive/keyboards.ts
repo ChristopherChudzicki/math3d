@@ -28,8 +28,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
             "x_n",
             "x_i",
             "x_{#?}",
-            { latex: "f(#?)", class: "small" },
-            { latex: "g(#?)", class: "small" },
+            { latex: "f\\left(#?\\right)", class: "small" },
+            { latex: "g\\left(#?\\right)", class: "small" },
           ],
         },
         { latex: "n", shift: "a", variants: ["i", "j", "p", "k", "a", "u"] },
@@ -75,10 +75,10 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         },
         "[separator-5]",
         {
-          latex: "#@^2}",
+          latex: "#@^2",
         },
         {
-          latex: "#@^{#0}}",
+          latex: "#@^{#0}",
           class: "hide-shift",
           shift: "#@_{#?}",
         },
@@ -152,8 +152,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { latex: "\\tan" },
         "[separator-5]",
         // right
-        { latex: "\\frac{\\differentialD #0}{\\differentialD #1}", width: 1.5 },
-        { latex: "\\frac{\\partial #0}{\\partial #1}", width: 1.5 },
+        { latex: "\\frac{\\differentialD#0}{\\differentialD#1}", width: 1.5 },
+        { latex: "\\frac{\\partial#0}{\\partial#1}", width: 1.5 },
       ],
       [
         { latex: "\\sqrt{#0}" },
@@ -165,19 +165,19 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         "[separator-5]",
         {
           latex: "\\operatorname{unitT}(r,t)",
-          insert: "\\operatorname{unitT}(#0, #1)",
+          insert: "\\operatorname{unitT}\\left(#0,#1\\right)",
           width: 1.0,
           class: "small",
         },
         {
           latex: "\\operatorname{unitN}(r,t)",
-          insert: "\\operatorname{unitN}(#0, #1)",
+          insert: "\\operatorname{unitN}\\left(#0,#1\\right)",
           width: 1.0,
           class: "small",
         },
         {
           latex: "\\operatorname{unitB}(r,t)",
-          insert: "\\operatorname{unitB}(#0, #1)",
+          insert: "\\operatorname{unitB}\\left(#0,#1\\right)",
           width: 1.0,
           class: "small",
         },
@@ -190,8 +190,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { latex: "\\cosh" },
         { latex: "\\tanh" },
         "[separator-5]",
-        { latex: "\\operatorname{Im}(#0)" },
-        { latex: "\\operatorname{Re}(#0)" },
+        { latex: "\\operatorname{Im}\\left(#0\\right)" },
+        { latex: "\\operatorname{Re}\\left(#0\\right)" },
         { latex: "\\operatorname{abs}" },
       ],
       [

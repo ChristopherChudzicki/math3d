@@ -1804,7 +1804,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@math3d/math-grammar@workspace:packages/math-grammar":
+"@math3d/math-grammar@workspace:^, @math3d/math-grammar@workspace:packages/math-grammar":
   version: 0.0.0-use.local
   resolution: "@math3d/math-grammar@workspace:packages/math-grammar"
   dependencies:
@@ -4592,6 +4592,7 @@ __metadata:
     "@math3d/batch-eval": "workspace:^"
     "@math3d/custom-mathjs": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
+    "@math3d/math-grammar": "workspace:^"
     "@math3d/mathitem-configs": "workspace:^"
     "@math3d/mathjs-utils": "workspace:*"
     "@math3d/mathscope": "workspace:^"
