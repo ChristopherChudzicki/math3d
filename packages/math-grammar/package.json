@@ -1,7 +1,10 @@
 {
   "name": "@math3d/math-grammar",
   "description": "The grammar for stored math (ADR-0014): which LaTeX text an expression may be.",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test_util": "./src/test_util/index.ts"
+  },
   "main": "./src/index.ts",
   "type": "module",
   "devDependencies": {
