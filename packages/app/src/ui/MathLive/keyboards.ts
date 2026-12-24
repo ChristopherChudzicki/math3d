@@ -1,7 +1,8 @@
 import type { VirtualKeyboardLayout } from "mathlive";
+import { checkGrammar } from "@math3d/math-grammar";
 // Loading mathlive defines window.mathVirtualKeyboard.
 import "./mathlive";
-import { CASES_TEMPLATE, GREEK } from "./options";
+import { CASES_TEMPLATE } from "./options";
 
 const { mathVirtualKeyboard } = window;
 
@@ -25,19 +26,23 @@ const digit = (n: number, ...variants: string[]) => ({
 });
 
 /**
- * A Greek letter's keycap, with its capital on shift where LaTeX has one. On
- * MathLive's own Greek page the rest insert text the stored-math grammar
- * refuses, such as `\char"391` for a capital alpha.
+ * MathLive's Greek page, with the small letter on shift where its capital is
+ * text the stored-math grammar refuses, such as `\char"391`.
  */
-const greek = (name: string) => {
-  const latex = `\\${name}`;
-  const capital = `${name[0].toUpperCase()}${name.slice(1)}`;
-  return {
-    latex,
-    aside: name,
-    class: "hide-shift",
-    shift: capital in GREEK ? `\\${capital}` : latex,
-  };
+const greekPage = (): VirtualKeyboardLayout => {
+  mathVirtualKeyboard.layouts = "greek";
+  const [page] = mathVirtualKeyboard.normalizedLayouts;
+  const layers = page.layers.map((layer) => ({
+    ...layer,
+    rows: layer.rows?.map((row) =>
+      row.map((key) =>
+        typeof key.shift === "string" && !checkGrammar(key.shift).ok
+          ? { ...key, shift: key.insert }
+          : key,
+      ),
+    ),
+  }));
+  return { ...page, layers };
 };
 
 const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
@@ -246,35 +251,7 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
       ],
     ],
   },
-  greek: {
-    label: "&alpha;&beta;&gamma;",
-    labelClass: "MLK__tex-math",
-    tooltip: "keyboard.tooltip.greek",
-    rows: [
-      [
-        ...["varphi", "varsigma", "epsilon", "rho", "tau", "upsilon"],
-        ...["theta", "iota", "omicron", "pi"],
-      ].map(greek),
-      [
-        "[separator-5]",
-        ...["alpha", "sigma", "delta", "phi", "gamma", "eta", "xi"].map(greek),
-        ...["kappa", "lambda"].map(greek),
-        "[separator-5]",
-      ],
-      [
-        "[shift]",
-        ...["zeta", "chi", "psi", "omega", "beta", "nu", "mu"].map(greek),
-        "[backspace]",
-      ],
-      [
-        "[separator]",
-        ...["varepsilon", "vartheta", "varkappa", "varpi", "varrho"].map(greek),
-        "[left]",
-        "[right]",
-        "[action]",
-      ],
-    ],
-  },
+  greek: greekPage(),
 };
 
 export { LAYOUTS, mathVirtualKeyboard };

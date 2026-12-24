@@ -2,7 +2,6 @@ import { beforeAll, expect, test } from "vitest";
 import type { VirtualKeyboardKeycap } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
 import mountRealMathfield from "@/test_util/realMathfield";
-import { LAYOUTS } from "./keyboards";
 import { inlineShortcuts } from "./options";
 
 /** A template as MathLive inserts it after `x`, each placeholder left empty. */
@@ -20,10 +19,14 @@ type Key = Partial<VirtualKeyboardKeycap>;
 
 let keys: Key[];
 
-beforeAll(() => {
-  // The mock's, which would keep the real MathLive from defining its own.
+beforeAll(async () => {
+  // Loads the mock, whose keyboard would keep the real MathLive from defining
+  // its own.
+  await import("mathlive");
   Reflect.deleteProperty(window, "mathVirtualKeyboard");
   mountRealMathfield();
+  // Only now: it builds its Greek page from the keyboard it finds.
+  const { LAYOUTS } = await import("./keyboards");
   const { mathVirtualKeyboard } = window;
   mathVirtualKeyboard.layouts = Object.values(LAYOUTS);
   // The app's keys as MathLive makes them: "[7]" with its shift, and so on.
@@ -58,6 +61,7 @@ test("every virtual-keyboard key inserts text inside the grammar", () => {
       "#@^7",
       "\\log",
       "\\Omega",
+      "\\varphi",
     ]),
   );
   expect(outside(templates)).toEqual([]);

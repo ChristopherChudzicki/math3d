@@ -10,4 +10,7 @@ export const convertLatexToSpeakableText = vi.fn((latex: string) => latex);
 export const MathfieldElement = {};
 
 // @ts-expect-error - not fully mocked
-window.mathVirtualKeyboard = {};
+window.mathVirtualKeyboard = {
+  // `ui/MathLive/keyboards.ts` builds its Greek page from MathLive's.
+  normalizedLayouts: [{ layers: [] }],
+};

@@ -3,7 +3,7 @@ import { ACCENTS } from "@math3d/parser";
 /** A two-piece `cases`, caret in the first value. */
 export const CASES_TEMPLATE = String.raw`\begin{cases}#?&#?\\#?&\text{otherwise}\end{cases}`;
 
-export const GREEK = {
+const GREEK = {
   alpha: "\\alpha",
   beta: "\\beta",
   gamma: "\\gamma",

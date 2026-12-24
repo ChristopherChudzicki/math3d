@@ -818,6 +818,24 @@ test("The virtual keyboard's bracket keys type what the physical keys do", async
   expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
 });
 
+// The app hands MathLive's own page back to it, which MathLive's docs don't
+// say it takes.
+test("The virtual keyboard's Greek page types letters, and capitals with shift", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  await page.getByRole("button", { name: "Enable math keyboard" }).click();
+  const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
+  await layer.getByText("αβγ").click();
+  const press = (letter: string) =>
+    layer.locator(".MLK__keycap", { hasText: letter }).click();
+  await press("α");
+  await layer.locator(".shift").click();
+  await press("Ω");
+  await expect.poll(() => reportedLatex(mf)).toBe(String.raw`\alpha\Omega`);
+});
+
 test.describe("Text pasted into a math field", () => {
   /** Pastes `text` with the keyboard, as a person does. */
   const paste = async (page: Page, text: string) => {
