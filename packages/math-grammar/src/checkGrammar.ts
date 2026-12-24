@@ -31,8 +31,8 @@ const literalsOf = (node: Node): string[] => {
 };
 
 /**
- * Each run of letters the grammar spells out: a command's name without its
- * backslash (`frac`, `sin`), and a word inside one (`cases`).
+ * The names of the grammar's commands, without the backslash (`frac`, `sin`),
+ * and of its environment (`cases`).
  */
 const GRAMMAR_WORDS: ReadonlySet<string> = new Set(
   rules

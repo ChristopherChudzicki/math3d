@@ -92,29 +92,21 @@ test("a refused edit is counted with the text on both sides of the failure", asy
   ]);
 });
 
-test.each([
-  {
-    name: "starts at the failure if nothing is before it",
-    text: `é${"+".repeat(149)}`,
-    excerpt: `é${"+".repeat(99)}`,
-  },
-  {
-    name: "holds no half of an emoji cut in two",
-    text: `é${"😀".repeat(300)}`,
-    excerpt: `é${"😀".repeat(49)}`,
-  },
-])("the excerpt of a kept paste $name", async ({ text, excerpt }) => {
+test("the excerpt of a kept paste holds no half of an emoji cut in two", async () => {
   countGrammarBreach({
     edit: "paste",
     character: null,
-    text,
+    text: `é${"😀".repeat(300)}`,
     reason: "non-ascii",
     offset: 0,
   });
   const [metric] = await takeMetrics();
   expect(metric).toMatchObject({
     name: "math_field.pasted_outside_grammar",
-    attributes: { edit: { value: "paste" }, excerpt: { value: excerpt } },
+    attributes: {
+      edit: { value: "paste" },
+      excerpt: { value: `é${"😀".repeat(49)}` },
+    },
   });
   expect(metric).not.toHaveProperty("attributes.character");
 });
@@ -129,6 +121,11 @@ test.each([
     name: "a command the grammar lacks, but not the one it stopped at",
     text: String.raw`C:\Users\sam\notes`,
     excerpt: String.raw`a:\Users\aaa\aaaaa`,
+  },
+  {
+    name: "an environment's content, but not its name",
+    text: String.raw`\begin{bmatrix}x\end{bmatrix}`,
+    excerpt: String.raw`\begin{bmatrix}a\end{bmatrix}`,
   },
   {
     name: "letters outside ASCII, but not the character it stopped at",

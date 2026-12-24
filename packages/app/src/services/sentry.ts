@@ -39,13 +39,16 @@ const EXCERPT_REACH = 100;
 /**
  * `excerpt` with each letter as "a" and each digit as "0": a paste can be the
  * wrong clipboard, and `C:\Users\sam` would be sent as it is. Kept: the
- * grammar's own commands, and the command or character at `failure`.
+ * grammar's own commands, the command or character at `failure`, and the names
+ * of environments: `\begin{bmatrix}` fails at its `\begin`.
  */
 const masked = (excerpt: string, failure: number): string =>
-  excerpt.replace(/\\[a-zA-Z]+|[^]/gu, (token, index: number) =>
-    index === failure || GRAMMAR_WORDS.has(token.slice(1))
-      ? token
-      : token.replace(/\p{L}/gu, "a").replace(/\p{N}/gu, "0"),
+  excerpt.replace(
+    /(\\(?:begin|end)\{[a-zA-Z]+\*?\})|\\[a-zA-Z]+|[^]/gu,
+    (token, environment: string | undefined, index: number) =>
+      environment || index === failure || GRAMMAR_WORDS.has(token.slice(1))
+        ? token
+        : token.replace(/\p{L}/gu, "a").replace(/\p{N}/gu, "0"),
   );
 
 /** Counts an edit a math field refused, or a paste it kept outside the grammar. */
@@ -61,7 +64,7 @@ export const countGrammarBreach = (breach: GrammarBreach) => {
   const excerpt = masked(
     text.slice(start, offset + EXCERPT_REACH),
     offset - start,
-  ).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, "");
+  ).replace(/[\uD800-\uDBFF]$/, "");
   Sentry.metrics.count(name, 1, {
     attributes: {
       edit,

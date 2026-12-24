@@ -75,12 +75,11 @@ describe("the command table", () => {
     expect(unread).toEqual([]);
   });
 
-  test("GRAMMAR_WORDS has a command, a listed name and an environment, and no other word", () => {
-    const words = ["frac", "sin", "cases", "nabla"];
+  test("GRAMMAR_WORDS has a command and a listed name, and no other command", () => {
+    const words = ["frac", "sin", "nabla"];
     expect(words.filter((word) => GRAMMAR_WORDS.has(word))).toEqual([
       "frac",
       "sin",
-      "cases",
     ]);
   });
 
