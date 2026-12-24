@@ -10,8 +10,9 @@ REFUSED_METRIC = "scene.math_refused"
 
 
 def count_refused_math(request: HttpRequest, errors: list[dict]) -> None:
-    """``errors`` are a 422's. A token tells the CLI's requests from the
-    editor's, whose fields are meant never to be refused."""
+    """``errors`` are the entries of a 422's ``detail``. A bearer header, which
+    nothing has checked yet, tells the CLI's requests from the editor's, whose
+    fields are meant never to be refused."""
     by_token = has_bearer_token(request)
     for error in errors:
         if error["type"] != MATH_GRAMMAR:

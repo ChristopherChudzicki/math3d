@@ -60,8 +60,6 @@ MAX_ERRORS_LISTED = 20
 
 @api.exception_handler(ValidationError)
 def on_validation_error(request: HttpRequest, exc: ValidationError):
-    from scenes.math_refusals import count_refused_math
-
     listed = exc.errors[:MAX_ERRORS_LISTED]
     count_refused_math(request, listed)
     return api.create_response(request, {"detail": listed}, status=422)
@@ -74,6 +72,7 @@ from scenes.api import (
     me_router,
     scenes_router,
 )
+from scenes.math_refusals import count_refused_math
 
 api.add_router("/me", auth_router, tags=["Auth"])
 api.add_router("/scenes", scenes_router, tags=["Scenes"])

@@ -114,6 +114,27 @@ test("a publish refused for its math names the item and field, again on a retry"
   expect(await within(dialog).findByText(refused)).toBeVisible();
 });
 
+test("a share refused for its math is worded as a share", async () => {
+  const point = makeItem(MIT.Point, { description: "Apex" });
+  const scene = await seedDb.withSceneFromItems([point]);
+  server.use(http.post(urls.scenes.create, refuseMath([point.id, "coords"])));
+  const { store } = await renderTestApp(`/${scene.key}`);
+  await waitFor(() => expect(store.getState().scene.key).toBe(scene.key));
+  // An unedited scene would share its own link, posting nothing.
+  act(() => {
+    store.dispatch(actions.setTitle({ title: "Edited" }));
+  });
+
+  await user.click(await screen.findByRole("button", { name: "Share" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Share scene" });
+  expect(
+    await within(dialog).findByText(
+      "Couldn’t share. The math for Coordinates in “Apex” has an error. Fix it, then share again.",
+    ),
+  ).toBeVisible();
+});
+
 test("while the publish is in flight, the dialog can't be closed", async () => {
   const release = holdPosts();
   const posts = countRequests("POST", "/v1/scenes/");

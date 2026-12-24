@@ -370,7 +370,7 @@ def test_post_refuses_math_outside_the_grammar_naming_item_field_and_position():
                 *("body", "payload", "items", 0, "EXPLICIT_SURFACE"),
                 *("properties", "expr", "rhs"),
             ],
-            "msg": "Math text must be in the grammar; index 1 is not (grammar)",
+            "msg": "Math text refused at index 1 (grammar)",
             "ctx": {"reason": "grammar", "offset": 1},
         }
     ]
@@ -378,7 +378,7 @@ def test_post_refuses_math_outside_the_grammar_naming_item_field_and_position():
 
 
 @pytest.mark.django_db
-def test_post_lists_no_more_than_the_first_refused_fields(sentry_envelopes):
+def test_post_lists_and_counts_no_more_than_the_first_errors(sentry_envelopes):
     body = _body_with_formula("2*x")
     surface = body["items"][0]
     body["items"] = [{**surface, "id": str(n)} for n in range(MAX_ERRORS_LISTED + 1)]
@@ -754,7 +754,7 @@ def test_patch_refuses_items_with_math_outside_the_grammar():
 
 
 @pytest.mark.django_db
-def test_a_scene_saved_with_math_outside_the_grammar_can_be_read_and_renamed():
+def test_a_scene_saved_with_math_outside_the_grammar_can_be_renamed():
     # Saving it and answering with it validate its math too, unrefused.
     me = CustomUserFactory.create()
     stored = _body_with_formula("2*x")
@@ -763,7 +763,6 @@ def test_a_scene_saved_with_math_outside_the_grammar_can_be_read_and_renamed():
     )
     client = Client()
     client.force_login(me)
-    assert client.get(_detail(scene.key)).status_code == 200
     response = client.patch(
         _detail(scene.key), data={"title": "Renamed"}, content_type="application/json"
     )

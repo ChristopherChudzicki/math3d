@@ -18,7 +18,7 @@ const refuseMath =
           ...["body", "payload", "items", index, items[index].type],
           ...["properties", property],
         ],
-        msg: "Math text must be in the grammar; index 1 is not (grammar)",
+        msg: "Math text refused at index 1 (grammar)",
         ctx: { reason: "grammar", offset: 1 },
       };
     });

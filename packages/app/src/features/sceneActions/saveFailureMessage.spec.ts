@@ -52,15 +52,6 @@ describe("saveFailureMessage", () => {
     );
   });
 
-  test("words a refused share as one", () => {
-    const message = saveFailureMessage(refusal([1, "opacity"]), items, {
-      action: "share",
-    });
-    expect(message).toBe(
-      "Couldn’t share. The math for Opacity in “Wind” has an error. Fix it, then share again.",
-    );
-  });
-
   test("is the usual message for any other failure, or the one given", () => {
     const error = new ApiError(500, { detail: "boom" }, new Response());
     expect(saveFailureMessage(error, items)).toBe(failureMessage(error));

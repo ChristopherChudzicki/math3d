@@ -52,7 +52,7 @@ def _in_grammar_if_posted(text: str, info: ValidationInfo) -> str:
         return text
     raise PydanticCustomError(
         MATH_GRAMMAR,
-        "Math text must be in the grammar; index {offset} is not ({reason})",
+        "Math text refused at index {offset} ({reason})",
         {"reason": refusal.reason, "offset": refusal.offset},
     )
 

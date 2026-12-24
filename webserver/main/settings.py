@@ -194,8 +194,8 @@ NINJA_PAGINATION_PER_PAGE = 20
 
 # Both scene POSTs accept anonymous bodies, and a legacy scene is re-translated
 # on every GET. 256 KiB is about 2.5x the largest real scene (98 KB). It is also
-# all that bounds the math a scene request has read (`MathText`):
-# a body of this size takes a few seconds.
+# the only bound on the time spent checking a request's math (`MathText`): a
+# few seconds at this size.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 
 # Seconds a scene GET may spend translating a legacy scene; the slowest real
