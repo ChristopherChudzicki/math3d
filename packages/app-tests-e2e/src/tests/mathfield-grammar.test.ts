@@ -251,6 +251,24 @@ test("A foreign key's Greek letter lands, and a product sign is written as \\cdo
   expect(values.at(-1)).toBe(String.raw`\gamma\cdot x\cdot y`);
 });
 
+// MathLive alone writes a "²" as the four symbols of "^{2}": each Backspace is
+// refused, and the "_1" gives "x^21".
+test("A superscript character is one script, as a typed ^2 is", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  // The first Backspace moves the caret into the script.
+  const edits = ["Backspace", "Backspace", "3"];
+  const cases: [name: string, keys: Key[], expected: string][] = [
+    ["typed as ^2, then deleted", [..."x^2", ...edits], "x^3"],
+    ["pressed, then deleted", ["x", foreign("²"), ...edits], "x^3"],
+    ["inserted, then deleted", ["x", inserted("²"), ...edits], "x^3"],
+    ["then given a subscript", ["x", foreign("²"), "_", "1"], "x_1^2"],
+  ];
+  expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
+});
+
 test("A product sign with no keydown reaches the scene", async ({
   page,
   prepareScene,
@@ -835,6 +853,18 @@ test.describe("Text pasted into a math field", () => {
       await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
       expect(isInGrammar(expected)).toBe(true);
     });
+  });
+
+  test("has a superscript character that can be deleted", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await page.keyboard.press("y");
+    await paste(page, "x²");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("yx^2");
+    await pressAll(page, ["Backspace", "Backspace", "3"]);
+    expect(await reportedLatex(mf)).toBe("yx^3");
   });
 
   test("replaces a selection, leaves the caret after it, and is one undo step", async ({

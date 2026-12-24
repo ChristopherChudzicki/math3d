@@ -37,6 +37,11 @@ test.each([
     latex: R`u.*v`,
     expected: R`u\cdot v`,
   },
+  {
+    name: "a run of superscript characters, and of subscript ones",
+    latex: "u⁻¹²+v₁₀",
+    expected: R`u^{-12}+v_{10}`,
+  },
 ])("rewrites $name", ({ latex, expected }) => {
   expect(toGrammarSpelling(latex)).toBe(expected);
   expect(checkGrammar(expected)).toEqual({ ok: true });

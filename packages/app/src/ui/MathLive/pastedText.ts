@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { writeScripts } from "./scriptChars";
 
 /*
  * MathLive (0.111) inserts pasted text as it reads it, so ordinary math from
@@ -28,11 +29,11 @@ const fenceParens = (latex: string): string => {
 };
 
 /**
- * `latex` with fenced parentheses, and `\cdot` for `*` and mathjs's `.*`, but
- * not in `\begin{equation*}`.
+ * `latex` with fenced parentheses, superscript characters as scripts, and
+ * `\cdot` for `*` and mathjs's `.*`, but not in `\begin{equation*}`.
  */
 const toGrammarSpelling = (latex: string): string =>
-  fenceParens(latex.replace(/\.?\*(?!\})/g, "\\cdot "));
+  fenceParens(writeScripts(latex).replace(/\.?\*(?!\})/g, "\\cdot "));
 
 /**
  * Rewrites math pasted into `mf`, then hands it to MathLive's own paste, which
