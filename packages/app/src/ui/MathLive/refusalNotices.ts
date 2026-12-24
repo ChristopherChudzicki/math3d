@@ -7,20 +7,19 @@ const refusalMessage = (
   mode: MathfieldElement["mode"],
   { character }: Refusal,
 ): string | null => {
-  // A second space, or a backslash, which math ignores too (`vetoLatexMode`).
-  if (character === " " || character === "\\") return null;
-  if (character !== null) {
-    if (mode === "text") {
-      if (/[^a-zA-Z0-9]/.test(character)) {
-        return "Text here can hold only the letters a–z, digits and spaces.";
-      }
-    } else if (/^['’′″]$/.test(character)) {
-      return "Primes aren’t supported. For a derivative, type diff.";
-    } else {
-      return `“${character}” can’t go here.`;
-    }
+  if (character === null) {
+    return "That edit isn’t supported here, so it was undone.";
   }
-  return "That edit isn’t supported here, so it was undone.";
+  // No notice: in math a space does nothing and a backslash is cancelled
+  // (`vetoLatexMode`), both silently.
+  if (character === " " || character === "\\") return null;
+  if (mode === "text") {
+    return "Text here can hold only the letters a–z, digits and spaces.";
+  }
+  if (/^['’′″]$/.test(character)) {
+    return "Primes aren’t supported. For a derivative, type diff.";
+  }
+  return `“${character}” can’t go here.`;
 };
 
 type RefusalNotices = {

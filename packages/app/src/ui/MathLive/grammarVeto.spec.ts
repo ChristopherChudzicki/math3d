@@ -49,10 +49,16 @@ const keydown = (key: string) =>
     }),
   );
 
-/** Inserts `text` at once, with no keydown, as an input method does. */
-const insert = async (text: string) => {
+/** Inserts `text`, and runs microtasks, as a browser does after its event. */
+const insertUnreported = async (text: string) => {
   sink.textContent = text;
   sink.dispatchEvent(new InputEvent("input", { data: text }));
+  await Promise.resolve();
+};
+
+/** Inserts `text` at once, with no keydown, as an input method does. */
+const insert = async (text: string) => {
+  await insertUnreported(text);
   await reports();
 };
 
@@ -73,32 +79,39 @@ const run = async (command: Selector) => {
 const select = (from: number, to: number) =>
   Object.assign(field, { selection: { ranges: [[from, to]] } });
 
-const OUTSIDE = /é/;
-
 // MathLive makes an undo step of each run of like characters.
-test("undo steps past each part of a refused insert, to the edit before it", async () => {
+test("undo and redo step past each part of a refused insert, to the edit beside it", async () => {
   await type("a+");
   await insert("é+");
   expect(field.getValue()).toBe("a+");
   await run("undo");
   expect(field.getValue()).toBe("a");
-  expect(reported.filter((value) => OUTSIDE.test(value))).toEqual([]);
+  await run("redo");
+  expect(field.getValue()).toBe("a+");
+  expect(reported.filter((value) => value.includes("é"))).toEqual([]);
+});
+
+// Kept, the "b" would be a part of the text, and "sin(x)" would leave "sin(x".
+test("a refused character takes with it all that was inserted with it", async () => {
+  await type("a");
+  await insert("béc");
+  expect(field.getValue()).toBe("a");
+  // No telling which character was refused.
+  expect(refusals).toEqual([{ character: null }]);
 });
 
 // The key's edit is not reported yet when the "é" comes.
 test("a refused insert straight after a key leaves the key's letter", async () => {
   await type("a");
   keydown("b");
-  sink.textContent = "b";
-  sink.dispatchEvent(new InputEvent("input", { data: "b" }));
+  await insertUnreported("b");
   await insert("é");
   expect(field.getValue()).toBe("ab");
 });
 
 test("an edit not reported when the field loses focus is undone, with no notice", async () => {
   await type("a");
-  sink.textContent = "é";
-  sink.dispatchEvent(new InputEvent("input", { data: "é" }));
+  await insertUnreported("é");
   field.dispatchEvent(new FocusEvent("blur"));
   expect(field.getValue()).toBe("a");
   await reports();

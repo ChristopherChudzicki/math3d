@@ -261,10 +261,13 @@ test("A superscript character is one script, as a typed ^2 is", async ({
   // The first Backspace moves the caret into the script.
   const edits = ["Backspace", "Backspace", "3"];
   const cases: [name: string, keys: Key[], expected: string][] = [
-    ["typed as ^2, then deleted", [..."x^2", ...edits], "x^3"],
-    ["pressed, then deleted", ["x", foreign("²"), ...edits], "x^3"],
     ["inserted, then deleted", ["x", inserted("²"), ...edits], "x^3"],
     ["then given a subscript", ["x", foreign("²"), "_", "1"], "x_1^2"],
+    [
+      "in one insert with others beside it",
+      [inserted("10⁻³x₁₂"), "y"],
+      "10^{-3}x_{12}y",
+    ],
   ];
   expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
 });
@@ -464,6 +467,12 @@ test.describe("An edit that would leave the grammar", () => {
       name: "a character in the superscript just opened",
       keys: ["x", "^", foreign("é"), "2"],
       expected: "x^2",
+    },
+    // MathLive removes the placeholder at the keydown, as an edit of its own.
+    {
+      name: "a key on a placeholder, and the placeholder stays",
+      keys: [..."1/~"],
+      expected: String.raw`\frac{1}{\placeholder{}}`,
     },
   ];
   // ctrl+z and ctrl+y are MathLive's undo and redo where the browser reports

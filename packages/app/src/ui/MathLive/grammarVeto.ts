@@ -27,7 +27,7 @@ type State = {
 };
 
 type Refusal = {
-  /** The character, when the refused edit was one inserted character. */
+  /** The character, when all that was refused is one inserted character. */
   character: string | null;
 };
 
@@ -45,7 +45,8 @@ type GrammarVeto = {
 /**
  * The field's value, or MathLive's own spelling of it if only that is in the
  * grammar: text put into an empty field stays as it came (`γ`, `a + b`) until
- * the next edit.
+ * the next edit. If neither is, the value as it is: rewriting it at each edit
+ * would add undo steps.
  */
 const asCommands = (mf: MathfieldElement): string => {
   const value = mf.getValue();
@@ -97,6 +98,10 @@ const keepInGrammar = (
   // The edits `beforeinput` announced since `settled` was read.
   let announced: { kind: string; data: string | null }[] = [];
   let isComposing = false;
+  // Whether the edit to come is that of a key just pressed.
+  let isKeyDown = false;
+  // Whether a `beforeinput` now is of the same insert as the one before it.
+  let isInserting = false;
   // The values outside the grammar that the field has been left with, where
   // undo and redo may stop. Without it, undoing a "y" typed over a pasted
   // "2é+1" would step past the paste to the empty field.
@@ -219,9 +224,11 @@ const keepInGrammar = (
       widenDeletion(before, last.kind, { position, lastOffset })
     )
       return false;
-    // MathLive escapes some characters: "#" comes as "\#".
+    // With more than one, there is no telling which character was refused: a
+    // notice for "éb" would name the "b". MathLive escapes some: "#" comes as
+    // "\#".
     const typed =
-      last?.kind === "insertText"
+      edits.length === 1 && last?.kind === "insertText"
         ? (last.data ?? "").replace(/^\\(?=\W$)/, "")
         : "";
     report({ character: Array.from(typed).length === 1 ? typed : null });
@@ -230,7 +237,21 @@ const keepInGrammar = (
 
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
-  mf.addEventListener("keydown", () => checkEdit(), options);
+  mf.addEventListener(
+    "keydown",
+    () => {
+      checkEdit();
+      isKeyDown = true;
+    },
+    options,
+  );
+  mf.addEventListener(
+    "keyup",
+    () => {
+      isKeyDown = false;
+    },
+    options,
+  );
   // Not capturing: MathLive stops the event, once it reaches its own input, if
   // the field is to keep the focus, as for a press on the virtual keyboard.
   mf.addEventListener("blur", () => checkEdit(() => {}), {
@@ -252,15 +273,28 @@ const keepInGrammar = (
   );
   mf.addEventListener(
     "beforeinput",
-    ({ inputType, data }) => {
-      // An edit with no keydown (from a virtual key): its caret is read here.
-      // Else, with the caret moved back in `ab`, a refused "é" would return it
-      // to the end, and a "c" typed next would give `abc`.
-      const now = read();
-      if (now.value === settled.value) settled = now;
-      // An earlier edit that MathLive has yet to report, as text put in right
-      // after a key. Else a refused "é" would take the "b" of "abé" with it.
-      else if (now.ok && announced.length > 0) settle();
+    ({ inputType, data, isTrusted }) => {
+      // The browser's own event, of text MathLive has yet to read.
+      if (isTrusted) return;
+      // MathLive sends one for each character of an insert, all in one task,
+      // and a refused one undoes the whole insert: else "sin(x)" would leave
+      // `sin(x`.
+      if (!isInserting) {
+        isInserting = true;
+        queueMicrotask(() => {
+          isInserting = false;
+        });
+        // An edit with no keydown (from a virtual key): its caret is read here.
+        // Else, with the caret moved back in `ab`, a refused "é" would return
+        // it to the end, and a "c" typed next would give `abc`.
+        const now = read();
+        // An earlier edit that MathLive has yet to report, as text put in right
+        // after a key, is accepted, or a refused "é" would take the "b" of
+        // "abé" with it. But a key's own edit starts at its keydown, where
+        // MathLive removes a selected placeholder.
+        if (now.value === settled.value || (now.ok && !isKeyDown)) settle();
+        isKeyDown = false;
+      }
       announced.push({ kind: inputType, data });
     },
     options,
