@@ -2,6 +2,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import peggy from "peggy";
+import { checkGrammar, MAX_DEPTH, MAX_LENGTH } from "../src/checkGrammar.ts";
+import { ACCEPTED, REFUSED } from "../src/examples.ts";
 import { diagrams } from "./diagrams.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -44,6 +46,32 @@ const asJson = (grammar: string): string => {
   });
 };
 
+/**
+ * What `checkGrammar` answers, for the Python reader's test: a text alone is
+ * in the grammar, and a refused one has its reason and offset.
+ */
+const checkCases = (): string => {
+  const tooDeep = MAX_DEPTH + 1;
+  const texts = [
+    ...Object.values({ ...ACCEPTED, ...REFUSED }).flat(),
+    "x^{".repeat(MAX_DEPTH) + "}".repeat(MAX_DEPTH),
+    "\\left(".repeat(tooDeep),
+    // The stray closer buys no extra depth.
+    `}${"x^{".repeat(tooDeep)}`,
+    // One character to Python, two units to JavaScript.
+    "x\u{1D465}+é",
+  ];
+  const cases = texts.map((text) => {
+    const check = checkGrammar(text);
+    return JSON.stringify(
+      check.ok ? [text] : [text, check.reason, check.offset],
+    );
+  });
+  return `{"maxLength":${MAX_LENGTH},"cases":[\n${cases.join(",\n")}\n]}\n`;
+};
+
+const WEBSERVER = "../../../webserver/scenes/math_grammar";
+
 /** Each derived file's path and contents. */
 const generated = (): Record<string, string> => {
   const grammar = readFileSync(at("../grammar.peggy"), "utf8");
@@ -55,8 +83,12 @@ const generated = (): Record<string, string> => {
       throw new Error(message);
     },
   });
+  const json = `${asJson(grammar)}\n`;
   return {
-    [at("../src/generated/grammar.json")]: `${asJson(grammar)}\n`,
+    [at("../src/generated/grammar.json")]: json,
+    // The webserver deploys without packages/, so it has a copy.
+    [at(`${WEBSERVER}/grammar.json`)]: json,
+    [at(`${WEBSERVER}/check_cases.json`)]: checkCases(),
     ...diagrams(grammar),
   };
 };
