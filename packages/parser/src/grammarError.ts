@@ -104,10 +104,11 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
   }
   const [, environment] = rest.match(UNKNOWN_ENVIRONMENT) ?? [];
   if (environment) {
-    return `"${environment}" isn't supported (${where}). For a piecewise function, type cases.`;
-  }
-  if (rest.startsWith("\\operatorname*")) {
-    return `"\\operatorname*" isn't supported (${where}).`;
+    // `pmatrix`, `bmatrix` and the like are how LaTeX writes a column vector.
+    const instead = environment.includes("matrix")
+      ? "For a vector, type it like [1,2,3]."
+      : "For a piecewise function, type cases.";
+    return `"${environment}" isn't supported (${where}). ${instead}`;
   }
   const alone = checkGrammar(token);
   // `\sqrt` alone stops after its name, for want of an argument.
