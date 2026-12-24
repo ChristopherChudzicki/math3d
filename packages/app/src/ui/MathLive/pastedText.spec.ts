@@ -71,8 +71,7 @@ test.each([
 test("fences parentheses around a root's index", () => {
   const expected = R`\left(\sqrt [3]{t}\right)`;
   expect(toGrammarSpelling(R`(\sqrt [3]{t})`)).toBe(expected);
-  // Still outside the grammar, it is rewritten again when MathLive re-dispatches
-  // the paste: changed again, the paste would be lost in Chromium.
+  // Pasted again from elsewhere, it is rewritten again, and stays as it is.
   expect(toGrammarSpelling(expected)).toBe(expected);
 });
 

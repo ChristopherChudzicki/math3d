@@ -962,7 +962,7 @@ test.describe("Text pasted into a math field", () => {
         String.raw`\begin{cases}(1&t>0)\end{cases}`,
         String.raw`\begin{cases}(1&t>0)\end{cases}`,
       ],
-      // MathLive keeps text pasted into an empty field as it came.
+      // MathLive would keep text pasted into an empty field as it came.
       ["a + b", "a+b"],
     ];
     await inTurn(cases, async ([pasted, expected]) => {
@@ -1046,14 +1046,82 @@ test.describe("Text pasted into a math field", () => {
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     await paste(page, String.raw`\mathrm{e}^(2 t)`);
-    const rewritten = String.raw`\mathrm{e}^{\left(2 t\right)}`;
+    // In MathLive's spelling, which has no idle space.
+    const rewritten = String.raw`\mathrm{e}^{\left(2t\right)}`;
     await expect.poll(() => mf.evaluate(getLatex)).toBe(rewritten);
     expect(isInGrammar(rewritten)).toBe(false);
     await page.keyboard.press("y");
-    // MathLive drops the idle spaces at the first edit.
-    expect(await reportedLatex(mf)).toBe(
-      String.raw`\mathrm{e}^{\left(2t\right)}y`,
-    );
+    expect(await reportedLatex(mf)).toBe(`${rewritten}y`);
+  });
+
+  // Compared with the text less its padding, `é` would count as not rewritten,
+  // and go in with the padding.
+  test("loses the space around it, outside the grammar too", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await paste(page, "  é  ");
+    await expect.poll(() => reportedLatex(mf)).toBe("é");
+  });
+
+  // MathLive keeps text that replaces a whole value as it came, like text
+  // pasted into an empty field: stored so, an error would be about a space
+  // that the field doesn't show.
+  test("goes in as MathLive spells it, over a whole value too", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await pressAll(page, [..."x+y", "Shift+Home"]);
+    await paste(page, "a + é");
+    await expect.poll(() => reportedLatex(mf)).toBe("a+é");
+  });
+
+  // The hidden field that spells a paste is a new one each time. One that has
+  // held a `\begin{align}` puts all later text inside it, and the "x" would be
+  // lost to `\begin{align}+a+b & \end{align}`.
+  test("is spelled the same after a pasted align", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await page.keyboard.press("x");
+    await paste(page, String.raw`\begin{align} u &= 1 \\ v &= 2 \end{align}`);
+    await expect.poll(() => reportedLatex(mf)).toContain("align");
+    await press(page, "Control+z");
+    await expect.poll(() => reportedLatex(mf)).toBe("x");
+    await paste(page, "+ a + b");
+    await expect.poll(() => reportedLatex(mf)).toBe("x+a+b");
+  });
+
+  // MathLive sends each paste to the field again, in an event of its own.
+  // Respelled each time, this one would go in as `\href{}`.
+  test("goes in when its second spelling would differ from its first", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await paste(page, String.raw`\href{http://a.b}{y} + 1`);
+    await expect.poll(() => reportedLatex(mf)).toBe(String.raw`\href{y}+1`);
+  });
+
+  // Respelled once in the field, which sets its whole value, the open
+  // parenthesis would close, and the caret would be a place too far, for the
+  // dropped `\displaystyle`: `\left(u+1x+z)y\right)`.
+  test("loses its style before it goes in, so the caret and an open parenthesis stay", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await pressAll(page, [..."x+y", "Home", "("]);
+    await paste(page, String.raw`\displaystyle u + 1`);
+    // Once the field has handled the paste, which MathLive reports a tick late.
+    await expect.poll(() => reportedLatex(mf)).toContain("u+1");
+    await pressAll(page, ["z", chord(")")]);
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\left(u+1z\right)x+y`);
   });
 
   test("can be reached by undo and redo from inside the grammar", async ({
@@ -1061,7 +1129,8 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await paste(page, "2é+1");
+    // In MathLive's spelling before it goes in, so it is one undo step.
+    await paste(page, "2 é + 1");
     await expect.poll(() => mf.evaluate(getLatex)).toBe("2é+1");
     await pressAll(page, ["Shift+Home", "y"]);
     expect(await reportedLatex(mf)).toBe("y");
@@ -1071,25 +1140,49 @@ test.describe("Text pasted into a math field", () => {
     expect(await reportedLatex(mf)).toBe("2é+1");
   });
 
-  // It fires no `paste` event.
-  test("by the virtual keyboard stays in the field", async ({
-    page,
-    prepareScene,
-    browserName,
-  }) => {
-    test.skip(browserName !== "chromium", "The key reads the clipboard itself");
-    await page
-      .context()
-      .grantPermissions(["clipboard-read", "clipboard-write"]);
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await page.getByRole("button", { name: "Enable math keyboard" }).click();
-    await page.keyboard.press("x");
-    await page.evaluate(() => navigator.clipboard.writeText("é"));
-    await page
-      .locator(".ML__keyboard .MLK__layer.is-visible")
-      .locator('[data-command*="pasteFromClipboard"]')
-      .click();
-    await expect.poll(() => reportedLatex(mf)).toBe("xé");
+  // In Chrome the key's paste is an event MathLive sends to the field itself,
+  // not to the element in focus.
+  test.describe("by the virtual keyboard's Paste key", () => {
+    const pasteByKey = async (page: Page, text: string) => {
+      await page
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+      await page
+        .locator(".ML__keyboard .MLK__layer.is-visible")
+        .locator('[data-command*="pasteFromClipboard"]')
+        .click();
+    };
+    test.beforeEach(({ browserName }) => {
+      test.skip(
+        browserName !== "chromium",
+        "Only Chromium grants the clipboard",
+      );
+    });
+
+    test("stays in the field", async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await page.getByRole("button", { name: "Enable math keyboard" }).click();
+      await page.keyboard.press("x");
+      await pasteByKey(page, "é");
+      await expect.poll(() => reportedLatex(mf)).toBe("xé");
+    });
+
+    test("is rewritten, and reaches the scene", async ({
+      page,
+      prepareScene,
+    }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await page.getByRole("button", { name: "Enable math keyboard" }).click();
+      await pressAll(page, ["x", "Shift+Home"]);
+      await expect(mf).toHaveAttribute("aria-invalid", "true");
+      await pasteByKey(page, "[1,2,3]");
+      await expect
+        .poll(() => mf.evaluate(getLatex))
+        .toBe(String.raw`\left[1,2,3\right]`);
+      // The field's error is read from the scene's copy of its value.
+      await expect(mf).toHaveAttribute("aria-invalid", "false");
+    });
   });
 });
 

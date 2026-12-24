@@ -7,7 +7,8 @@ import { writeScripts } from "./scriptChars";
  * elsewhere, such as `g(t)` or `2*t`, lands outside the stored-math grammar.
  * So a paste is rewritten first. What the rewrites can't bring inside the
  * grammar, such as `\mathrm{e}^2`, stays in the field, or the paste would be
- * lost.
+ * lost. It goes in as MathLive spells it, so that the stored text is the text
+ * the field shows.
  */
 
 // Private-use characters, since math is not written with them.
@@ -102,6 +103,24 @@ const toGrammarSpelling = (latex: string): string =>
   fencePairs(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "));
 
 /**
+ * `latex` as MathLive writes it, without the spaces it ignores: `2 é + 1` as
+ * `2é+1`. A field keeps text pasted into it when empty as it came until the
+ * next edit, and an error about that text's space would be about one the field
+ * doesn't show. Read from a field of its own, in the document: one outside it
+ * gives "". A new one each time: one that has held a `\begin{align}` puts all
+ * later text inside it.
+ */
+const asMathLiveSpells = (latex: string): string => {
+  const field = document.createElement("math-field") as MathfieldElement;
+  field.style.display = "none";
+  document.body.append(field);
+  field.setValue(latex);
+  const spelled = field.getValue("latex-unstyled");
+  field.remove();
+  return spelled;
+};
+
+/**
  * A paste of `text`, in a new event, since a paste's own data can't be written.
  * Firefox (155) ignores `clipboardData` here, and takes `data` and `dataType`,
  * which other browsers ignore. Null if this browser takes neither.
@@ -120,33 +139,49 @@ const pasteEvent = (text: string): ClipboardEvent | null => {
 };
 
 /**
+ * `pasted` as it goes into a field: in the grammar's spelling, or as MathLive
+ * spells it if that leaves it outside the grammar.
+ */
+const inFieldSpelling = (pasted: string): string => {
+  // MathLive strips "$$" and the like itself, but reads text in backticks as
+  // AsciiMath.
+  const unquoted = pasted.replace(/^`([^`]*)`$/, "$1");
+  // Rewritten, `\begin{cases}(1&t>0)\end{cases}` would leave the grammar.
+  const rewritten = checkGrammar(unquoted).ok
+    ? unquoted
+    : toGrammarSpelling(unquoted);
+  return checkGrammar(rewritten).ok ? rewritten : asMathLiveSpells(rewritten);
+};
+
+/**
  * Rewrites math pasted into `mf`, then hands it to MathLive's own paste, which
  * makes it one undo step. After `mf.insert`, undoing a "+" typed after the
  * paste takes the paste away too. Returns a function that stops it.
  */
 const rewritePastes = (mf: MathfieldElement): (() => void) => {
+  let isSending = false;
   const onPaste = (event: ClipboardEvent) => {
+    // MathLive sends each paste to the field again, in an event of its own:
+    // this one's too. Respelled each time, `\href{http://a.b}{y} + 1` would go
+    // in as `\href{}`.
+    if (isSending || mf.readOnly || mf.mode !== "math") return;
     const data = event.clipboardData;
-    if (!data || mf.readOnly || mf.mode !== "math") return;
-    // A copy from a math field, which carries the field's symbols.
-    if (data.getData("application/json+mathlive")) return;
-    const text = data.getData("text/plain");
-    // MathLive strips "$$" and the like itself, but reads text in backticks as
-    // AsciiMath.
-    const pasted = text.trim();
-    const unquoted = pasted.replace(/^`([^`]*)`$/, "$1");
-    // Rewritten, `\begin{cases}(1&t>0)\end{cases}` would leave the grammar.
-    const rewritten = checkGrammar(unquoted).ok
-      ? unquoted
-      : toGrammarSpelling(unquoted);
-    if (rewritten === pasted) return;
-    const paste = pasteEvent(rewritten);
+    // A copy from a math field carries the field's symbols.
+    if (!data || data.getData("application/json+mathlive")) return;
+    const pasted = data.getData("text/plain");
+    const spelled = inFieldSpelling(pasted.trim());
     // Left to MathLive, unrewritten: from an event with no text it would insert
     // nothing.
-    if (!paste) return;
+    const paste = spelled === pasted ? null : pasteEvent(spelled);
+    // The element in focus, where the browser sends a paste. MathLive's Paste
+    // key sends its paste to the field itself.
+    const sink = mf.shadowRoot?.activeElement;
+    if (!paste || !sink) return;
     event.preventDefault();
     event.stopPropagation();
-    event.composedPath()[0].dispatchEvent(paste);
+    isSending = true;
+    sink.dispatchEvent(paste);
+    isSending = false;
   };
   mf.addEventListener("paste", onPaste, { capture: true });
   return () => mf.removeEventListener("paste", onPaste, { capture: true });

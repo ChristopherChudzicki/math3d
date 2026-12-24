@@ -168,16 +168,22 @@ const MathField = (props: MathfieldProps) => {
     // rewrite it as commands (γ → \gamma).
     const commands = asCommands(field);
     if (commands !== field.value) {
-      if (inputType === "historyUndo" || inputType === "historyRedo") {
+      const isUndo = inputType === "historyUndo";
+      if (isUndo || inputType === "historyRedo") {
         // The rewrite is its own undo step: step past the state before it.
-        // The repeated command fires its own input event.
-        field.executeCommand(inputType === "historyUndo" ? "undo" : "redo");
-        return;
+        // The repeated command fires its own input event. A loaded `a + b` has
+        // no step before it, and is reported as it is: unreported, the app
+        // would keep the edit just undone.
+        if (isUndo ? field.canUndo() : field.canRedo()) {
+          field.executeCommand(isUndo ? "undo" : "redo");
+          return;
+        }
+      } else {
+        const { position } = field;
+        field.setValue(commands);
+        field.position = position; // the same symbols, so the same position
+        vetoRef.current?.accept();
       }
-      const { position } = field;
-      field.setValue(commands);
-      field.position = position; // the same symbols, so the same position
-      vetoRef.current?.accept();
     }
     countReport();
     onChange?.(e);
