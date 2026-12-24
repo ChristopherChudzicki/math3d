@@ -26,6 +26,8 @@ from scenes.math_grammar import check_grammar
 
 NON_ASCII_MATH = "non_ascii_math"
 MATH_GRAMMAR = "math_grammar"
+# How much of a refused text its error carries on each side of the failure.
+EXCERPT_REACH = 100
 
 
 def _ascii_only(text: str) -> str:
@@ -50,10 +52,15 @@ def _in_grammar_if_posted(text: str, info: ValidationInfo) -> str:
     refusal = check_grammar(text)
     if refusal is None:
         return text
+    start = max(0, refusal.offset - EXCERPT_REACH)
     raise PydanticCustomError(
         MATH_GRAMMAR,
         "Math text refused at index {offset} ({reason})",
-        {"reason": refusal.reason, "offset": refusal.offset},
+        {
+            "reason": refusal.reason,
+            "offset": refusal.offset,
+            "excerpt": text[start : refusal.offset + EXCERPT_REACH],
+        },
     )
 
 

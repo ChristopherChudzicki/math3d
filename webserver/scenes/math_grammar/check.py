@@ -4,6 +4,7 @@ whose comments say why each step is as it is. That package writes
 
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -15,6 +16,26 @@ _RULES = {
     ]
 }
 _START = next(iter(_RULES))
+
+
+def _literals(node: dict) -> Iterator[str]:
+    if node["type"] == "literal":
+        yield node["value"]
+    for part in (
+        node.get("elements") or node.get("alternatives") or [node.get("expression")]
+    ):
+        if part:
+            yield from _literals(part)
+
+
+# The names of the grammar's commands, without the backslash (`frac`, `sin`),
+# and of its environments (`cases`).
+GRAMMAR_WORDS = frozenset(
+    word
+    for expression in _RULES.values()
+    for literal in _literals(expression)
+    for word in re.findall(r"[a-zA-Z]+", literal)
+)
 
 MAX_LENGTH = 50_000
 MAX_DEPTH = 40

@@ -1,4 +1,4 @@
-{"maxLength":50000,"cases":[
+{"maxLength":50000,"words":["Delta","Gamma","Lambda","Omega","Phi","Pi","Psi","Sigma","Theta","Upsilon","Xi","alpha","arccos","arccsc","arcsec","arcsin","arctan","arg","bar","begin","beta","cases","cdot","chi","cos","cosh","cot","coth","csc","dcases","delta","differentialD","div","doubleprime","ell","end","epsilon","eta","exp","frac","gamma","ge","geq","geqslant","gt","hat","imath","iota","jmath","kappa","l","lambda","land","lbrace","lbrack","le","left","leq","leqslant","ln","lnot","log","lor","lt","mathrm","max","min","mu","ne","neg","neq","nu","omega","omicron","operatorname","partial","phi","pi","placeholder","prime","psi","r","rbrace","rbrack","rcases","rho","right","sec","sigma","sin","sinh","sqrt","tan","tanh","tau","text","theta","tilde","upsilon","varDelta","varGamma","varLambda","varOmega","varPhi","varPi","varPsi","varSigma","varTheta","varUpsilon","varXi","varepsilon","varkappa","varphi","varpi","varrho","varsigma","vartheta","vec","xi","zeta"],"cases":[
 [""],
 ["1+"],
 ["^2"],

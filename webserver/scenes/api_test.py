@@ -371,7 +371,7 @@ def test_post_refuses_math_outside_the_grammar_naming_item_field_and_position():
                 *("properties", "expr", "rhs"),
             ],
             "msg": "Math text refused at index 1 (grammar)",
-            "ctx": {"reason": "grammar", "offset": 1},
+            "ctx": {"reason": "grammar", "offset": 1, "excerpt": "2*x"},
         }
     ]
     assert not Scene.objects.exists()
@@ -417,9 +417,44 @@ def test_each_refused_field_is_counted_in_sentry(sentry_envelopes):
         "field": "expr.rhs",
         "reason": "grammar",
         "offset": 1,
+        "excerpt": "0*a",
     }
     assert by_browser.items() >= {**refused, "by_token": False}.items()
     assert by_token.items() >= {**refused, "by_token": True}.items()
+
+
+# As the editor's counter masks, in countGrammarBreach.spec.ts.
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("text", "excerpt"),
+    [
+        pytest.param(
+            R"\frac{x_1}{2k}+\sin\left(t\right)*y",
+            R"\frac{a_0}{0a}+\sin\left(a\right)*a",
+            id="letters and digits, but not the grammar's commands",
+        ),
+        pytest.param(
+            R"C:\Users\sam\notes",
+            R"a:\Users\aaa\aaaaa",
+            id="a command the grammar lacks, but not the one it stopped at",
+        ),
+        pytest.param(
+            R"\begin{bmatrix}x\end{bmatrix}",
+            R"\begin{bmatrix}a\end{bmatrix}",
+            id="an environment's content, but not its name",
+        ),
+        pytest.param(
+            "1+" * 80 + R"\nabla" + "+1" * 80,
+            "0+" * 50 + R"\nabla" + "+0" * 47,
+            id="no more than 100 characters each side of where it stopped",
+        ),
+    ],
+)
+def test_the_excerpt_counted_in_sentry_is_masked(sentry_envelopes, text, excerpt):
+    body = _body_with_formula(text)
+    Client().post(SCENES_URL, data=body, content_type="application/json")
+    [counted] = _refusals_counted(sentry_envelopes)
+    assert counted["excerpt"] == excerpt
 
 
 @pytest.mark.django_db

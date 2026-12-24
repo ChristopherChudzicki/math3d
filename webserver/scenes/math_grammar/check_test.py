@@ -1,7 +1,13 @@
 import json
 from pathlib import Path
 
-from scenes.math_grammar.check import MAX_DEPTH, MAX_LENGTH, Refusal, check_grammar
+from scenes.math_grammar.check import (
+    GRAMMAR_WORDS,
+    MAX_DEPTH,
+    MAX_LENGTH,
+    Refusal,
+    check_grammar,
+)
 
 # What the JavaScript reader answers: `yarn workspace @math3d/math-grammar generate`.
 CASES = json.loads((Path(__file__).parent / "check_cases.json").read_text())
@@ -15,6 +21,10 @@ def test_it_gives_the_javascript_readers_answer():
         != (expected := Refusal(*refusal) if refusal else None)
     ]
     assert differing[:5] == []
+
+
+def test_it_has_the_javascript_readers_words():
+    assert sorted(GRAMMAR_WORDS) == CASES["words"]
 
 
 def test_the_length_limit():

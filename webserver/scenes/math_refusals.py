@@ -1,12 +1,32 @@
 """Counts in Sentry the math fields a scene request was refused for."""
 
+import re
+
 import sentry_sdk
 from django.http import HttpRequest
 
 from main.ninja_auth import has_bearer_token
-from scenes.schemas.math_items import MATH_GRAMMAR
+from scenes.math_grammar.check import GRAMMAR_WORDS
+from scenes.schemas.math_items import EXCERPT_REACH, MATH_GRAMMAR
 
 REFUSED_METRIC = "scene.math_refused"
+
+_TOKEN = re.compile(r"(\\(?:begin|end)\{[a-zA-Z]+\*?\})|\\[a-zA-Z]+|.", re.DOTALL)
+
+
+def _masked(excerpt: str, failure: int) -> str:
+    """``excerpt`` with each letter as "a" and each digit as "0": a scene can
+    hold text that was never math. Kept: the grammar's own commands, the
+    command or character at ``failure``, and the names of environments. The
+    editor's counter masks the same way (`countGrammarBreach.ts`)."""
+
+    def mask(token: re.Match) -> str:
+        text = token.group()
+        if token.group(1) or token.start() == failure or text[1:] in GRAMMAR_WORDS:
+            return text
+        return re.sub(r"[0-9]", "0", re.sub(r"[a-zA-Z]", "a", text))
+
+    return _TOKEN.sub(mask, excerpt)
 
 
 def count_refused_math(request: HttpRequest, errors: list[dict]) -> None:
@@ -20,6 +40,7 @@ def count_refused_math(request: HttpRequest, errors: list[dict]) -> None:
         # (..., "items", 0, "POINT", "properties", "coords")
         loc = error["loc"]
         properties = loc.index("properties")
+        offset = error["ctx"]["offset"]
         sentry_sdk.metrics.count(
             REFUSED_METRIC,
             1,
@@ -28,6 +49,8 @@ def count_refused_math(request: HttpRequest, errors: list[dict]) -> None:
                 "item_type": loc[properties - 1],
                 "field": ".".join(str(part) for part in loc[properties + 1 :]),
                 "reason": error["ctx"]["reason"],
-                "offset": error["ctx"]["offset"],
+                "offset": offset,
+                # The excerpt starts at most EXCERPT_REACH before the offset.
+                "excerpt": _masked(error["ctx"]["excerpt"], min(offset, EXCERPT_REACH)),
             },
         )

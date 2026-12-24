@@ -19,7 +19,7 @@ const refuseMath =
           ...["properties", property],
         ],
         msg: "Math text refused at index 1 (grammar)",
-        ctx: { reason: "grammar", offset: 1 },
+        ctx: { reason: "grammar", offset: 1, excerpt: "2*x" },
       };
     });
     return HttpResponse.json({ detail }, { status: 422 });
