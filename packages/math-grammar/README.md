@@ -12,7 +12,7 @@ checkGrammar("\\sin(x)"); // { ok: false, reason: "grammar", offset: 4 }
 
 `offset` is where reading stopped: the start of the command or character that holds the furthest place, outside a lookahead, where a literal, a character class or a `!` of the grammar failed. Text that ends too soon is reported at its length, or at the start of a literal it ends inside: `\frac{1}` at 8, `1+\begin{cas` at 2. Two limits sit outside the grammar, `MAX_LENGTH` characters and `MAX_DEPTH` nested groups; text past one has `reason` `"length"` (`offset` is `MAX_LENGTH`) or `"depth"` (`offset` is the token that opens one group too many). A character outside ASCII is refused before either limit and before any reading, with `reason` `"non-ascii"` and its own `offset`, so every other `offset` and the length limit are counted in ASCII text, where a reader in any language counts the same.
 
-Nothing calls `checkGrammar` yet: the parser's check, the editor's repair and the API's check are later changes (the ADR's rollout).
+The app's math fields call `checkGrammar` to keep typing inside the grammar (`packages/app/src/ui/MathLive/grammarVeto.ts`). The parser's check and the API's are later changes (the ADR's rollout).
 
 ## The grammar file
 
