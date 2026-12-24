@@ -1,11 +1,11 @@
 import type { VirtualKeyboardLayout } from "mathlive";
 // Loading mathlive defines window.mathVirtualKeyboard.
 import "./mathlive";
-import { CASES_TEMPLATE } from "./options";
+import { CASES_TEMPLATE, GREEK } from "./options";
 
 const { mathVirtualKeyboard } = window;
 
-type CustomKeyboards = "numeric" | "functions";
+type CustomKeyboards = "numeric" | "functions" | "greek";
 
 /**
  * A bracket's keycap types the key, which MathLive pairs into a fence as it
@@ -13,6 +13,32 @@ type CustomKeyboards = "numeric" | "functions";
  * nothing and leave `1\right)`, which the stored-math grammar refuses.
  */
 const bracket = (key: string) => ({ label: key, key });
+
+/**
+ * A digit's keycap, with what a long press offers. MathLive's own lists also
+ * have text the stored-math grammar refuses, such as `\times 10^{#?}` on "1"
+ * and `\exponentialE` on "2".
+ */
+const digit = (n: number, ...variants: string[]) => ({
+  label: `[${n}]`,
+  variants: [`\\frac{1}{${n}}`, `#@^${n}`, ...variants],
+});
+
+/**
+ * A Greek letter's keycap, with its capital on shift where LaTeX has one. On
+ * MathLive's own Greek page the rest insert text the stored-math grammar
+ * refuses, such as `\char"391` for a capital alpha.
+ */
+const greek = (name: string) => {
+  const latex = `\\${name}`;
+  const capital = `${name[0].toUpperCase()}${name.slice(1)}`;
+  return {
+    latex,
+    aside: name,
+    class: "hide-shift",
+    shift: capital in GREEK ? `\\${capital}` : latex,
+  };
+};
 
 const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
   numeric: {
@@ -41,10 +67,10 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         },
         { latex: "n", shift: "a", variants: ["i", "j", "p", "k", "a", "u"] },
         "[separator-5]",
-        "[7]",
-        "[8]",
-        "[9]",
-        "[/]",
+        digit(7),
+        digit(8),
+        digit(9),
+        { label: "[/]", variants: ["/", "\\div", "\\%"] },
         "[separator-5]",
         {
           latex: "e^{#0}",
@@ -67,9 +93,9 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         bracket("["),
         bracket("]"),
         "[separator-5]",
-        "[4]",
-        "[5]",
-        "[6]",
+        digit(4),
+        digit(5, "\\sqrt5"),
+        digit(6),
         {
           latex: "\\cdot",
           insert: "\\cdot",
@@ -91,9 +117,12 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         bracket("("),
         bracket(")"),
         "[separator-5]",
-        "[1]",
-        "[2]",
-        "[3]",
+        {
+          label: "[1]",
+          variants: ["\\frac{1}{#@}", "#@^{-1}", "\\phi"],
+        },
+        digit(2, "\\sqrt2"),
+        digit(3, "\\sqrt3", "\\pi"),
         { latex: "-" },
         "[separator-5]",
         {
@@ -214,6 +243,35 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         "[left]",
         "[right]",
         { label: "[backspace]", width: 1.0 },
+      ],
+    ],
+  },
+  greek: {
+    label: "&alpha;&beta;&gamma;",
+    labelClass: "MLK__tex-math",
+    tooltip: "keyboard.tooltip.greek",
+    rows: [
+      [
+        ...["varphi", "varsigma", "epsilon", "rho", "tau", "upsilon"],
+        ...["theta", "iota", "omicron", "pi"],
+      ].map(greek),
+      [
+        "[separator-5]",
+        ...["alpha", "sigma", "delta", "phi", "gamma", "eta", "xi"].map(greek),
+        ...["kappa", "lambda"].map(greek),
+        "[separator-5]",
+      ],
+      [
+        "[shift]",
+        ...["zeta", "chi", "psi", "omega", "beta", "nu", "mu"].map(greek),
+        "[backspace]",
+      ],
+      [
+        "[separator]",
+        ...["varepsilon", "vartheta", "varkappa", "varpi", "varrho"].map(greek),
+        "[left]",
+        "[right]",
+        "[action]",
       ],
     ],
   },

@@ -1,5 +1,7 @@
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
+import type { VirtualKeyboardKeycap } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import mountRealMathfield from "@/test_util/realMathfield";
 import { LAYOUTS } from "./keyboards";
 import { inlineShortcuts } from "./options";
 
@@ -14,38 +16,56 @@ test("every inline shortcut expands to text inside the grammar", () => {
   expect(outside(Object.values(inlineShortcuts))).toEqual([]);
 });
 
-// MathLive's own keys.
-const NOT_TEXT = /^\[.+\]$/;
+type Key = Partial<VirtualKeyboardKeycap>;
 
-type Key =
-  | string
-  | { latex?: string; insert?: string; key?: string; shift?: Key };
-const KEYS = Object.values(LAYOUTS).flatMap((layout) =>
-  (layout as { rows: Key[][] }).rows.flat(),
-);
+let keys: Key[];
+
+beforeAll(() => {
+  // The mock's, which would keep the real MathLive from defining its own.
+  Reflect.deleteProperty(window, "mathVirtualKeyboard");
+  mountRealMathfield();
+  const { mathVirtualKeyboard } = window;
+  mathVirtualKeyboard.layouts = Object.values(LAYOUTS);
+  // The app's keys as MathLive makes them: "[7]" with its shift, and so on.
+  keys = mathVirtualKeyboard.normalizedLayouts.flatMap(({ layers }) =>
+    layers.flatMap(({ rows = [] }) => rows.flat() as Key[]),
+  );
+});
+
+/** `key`, and what shift and a long press make of it. */
+const forms = (key: Key | string): Key[] => {
+  if (typeof key === "string") return [{ latex: key }];
+  const { shift, variants } = key;
+  // The name of a list MathLive keeps to itself.
+  if (typeof variants === "string" && variants) {
+    return [key, { insert: `the long-press list "${variants}"` }];
+  }
+  return [key, ...(shift ? [shift] : []), ...(variants || [])].flatMap(
+    (form) => (form === key ? [key] : forms(form)),
+  );
+};
 
 test("every virtual-keyboard key inserts text inside the grammar", () => {
-  const inserted = (key: Key): string[] => {
-    if (typeof key === "string") return [key];
-    const own = key.insert ?? key.latex;
-    return [...(own ? [own] : []), ...(key.shift ? inserted(key.shift) : [])];
-  };
-  const templates = KEYS.flatMap(inserted).filter(
-    (template) => !NOT_TEXT.test(template),
+  const templates = keys
+    .flatMap(forms)
+    .filter(({ command, key }) => !command && !key)
+    .map(({ insert, latex }) => insert || latex || "");
+  // A key's own, a shift, MathLive's shift, a long press and a Greek letter.
+  expect(templates).toEqual(
+    expect.arrayContaining([
+      "\\operatorname{unitT}\\left(#0,#1\\right)",
+      "\\tau",
+      "#@^7",
+      "\\log",
+      "\\Omega",
+    ]),
   );
-  expect(templates).toContain("\\operatorname{unitT}\\left(#0,#1\\right)");
   expect(outside(templates)).toEqual([]);
 });
 
 // A typed key gets MathLive's handling of that key, not an insert: the E2E
 // suite (mathfield-grammar.test.ts) presses each of these.
 test("only the brackets are typed as keys", () => {
-  const typed = (key: Key): string[] => {
-    if (typeof key === "string") return [];
-    return [
-      ...(key.key ? [key.key] : []),
-      ...(key.shift ? typed(key.shift) : []),
-    ];
-  };
-  expect(KEYS.flatMap(typed)).toEqual(["[", "]", "(", ")"]);
+  const typed = keys.flatMap(forms).flatMap(({ key }) => key || []);
+  expect(typed).toEqual(["[", "]", "(", ")"]);
 });
