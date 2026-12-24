@@ -304,9 +304,6 @@ test.describe("The notice beside the field", () => {
       // MathLive writes it as "\#".
       [["#"], "“#” can’t go here."],
       [[..."otherwise", "*"], IN_TEXT],
-      // A character that math can contain elsewhere.
-      [[..."sin", inserted("(")], "“(” can’t go here."],
-      [[..."otherwise", inserted("é")], IN_TEXT],
       [[..."x^2", foreign("²")], "“²” can’t go here."],
       [["'"], "Primes aren’t supported. For a derivative, type diff."],
       // A deletion, which would leave two exponents side by side.
@@ -437,7 +434,7 @@ test("After each key of a sequence the field is inside the grammar", async ({
 
 test.describe("An edit that would leave the grammar", () => {
   const REFUSED = inserted("é");
-  // MathLive writes "²" as "^2".
+  // The app writes "²" as "^{2}", a second superscript here.
   const SQUARED = inserted("²");
 
   const undone: Row[] = [
@@ -565,6 +562,28 @@ test.describe("An edit that would leave the grammar", () => {
       "Control+z",
     ]);
     expect(values).toEqual(["x", "x", ""]);
+  });
+
+  test("is undone as the field loses focus, which stays where it went", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await page.keyboard.press("x");
+    await mf.evaluate((el) => {
+      const next = document.createElement("input");
+      next.ariaLabel = "Next";
+      document.body.append(next);
+      // Before MathLive reports the edit, from its timer.
+      el.addEventListener("beforeinput", () =>
+        queueMicrotask(() => next.focus()),
+      );
+    });
+    await page.keyboard.insertText("é");
+    expect(await reportedLatex(mf)).toBe("x");
+    // A `focus()` of a math field takes effect some frames later.
+    await page.waitForTimeout(200);
+    await expect(page.getByLabel("Next")).toBeFocused();
   });
 
   test("is allowed in a field loaded outside it", async ({
@@ -808,7 +827,7 @@ test("The virtual keyboard's bracket keys type what the physical keys do", async
       String.raw`x\left(y\right)`,
     ],
     [
-      "in text each is swallowed, and the caret stays in the text",
+      "in text each is undone, and the caret stays in the text",
       [..."otherwise", ...[..."()[]"].map(virtual), "z"],
       String.raw`\text{otherwisez}`,
     ],
