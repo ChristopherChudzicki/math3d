@@ -38,9 +38,14 @@ test.each([
     expected: R`u\cdot v`,
   },
   {
-    name: "a run of superscript characters, and of subscript ones",
-    latex: "u⁻¹²+v₁₀",
-    expected: R`u^{-12}+v_{10}`,
+    name: "a times sign",
+    latex: "3×k",
+    expected: R`3\cdot k`,
+  },
+  {
+    name: "every character MathLive writes as a superscript, or as a subscript",
+    latex: "u⁰ⁱ¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼ⁿ+v₀₁₂₃₄₅₆₇₈₉₊₋₌ₐₑₒₓ",
+    expected: R`u^{0i123456789+-=n}+v_{0123456789+-=aeox}`,
   },
 ])("rewrites $name", ({ latex, expected }) => {
   expect(toGrammarSpelling(latex)).toBe(expected);
@@ -50,6 +55,7 @@ test.each([
 
 test.each([
   { name: "a starred environment", latex: R`\begin{align*}2x\end{align*}` },
+  { name: "a star Markdown escapes", latex: R`a\*b` },
   { name: "escaped parentheses, which mark math", latex: R`\(x+1\)` },
   { name: "a parenthesis with no partner", latex: R`(q` },
 ])("keeps $name", ({ latex }) => {

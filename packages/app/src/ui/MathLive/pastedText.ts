@@ -30,10 +30,45 @@ const fenceParens = (latex: string): string => {
 
 /**
  * `latex` with fenced parentheses, superscript characters as scripts, and
- * `\cdot` for `*` and mathjs's `.*`, but not in `\begin{equation*}`.
+ * `\cdot` for `×`, `*` and mathjs's `.*`. Not for the star of
+ * `\begin{equation*}`, nor of `a\*b`, which would become a line break and the
+ * letters "cdot".
  */
 const toGrammarSpelling = (latex: string): string =>
-  fenceParens(writeScripts(latex).replace(/\.?\*(?!\})/g, "\\cdot "));
+  fenceParens(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})|×/g, "\\cdot "));
+
+/**
+ * A paste of `text`, in a new event, since a paste's own data can't be written.
+ * Firefox (155) ignores `clipboardData` here, and takes `data` and `dataType`,
+ * which other browsers ignore. Null if this browser takes neither.
+ */
+const pasteEvent = (text: string): ClipboardEvent | null => {
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", text);
+  const init: ClipboardEventInit & { data: string; dataType: string } = {
+    clipboardData,
+    data: text,
+    dataType: "text/plain",
+    cancelable: true,
+  };
+  const event = new ClipboardEvent("paste", init);
+  return event.clipboardData?.getData("text/plain") === text ? event : null;
+};
+
+/** Inserts `text`, reported as a paste so that `keepInGrammar` lets it stay. */
+const insertPasted = (mf: MathfieldElement, text: string) => {
+  const report = (type: string) =>
+    mf.dispatchEvent(
+      new InputEvent(type, {
+        inputType: "insertFromPaste",
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  report("beforeinput");
+  mf.insert(text, { silenceNotifications: true });
+  report("input");
+};
 
 /**
  * Rewrites math pasted into `mf`, then hands it to MathLive's own paste, which
@@ -47,20 +82,17 @@ const rewritePastes = (mf: MathfieldElement): (() => void) => {
     // A copy from a math field, which carries the field's symbols.
     if (data.getData("application/json+mathlive")) return;
     const text = data.getData("text/plain");
-    // Of the marks around math, MathLive's paste drops the others, as "$$".
+    // MathLive strips "$$" and the like itself, but reads text in backticks as
+    // AsciiMath.
     const unquoted = text.trim().replace(/^`([^`]*)`$/, "$1");
     const rewritten = toGrammarSpelling(unquoted);
     if (rewritten === unquoted) return;
     event.preventDefault();
     event.stopPropagation();
-    // In a new event, since a paste's own data can't be written.
-    const clipboardData = new DataTransfer();
-    clipboardData.setData("text/plain", rewritten);
-    event
-      .composedPath()[0]
-      .dispatchEvent(
-        new ClipboardEvent("paste", { clipboardData, cancelable: true }),
-      );
+    const paste = pasteEvent(rewritten);
+    // Without the text, MathLive would insert nothing, and the paste be lost.
+    if (paste) event.composedPath()[0].dispatchEvent(paste);
+    else insertPasted(mf, rewritten);
   };
   mf.addEventListener("paste", onPaste, { capture: true });
   return () => mf.removeEventListener("paste", onPaste, { capture: true });

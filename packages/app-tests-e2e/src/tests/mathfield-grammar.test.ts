@@ -855,16 +855,20 @@ test.describe("Text pasted into a math field", () => {
     });
   });
 
-  test("has a superscript character that can be deleted", async ({
+  // Firefox, which this suite doesn't run, takes no `clipboardData` here.
+  test("is inserted, and stays, where a new paste event can carry no text", async ({
     page,
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await page.keyboard.press("y");
-    await paste(page, "x²");
-    await expect.poll(() => mf.evaluate(getLatex)).toBe("yx^2");
-    await pressAll(page, ["Backspace", "Backspace", "3"]);
-    expect(await reportedLatex(mf)).toBe("yx^3");
+    await page.evaluate(() => {
+      window.ClipboardEvent = new Proxy(ClipboardEvent, {
+        construct: (Native, [type]) => new Native(type),
+      });
+    });
+    await page.keyboard.press("x");
+    await paste(page, "é*2");
+    await expect.poll(() => reportedLatex(mf)).toBe(String.raw`xé\cdot2`);
   });
 
   test("replaces a selection, leaves the caret after it, and is one undo step", async ({
@@ -934,7 +938,6 @@ test.describe("Text pasted into a math field", () => {
     expect(await reportedLatex(mf)).toBe(String.raw`[1,2,\left(3\right)]y`);
   });
 
-  // Text the rewrites don't change is left to MathLive's own paste.
   test("lands whole when it holds a character the grammar refuses, and can be edited", async ({
     page,
     prepareScene,
