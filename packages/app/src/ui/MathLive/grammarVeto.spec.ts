@@ -197,6 +197,8 @@ test.each([
       await reports();
     };
     await compose("compositionstart");
+    // MathLive draws in the next frame, and throws if the field is gone by then.
+    await new Promise(requestAnimationFrame);
     await compose("compositionupdate");
     await compose("compositionend");
     expect(field.getValue()).toBe(expected);
