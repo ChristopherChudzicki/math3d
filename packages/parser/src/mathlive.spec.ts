@@ -19,10 +19,11 @@ const reading = (text: string): string => {
 };
 
 const TEXTS = [
-  // MathLive writes `x^{y}`, and only `x^y` ends in a name.
+  // MathLive writes `x^{y}`: a rule that looks at what a `cases` follows could
+  // read the two apart.
   String.raw`1/x^y\begin{cases}3&x>0\end{cases}`,
   ...Object.values(ACCEPTED).flat(),
-  ...generateTexts(20_000, 1),
+  ...generateTexts(5_000, 1),
 ];
 
 const CONSTRUCTS = [

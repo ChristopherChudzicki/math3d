@@ -145,29 +145,10 @@ const NAME_COMMANDS = GREEK_LETTERS;
 const isNameCommand = (command: string): boolean =>
   NAME_COMMANDS.split("|").includes(command);
 
-/**
- * A name at the end of text: a letter that doesn't end a command, a subscript
- * subscriptRule has joined to its name (`x_12`), or one of NAME_COMMANDS.
- */
-const ENDS_IN_NAME = new RegExp(
-  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_[a-zA-Z0-9$]+|\\(?:${NAME_COMMANDS}))\s*$`,
-);
-
-/**
- * Whether `text` before `end` ends in a name. A rule that writes a
- * parenthesized group, or a function call, right after a name needs to know:
- * the name would read as a call, `x(…)`, and should multiply instead. Only the
- * last 64 characters are read: no plausible name is that long, and testing all
- * of a long text against a pattern ending in `$` is quadratic.
- */
-const endsInName = (text: string, end = text.length): boolean =>
-  ENDS_IN_NAME.test(text.slice(Math.max(0, end - 64), end));
-
 export {
   DECORATIVE_COMMANDS,
   GREEK_LETTERS,
   NAME_COMMANDS,
-  endsInName,
   isNameCommand,
   findNestedExpression,
   findTexCommand,

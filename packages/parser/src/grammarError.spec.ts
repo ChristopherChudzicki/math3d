@@ -105,15 +105,15 @@ describe("a bracket without its partner is an error, though the grammar takes it
     // [[1,2,3],[4,5,6]].
     [
       R`\sqrt{4)+(2}`,
-      R`The ")" after "\sqrt{4" isn't paired with an opening bracket. Delete it, or delete both brackets and type them again.`,
+      R`The ")" after "\sqrt{4" isn't paired with an opening bracket. Delete it.`,
     ],
     [
       R`(1+\sqrt{2)}`,
-      `The "(" at the start isn't paired with a closing bracket. Delete it, or delete both brackets and type them again.`,
+      `The "(" at the start isn't paired with a closing bracket. Type its closing bracket, or delete it.`,
     ],
     [
       R`\left[\left[1,2,3],[4,5,6\right]\right]`,
-      R`The "]" after "…[\left[1,2,3" isn't paired with an opening bracket. Delete it, or delete both brackets and type them again.`,
+      R`The "]" after "…[\left[1,2,3" isn't paired with an opening bracket. Delete it.`,
     ],
     // The rules alone read both of these as 1+2 in parentheses.
     [
@@ -124,6 +124,16 @@ describe("a bracket without its partner is an error, though the grammar takes it
       R`3-\left\lbrace1+2\right)`,
       `The "{" after "3-" is paired with ")". Delete the brackets and type them again.`,
     ],
+    // The rules alone read this as sqrt(4)+(2).
+    [
+      R`\sqrt{4\left)+\right(2}`,
+      R`The ")" after "\sqrt{4" is paired with "(". Delete the brackets and type them again.`,
+    ],
+    // mathjs's own message would be "Parenthesis ) expected (char 3)".
+    [
+      R`\left(1,2\right\rbrack`,
+      `The "(" at the start is paired with "]". Delete the brackets and type them again.`,
+    ],
   ])("%s", (latex, message) => {
     expect(errorOf(latex)).toEqual(new GrammarError(message));
   });
@@ -131,7 +141,8 @@ describe("a bracket without its partner is an error, though the grammar takes it
   test.each([
     [R`\left\lbrace1+2\right\rbrace`, 3],
     [R`2\left\{\left(1+2\right)+1\right\rbrace`, 8],
-  ])("%s, whose braces pair, is %d", (latex, value) => {
+    [R`\left[3,4\right\rbrack\left[1\right]`, 3],
+  ])("%s, whose brackets pair, is %d", (latex, value) => {
     expect(parser.parse(latex).evaluate(new Map())).toBe(value);
   });
 });

@@ -31,7 +31,7 @@ The grammar is about form, not meaning. `1+` has a form, and so does a call to a
 
 ### What the grammar promises
 
-- **For every string in the grammar, MathLive's rewrite of it is in the grammar and parses the same.** The rewrite is the text MathLive writes when every part of the field has been edited. This is measured, not proved (see [Tests](#tests)). The second half needs the last of the parser's four fixes below, and one exception to it is known.
+- **For every string in the grammar, MathLive's rewrite of it is in the grammar and parses the same.** The rewrite is the text MathLive writes when every part of the field has been edited. This is measured, not proved (see [Tests](#tests)). The second half needs the last of the parser's four fixes below.
 - It does not promise that editing after a reload is the same as never having saved. A bracket left open while typing reloads as a closed one, and the undo history is gone.
 - It does not fix every MathLive typing bug. Typing `[1, 2, 3]` with the spaces leaves `\left\lbrack1,\right\rbrack2,3]`, which is in the grammar and reads as it displays: an error.
 
@@ -156,7 +156,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 - **An unmatched plain bracket**, as in a `)` typed with nothing open, or a pasted `0.5(1+t`. It is an error like `1+`, inside a group too (the parser's first fix below).
 - **A missing bracket.** `\left.` and `\right.` are what MathLive writes when one side of a fence is deleted. The parser reports one as an error.
-- **Brackets that don't match in kind**, `\left(1,2\right\rbrack`: MathLive writes them, and they are an error, with a brace on one side too (the parser's second fix below). One case is still read, and none is stored: a fence whose brackets face the wrong way inside a group, `\sqrt{4\left)+\right(2}`, reads as `sqrt(4)+(2)`.
+- **Brackets that don't match in kind**, `\left(1,2\right\rbrack`: MathLive writes them, and they are an error (the parser's second fix below).
 - **A script with nothing before it**, as in `^2` or `x^{^2}`: typing `^` twice makes one.
 - **Either spelling of an argument, a bracket or a function name**: `x^2` and `x^{2}`, `\left[` and `\left\lbrack`, `\operatorname{abs}` and `\operatorname{\mathrm{abs}}`. MathLive writes one of each pair and keeps the other.
 
@@ -183,13 +183,13 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 - **Scenes saved by this app get the same three as a data migration**, as migration 0029 did for brackets, because the translator never runs for them. A second one runs with the parser's check, for scenes saved before the editor's part. It makes the same three, then fences square brackets as 0029 did, because a `[1,2,3]` pasted since 0029 is still plain. It also drops the spaces those leave in a pasted `x ^ 2` or `2 * 3`. A pasted `2 x`, `x y` or `x ^ 10` stays an error, because dropping or replacing that space can change the value (`2 e-1`, `a/2 x`, `x^10`). `manage.py audit_math_grammar` lists the fields still outside the grammar.
 - **The parser gets four fixes**, each for text in the grammar that its rules alone misread:
   - a plain bracket is an error. The grammar leaves it no partner in its own group, and the rules paired it across groups: `\sqrt{4)+(2}` read as `sqrt(4)+(2)`;
-  - a fence with a brace on one side only is an error: `\left(1+2\right\}` read as `(1+2)`;
+  - a fence whose two brackets are not partners is an error. The rules take a brace for a parenthesis, so `\left(1+2\right\}` read as `(1+2)`, and a fence facing the wrong way pairs across groups, so `\sqrt{4\left)+\right(2}` read as `sqrt(4)+(2)`;
   - `\lbrace` and `\rbrace`, which read as names, read as `\{` and `\}` do. MathLive writes a typed `{` as `\left\lbrace`, so a typed `{1+2}` is 3, as a stored `\left\{1+2\right\}` is;
-  - a `cases` after a name multiplies as any two things written side by side do: `1/x\begin{cases}…` divides by the product, as `1/x\sqrt{9}` does. It was `(1/x)` times the cases. So `\sin y\begin{cases}…\end{cases}^2`, which read, is an error asking for parentheses after the `\sin`, as `\sin y\sqrt{9}^2` is.
+  - a `cases` multiplies as any two things written side by side do, whatever is before it: `1/x\begin{cases}…` divides by the product, as `1/x\sqrt{9}` does. After most names it was an explicit product, `(1/x)` times the cases, and after some (`x2`, `\ell`) a call. After a function's name it reads as a `\sqrt` does there too: `\sin\begin{cases}…\end{cases}^2` is the sine of the square, and `\max\begin{cases}…` is an error asking for parentheses.
 
 ### Tests
 
-1. **MathLive keeps what the grammar accepts.** For each string in the grammar, MathLive's rewrite is in the grammar and parses the same. Run in Node on every PR, and so on a MathLive upgrade, over the package's examples and 20,000 strings generated from the grammar: the first half in the grammar package, the second in the parser's, which depends on it. The legacy corpus is not in the repository; a script run by hand covers it.
+1. **MathLive keeps what the grammar accepts.** For each string in the grammar, MathLive's rewrite is in the grammar and parses the same. Run in Node on every PR, and so on a MathLive upgrade, over the package's examples and 5,000 strings generated from the grammar: the first half in the grammar package, the second in the parser's, which depends on it. The legacy corpus is not in the repository; a script run by hand covers it.
 2. **The app writes inside the grammar.** Every item default, virtual-keyboard key and inline shortcut, and every key binding that inserts text, in Vitest; every seed scene, in pytest.
 3. **No key sequence ends outside the grammar.** Playwright tests on the app's own field, beside those in `mathfield.test.ts`, with real keys (MathLive's simulated typing gives other text): after each key of a fixed set of sequences the field's text is in the grammar; and for an edit that is undone or rewritten, the caret, undo and redo, and a paste. Sequences drawn at random are not in CI; a script run by hand covers them.
 4. **The migrations keep the meaning.** Every corpus string they change parses the same before and after, but for the three with `.*`, whose value is the same.
@@ -201,8 +201,7 @@ Beside the tests, the editor counts in Sentry each edit it refuses and each past
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 
 - **Legacy corpus:** the three migrations leave about 315,670 distinct strings, all but 110 of them in the grammar. MathLive's rewrite of each one inside is in the grammar and parses the same. The first two migrations change how no string parses; the `*` one changes the three with `.*`.
-- **Generated:** 360,000 strings from this grammar, through a field in Chromium: none left the grammar, and 25 read differently, each the `cases` product that is the parser's fourth fix. Another 360,000 went through the field in jsdom that CI uses, from a generator that writes more text that parses (about 66,000): none left the grammar, 189 read differently before the four fixes, and 2 do with them.
-- **Those 2 are one exception:** `\sin x^y\begin{cases}…` is `\sin\left(x^y\right)` times the cases, and MathLive writes it `\sin x^{y}\begin{cases}…`, which is an error asking for parentheses. None of the four fixes covers it.
+- **Generated:** 360,000 strings from this grammar, through a field in Chromium: none left the grammar, and 25 read differently, each the `cases` product that is the parser's fourth fix. Another 360,000 went through the field in jsdom that CI uses, from a generator that writes more text that parses (about 64,000): none left the grammar, 185 read differently before the four fixes, and none does with them.
 - **Typing, before the editor's step:** in 549 key sequences, the final states outside the grammar are a prime after a prime or a script, `"`, a non-ASCII character, a lone `*` (the app's shortcut writes a space before its `\cdot`), `a~b`, a typed `#`, `1e3` after a pause, and the `arccot`, `csch` and `sech` shortcuts. The parser's rules alone read four of them: `a~b` as a product, `\#` as the start of a comment, `1\times10^{3}` as `1` times the cube of a name, `times10`, and the three functions as functions.
 
 ### Rolling it out

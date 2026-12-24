@@ -1,7 +1,6 @@
 import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
 import { MathJsRule, ParserRuleType, TextParserRule } from "../interfaces";
-import { endsInName } from "./util";
 
 /**
  * A problem with one cell of a `cases` environment, counted from 1. Not a
@@ -166,10 +165,9 @@ const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
 };
 
 /**
- * After a name, a conditional is written as a call of this: `x $$cases(…)`.
- * mathjs reads `x (…)` as a call of `x`, and in `1/x * (…)` only the `x`
- * divides, where `1/x\sqrt{9}` divides by the product. User text can't spell a
- * `$$` name.
+ * A conditional is written as a call of this, so that it multiplies as
+ * `\sqrt{9}` does. In parentheses alone, `x (…)` is a call of `x`; with a `*`,
+ * only the `x` divides in `1/x * (…)`. User text can't spell a `$$` name.
  */
 const CASES = "$$cases";
 
@@ -203,11 +201,7 @@ const lowerCases = (text: string, check?: CheckCell): string => {
     if (!end) break;
     const body = rest.slice(start + begin[0].length, end.body);
     const conditional = lowerRows(splitRows(body), check);
-    // Only `rest` can end in a name: `lowered` ends in `)`.
-    const factor = endsInName(rest, start)
-      ? ` ${CASES}(${conditional})`
-      : conditional;
-    lowered += rest.slice(0, start) + factor;
+    lowered += `${rest.slice(0, start)} ${CASES}(${conditional})`;
     rest = rest.slice(end.after);
   }
   return lowered + rest;
@@ -218,10 +212,16 @@ const casesRule: TextParserRule = {
   transform: (text) => lowerCases(text),
 };
 
-const unwrapCases = (node: mjs.MathNode): mjs.MathNode =>
-  math.isFunctionNode(node) && node.fn.name === CASES
-    ? unwrapCases(node.args[0])
-    : node.map(unwrapCases);
+const unwrapCases = (node: mjs.MathNode): mjs.MathNode => {
+  if (!math.isFunctionNode(node) || node.fn.name !== CASES) {
+    return node.map(unwrapCases);
+  }
+  // mathjs reads `x. $$cases(…)` as a method of `x`.
+  if (!math.isSymbolNode(node.fn)) {
+    throw new Error('Remove the "." before the piecewise function.');
+  }
+  return unwrapCases(node.args[0]);
+};
 
 /** Each `$$cases(…)` becomes what it holds. */
 const casesFactorRule: MathJsRule = {

@@ -1206,6 +1206,10 @@ describe("cases", () => {
     [`${ONE_TWO("cases", "x<0")}+${ONE_TWO("cases", "x<0")}`, { x: 1 }, 4],
     // A name before the brace multiplies; a function command still applies.
     [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
+    // Any name does, however it is written.
+    [`x2${ONE_TWO("cases", "x<0")}`, { x2: 3, x: 1 }, 6],
+    [`\\ell${ONE_TWO("cases", "x<0")}`, { ell: 3, x: 1 }, 6],
+    [`\\operatorname{T}${ONE_TWO("cases", "x<0")}`, { T: 3, x: 1 }, 6],
     // As `1/x\sqrt{4}` does: an explicit product would give 1/2.
     [`1/x${ONE_TWO("cases", "x<0")}`, { x: 4 }, 0.125],
     [`\\sin x${ONE_TWO("cases", "x<0")}`, { x: 1 }, 2 * Math.sin(1)],
@@ -1229,6 +1233,8 @@ describe("cases", () => {
     [`\\pi${ONE_TWO("cases", "x<0")}`, { x: -1 }, Math.PI],
     [`\\varrho${ONE_TWO("cases", "x<0")}`, { varrho: 3, x: 1 }, 6],
     [`\\sin${ONE_TWO("cases", "x<0")}`, { x: 1 }, Math.sin(2)],
+    // As `\sin\sqrt{4}^2` does, the sine takes the power too.
+    [`\\sin${ONE_TWO("cases", "x<0")}^2`, { x: 1 }, Math.sin(4)],
     [`\\operatorname{abs}${ONE_TWO("cases", "x>0")}`, { x: -1 }, 2],
     [String.raw`\left(${ONE_TWO("cases", "x<0")}\right)^2`, { x: 1 }, 4],
     [String.raw`\frac{${ONE_TWO("cases", "x<0")}}{4}`, { x: 1 }, 0.5],
@@ -1242,6 +1248,15 @@ describe("cases", () => {
   ])("punctuation after a cell is ignored: %s", (latex) => {
     expect(evaluate(latex, { x: -1 })).toBe(1);
     expect(evaluate(latex, { x: 1 })).toBe(2);
+  });
+
+  test.each([
+    // The first two as before a `\sqrt{4}`.
+    [`\\max${ONE_TWO("cases", "x<0")}`, /^Put the arguments of max in/],
+    [`\\sin${ONE_TWO("cases", "x<0")}x`, /^Put the argument of sin in/],
+    [`x.${ONE_TWO("cases", "x<0")}`, /^Remove the "\." before/],
+  ])("%s is an error", (latex, message) => {
+    expect(() => parser.parse(latex)).toThrow(message);
   });
 
   test("defines a function", () => {

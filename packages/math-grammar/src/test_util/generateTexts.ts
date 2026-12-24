@@ -19,7 +19,7 @@ const WEIGHTS: Record<string, number> = {
 };
 
 /** Written after one item in three, with another item: elsewhere few parse. */
-const OPERATORS = ["+", "-", "/", ",", "<", "\\cdot ", "\\ge "];
+const OPERATORS = ["+", "-", "/", "<", "\\cdot", "\\ge"];
 
 /** Written for four fences in five: of two brackets drawn apart, few pair. */
 const PAIRS = [
@@ -43,6 +43,12 @@ const weightOf = (node: Node): number => {
       return 1;
   }
 };
+
+/** `before` and `after` side by side: only before a letter does a command need a space. */
+const join = (before: string, after: string): string =>
+  /\\[a-zA-Z]+$/.test(before) && /^[a-zA-Z]/.test(after)
+    ? `${before} ${after}`
+    : before + after;
 
 /** The characters a class holds. */
 const charsOf = (parts: (string | [string, string])[]): string[] =>
@@ -84,14 +90,16 @@ const generateTexts = (count: number, seed: number): string[] => {
         rules += 1;
         if (node.name === "Fence" && random() < 0.8) {
           const [open, close] = pick(PAIRS);
-          const inside = write({ type: "rule_ref", name: "Expr" });
-          const space = /^\\l.*[a-z]$/.test(open) && /^[a-zA-Z]/.test(inside);
-          return `\\left${open}${space ? " " : ""}${inside}\\right${close}`;
+          const expr: Node = { type: "rule_ref", name: "Expr" };
+          // Outside a list and a call a comma doesn't parse.
+          const isList = /\[|lbrack/.test(open) && random() < 0.7;
+          const inside = isList ? `${write(expr)},${write(expr)}` : write(expr);
+          return `${join(`\\left${open}`, inside)}\\right${close}`;
         }
         return (
           write(GRAMMAR.get(node.name)!) +
           (node.name === "Item" && takes(node, 1 / 3)
-            ? pick(OPERATORS) + write(node)
+            ? join(pick(OPERATORS), write(node))
             : "")
         );
       case "group":

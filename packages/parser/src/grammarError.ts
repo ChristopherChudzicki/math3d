@@ -129,7 +129,13 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
     : `Math can't start with ${what}.`;
 };
 
-const BRACES = new Set(["\\{", "\\}", "\\lbrace", "\\rbrace"]);
+/** What closes each bracket, as a field shows them. */
+const PARTNERS: Record<string, string> = {
+  "(": ")",
+  "[": "]",
+  "{": "}",
+  "|": "|",
+};
 
 /**
  * What to tell a user about the first bracket without its partner in `text`,
@@ -148,13 +154,18 @@ const bracketMessage = (text: string): string | undefined => {
       lefts.push(i);
     } else if (before === "\\right") {
       const left = lefts.pop() ?? 0;
-      const opener = tokens[left + 1];
-      if (BRACES.has(opener) !== BRACES.has(token)) {
-        return `The "${BRACKETS[opener]}" ${whereAfter(tokens.slice(0, left))} is paired with "${BRACKETS[token]}". Delete the brackets and type them again.`;
+      const opener = BRACKETS[tokens[left + 1]];
+      if (PARTNERS[opener] !== BRACKETS[token]) {
+        return `The "${opener}" ${whereAfter(tokens.slice(0, left))} is paired with "${BRACKETS[token]}". Delete the brackets and type them again.`;
       }
     } else if (before !== "\\left" && token in BRACKETS) {
       // The grammar leaves a plain bracket no partner in its own group.
-      return `${unpaired(BRACKETS[token], whereAfter(tokens.slice(0, i)))} Delete it, or delete both brackets and type them again.`;
+      const bracket = BRACKETS[token];
+      const advice =
+        bracket in PARTNERS
+          ? "Type its closing bracket, or delete it."
+          : "Delete it.";
+      return `${unpaired(bracket, whereAfter(tokens.slice(0, i)))} ${advice}`;
     }
   }
   return undefined;
