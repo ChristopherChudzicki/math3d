@@ -2,6 +2,7 @@ import classNames from "classnames";
 import React, { useCallback } from "react";
 import type { OnMathFieldChange, MathfieldElement } from "@/ui/MathLive";
 import SmallMathField from "@/ui/SmallMathField";
+import { countGrammarBreach } from "@/services/sentry";
 
 import { IWidgetProps } from "./types";
 import styles from "./widget.module.css";
@@ -49,6 +50,7 @@ const MathValue: React.FC<
       )}
       aria-invalid={error ? "true" : "false"}
       onChange={handleChange}
+      onGrammarBreach={countGrammarBreach}
       value={value}
       options={{ placeholder }}
     />

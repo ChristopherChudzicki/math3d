@@ -2,6 +2,7 @@ import classNames from "classnames";
 import React, { useCallback } from "react";
 import { OnMathFieldChange } from "@/ui/MathLive";
 import SmallMathField from "@/ui/SmallMathField";
+import { countGrammarBreach } from "@/services/sentry";
 import { ParseableObjs, DetailedAssignmentError } from "@math3d/parser";
 import { round } from "lodash-es";
 
@@ -101,6 +102,7 @@ const MathAssignment: React.FC<MathAssignmentProps> = (props) => {
             lhsClassName,
           )}
           onChange={onChangeLHS}
+          onGrammarBreach={countGrammarBreach}
           value={value.lhs}
         />
       </ErrorTooltip>
@@ -117,6 +119,7 @@ const MathAssignment: React.FC<MathAssignmentProps> = (props) => {
             rhsClassName,
           )}
           onChange={onChangeRHS}
+          onGrammarBreach={countGrammarBreach}
           value={formatted(value.rhs, numDecimalDigits)}
         />
       </ErrorTooltip>

@@ -1,5 +1,6 @@
 import type { MathfieldElement, Selection } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import type { GrammarCheck } from "@math3d/math-grammar";
 import { replaceExtraBraces } from "./extraBraces";
 import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
@@ -25,6 +26,8 @@ import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 type State = {
   value: string;
+  /** The value as it was checked (`asCommands`). */
+  checked: string;
   ok: boolean;
   selection: Selection;
 };
@@ -32,6 +35,20 @@ type State = {
 type Refusal = {
   /** The character, when all that was refused is one inserted character. */
   character: string | null;
+};
+
+type GrammarFailure = Extract<GrammarCheck, { ok: false }>;
+
+/** An edit that was refused, or a paste that was kept outside the grammar. */
+type GrammarBreach = Refusal & {
+  /** A `paste` is always one that was kept, and the others were refused. */
+  edit: "insert" | "delete" | "cut" | "paste";
+  /** The field's whole text with the edit made. */
+  text: string;
+  /** `prime` is one the grammar takes and the field doesn't (`isAllowed`). */
+  reason: GrammarFailure["reason"] | "prime";
+  /** Where in `text` it fails. */
+  offset: number;
 };
 
 type GrammarVeto = {
@@ -59,12 +76,31 @@ const asCommands = (mf: MathfieldElement): string => {
   return checkGrammar(respelled).ok ? respelled : value;
 };
 
+const PRIME = /\\(double)?prime/;
+
 /**
  * Whether the field holds what may be typed. The grammar takes the prime that
  * a "'" writes, `x^{\prime}`, but the parser reads none.
  */
 const isAllowed = (latex: string) =>
-  checkGrammar(latex).ok && !/\\(double)?prime/.test(latex);
+  checkGrammar(latex).ok && !PRIME.test(latex);
+
+/** Why `isAllowed` refuses `text`. Only for text it does refuse. */
+const failureOf = (text: string): Pick<GrammarBreach, "reason" | "offset"> => {
+  const check = checkGrammar(text);
+  return check.ok
+    ? { reason: "prime", offset: text.search(PRIME) }
+    : { reason: check.reason, offset: check.offset };
+};
+
+/**
+ * The kind of a refused edit, from its last `beforeinput`. MathLive sends none
+ * for a closing fence, which counts as an insert.
+ */
+const editOf = (inputType = ""): GrammarBreach["edit"] => {
+  if (inputType === "deleteByCut") return "cut";
+  return inputType.startsWith("delete") ? "delete" : "insert";
+};
 
 /**
  * The end of the script on the atom that ends at `offset`, or null. `offset`
@@ -87,17 +123,24 @@ const MAX_STEPS = 50;
 
 /**
  * Keeps edits of `mf` inside the grammar. `onRefusal` hears of each one undone,
- * except an undo, a redo, and one undone as the field loses focus.
+ * except an undo, a redo, and one undone as the field loses focus. `onBreach`
+ * hears of the same edits, of one undone as the field loses focus, and of each
+ * paste that leaves the field outside.
  */
 const keepInGrammar = (
   mf: MathfieldElement,
   onRefusal: (refusal: Refusal) => void,
+  onBreach: (breach: GrammarBreach) => void,
 ): GrammarVeto => {
-  const read = (): State => ({
-    value: mf.getValue(),
-    ok: isAllowed(asCommands(mf)),
-    selection: mf.selection,
-  });
+  const read = (): State => {
+    const checked = asCommands(mf);
+    return {
+      value: mf.getValue(),
+      checked,
+      ok: isAllowed(checked),
+      selection: mf.selection,
+    };
+  };
   let settled = read();
   // The edits `beforeinput` announced since `settled` was read.
   let announced: { kind: string; data: string | null }[] = [];
@@ -199,16 +242,21 @@ const keepInGrammar = (
     const before = settled;
     const edits = announced;
     settle();
-    const { value, ok } = settled;
+    const { value, checked, ok } = settled;
     const isKind = (kind: string) => edits.some((edit) => edit.kind === kind);
     const isHistory = isKind("historyUndo") || isKind("historyRedo");
-    if (
-      ok ||
-      !before.ok ||
-      isKind("insertFromPaste") ||
-      (isHistory && held.has(value))
-    ) {
+    const isPaste = isKind("insertFromPaste");
+    if (ok || !before.ok || isPaste || (isHistory && held.has(value))) {
       if (!ok) held.add(value);
+      // MathLive announces a paste even of an image, which inserts nothing.
+      if (!ok && isPaste && value !== before.value) {
+        onBreach({
+          edit: "paste",
+          character: null,
+          text: checked,
+          ...failureOf(checked),
+        });
+      }
       return false;
     }
     if (isHistory) {
@@ -235,7 +283,14 @@ const keepInGrammar = (
       edits.length === 1 && last?.kind === "insertText"
         ? (last.data ?? "").replace(/^\\(?=\W$)/, "")
         : "";
-    report({ character: Array.from(typed).length === 1 ? typed : null });
+    const character = Array.from(typed).length === 1 ? typed : null;
+    report({ character });
+    onBreach({
+      edit: editOf(last?.kind),
+      character,
+      text: checked,
+      ...failureOf(checked),
+    });
     return true;
   };
 
@@ -315,4 +370,4 @@ const keepInGrammar = (
 };
 
 export { asCommands, keepInGrammar };
-export type { GrammarVeto, Refusal };
+export type { GrammarBreach, GrammarVeto, Refusal };

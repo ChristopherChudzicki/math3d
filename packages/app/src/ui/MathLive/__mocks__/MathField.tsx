@@ -26,6 +26,7 @@ const MockMathField = (
     },
     className,
     options,
+    onGrammarBreach,
     ref,
     ...others
   } = props;
