@@ -33,6 +33,8 @@ const SHOWN: Record<string, string> = {
   to: "→",
   lbrack: "[",
   rbrack: "]",
+  lbrace: "{",
+  rbrace: "}",
   vert: "|",
   mid: "|",
   div: "÷",

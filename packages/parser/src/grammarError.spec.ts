@@ -99,6 +99,43 @@ describe("text outside the grammar is an error that says what and where", () => 
   });
 });
 
+describe("a bracket without its partner is an error, though the grammar takes it", () => {
+  test.each([
+    // The rules alone read these three: as sqrt(4)+(2), (1+sqrt(2)) and
+    // [[1,2,3],[4,5,6]].
+    [
+      R`\sqrt{4)+(2}`,
+      R`The ")" after "\sqrt{4" isn't paired with an opening bracket. Delete it, or delete both brackets and type them again.`,
+    ],
+    [
+      R`(1+\sqrt{2)}`,
+      `The "(" at the start isn't paired with a closing bracket. Delete it, or delete both brackets and type them again.`,
+    ],
+    [
+      R`\left[\left[1,2,3],[4,5,6\right]\right]`,
+      R`The "]" after "…[\left[1,2,3" isn't paired with an opening bracket. Delete it, or delete both brackets and type them again.`,
+    ],
+    // The rules alone read both of these as 1+2 in parentheses.
+    [
+      R`\left(1+2\right\}`,
+      `The "(" at the start is paired with "}". Delete the brackets and type them again.`,
+    ],
+    [
+      R`3-\left\lbrace1+2\right)`,
+      `The "{" after "3-" is paired with ")". Delete the brackets and type them again.`,
+    ],
+  ])("%s", (latex, message) => {
+    expect(errorOf(latex)).toEqual(new GrammarError(message));
+  });
+
+  test.each([
+    [R`\left\lbrace1+2\right\rbrace`, 3],
+    [R`2\left\{\left(1+2\right)+1\right\rbrace`, 8],
+  ])("%s, whose braces pair, is %d", (latex, value) => {
+    expect(parser.parse(latex).evaluate(new Map())).toBe(value);
+  });
+});
+
 describe("a rule that rejects the text has the message", () => {
   test.each([
     ["f'", PrimeError],

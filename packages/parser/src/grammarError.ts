@@ -7,7 +7,10 @@ import {
 import type { GrammarCheck } from "@math3d/math-grammar";
 import { TextRuleError } from "./interfaces";
 
-/** Thrown for text outside the grammar for stored math (ADR-0014). */
+/**
+ * Thrown for text outside the grammar for stored math (ADR-0014), or inside it
+ * with a bracket that has no partner.
+ */
 class GrammarError extends TextRuleError {}
 
 type Refusal = Extract<GrammarCheck, { ok: false }>;
@@ -59,18 +62,23 @@ const tail = (tokens: string[]): string => {
   return `${from > 0 ? "…" : ""}${tokens.slice(from).join("")}`;
 };
 
+/** Where the token after `before` stands, as a message says it. */
+const whereAfter = (before: string[]): string =>
+  before.length > 0 ? `after "${tail(before)}"` : "at the start";
+
+/** That a bracket or bar has no partner, as a message says it. */
+const unpaired = (bracket: string, where: string): string => {
+  const partner = "([{".includes(bracket) ? "a closing" : "an opening";
+  return `The "${bracket}" ${where} isn't paired with ${bracket === "|" ? "another bar" : `${partner} bracket`}.`;
+};
+
 /**
  * What to tell a user about one side of a pair stored as two plain brackets,
  * `f(x)` or `|x|`. The field draws it as it draws a `\left…\right` pair, so
  * the message says how to make it one.
  */
-const unpairedMessage = (bracket: string, where: string): string => {
-  if (bracket === "|") {
-    return `The "|" ${where} isn't paired with another bar. Delete the bars and type them again.`;
-  }
-  const partner = "([{".includes(bracket) ? "a closing" : "an opening";
-  return `The "${bracket}" ${where} isn't paired with ${partner} bracket. Delete the brackets and type them again.`;
-};
+const unpairedMessage = (bracket: string, where: string): string =>
+  `${unpaired(bracket, where)} Delete the ${bracket === "|" ? "bars" : "brackets"} and type them again.`;
 
 /** What to tell a user about `text`, which `checkGrammar` refused. */
 const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
@@ -82,7 +90,7 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
   }
   const before = text.slice(0, offset).match(TOKEN) ?? [];
   const last = before.at(-1) ?? "";
-  const where = last ? `after "${tail(before)}"` : "at the start";
+  const where = whereAfter(before);
   const rest = text.slice(offset);
   const [token] = rest.match(TOKEN) ?? [];
   if (token === undefined) {
@@ -121,4 +129,35 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
     : `Math can't start with ${what}.`;
 };
 
-export { GrammarError, grammarMessage };
+const BRACES = new Set(["\\{", "\\}", "\\lbrace", "\\rbrace"]);
+
+/**
+ * What to tell a user about the first bracket without its partner in `text`,
+ * which is in the grammar; undefined if there is none. The rules turn every
+ * brace into a parenthesis, so without this `\sqrt{4)+(2}` reads as
+ * `sqrt(4)+(2)`, and `\left(1+2\right\}` as `(1+2)`.
+ */
+const bracketMessage = (text: string): string | undefined => {
+  const tokens = text.match(TOKEN) ?? [];
+  /** Where each open `\left` is in `tokens`. */
+  const lefts: number[] = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    const before = tokens[i - 1];
+    if (token === "\\left") {
+      lefts.push(i);
+    } else if (before === "\\right") {
+      const left = lefts.pop() ?? 0;
+      const opener = tokens[left + 1];
+      if (BRACES.has(opener) !== BRACES.has(token)) {
+        return `The "${BRACKETS[opener]}" ${whereAfter(tokens.slice(0, left))} is paired with "${BRACKETS[token]}". Delete the brackets and type them again.`;
+      }
+    } else if (before !== "\\left" && token in BRACKETS) {
+      // The grammar leaves a plain bracket no partner in its own group.
+      return `${unpaired(BRACKETS[token], whereAfter(tokens.slice(0, i)))} Delete it, or delete both brackets and type them again.`;
+    }
+  }
+  return undefined;
+};
+
+export { bracketMessage, GrammarError, grammarMessage };

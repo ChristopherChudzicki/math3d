@@ -1,4 +1,6 @@
-import { ParserRuleType, TextParserRule } from "../interfaces";
+import type * as mjs from "mathjs";
+import math from "@math3d/custom-mathjs";
+import { MathJsRule, ParserRuleType, TextParserRule } from "../interfaces";
 import { endsInName } from "./util";
 
 /**
@@ -163,6 +165,14 @@ const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
   return `(${tail})`;
 };
 
+/**
+ * After a name, a conditional is written as a call of this: `x $$cases(…)`.
+ * mathjs reads `x (…)` as a call of `x`, and in `1/x * (…)` only the `x`
+ * divides, where `1/x\sqrt{9}` divides by the product. User text can't spell a
+ * `$$` name.
+ */
+const CASES = "$$cases";
+
 const BEGIN = /\\begin\{(?:cases|dcases|rcases)\}/;
 const ENVIRONMENT_EDGE = /\\(begin|end)\{[a-zA-Z*]+\}/g;
 
@@ -191,10 +201,13 @@ const lowerCases = (text: string, check?: CheckCell): string => {
     const start = begin.index ?? 0;
     const end = findEnd(rest, start);
     if (!end) break;
-    // Only `rest` can end in a name: `lowered` ends in `)`.
-    const times = endsInName(rest, start) ? " \\cdot " : "";
     const body = rest.slice(start + begin[0].length, end.body);
-    lowered += rest.slice(0, start) + times + lowerRows(splitRows(body), check);
+    const conditional = lowerRows(splitRows(body), check);
+    // Only `rest` can end in a name: `lowered` ends in `)`.
+    const factor = endsInName(rest, start)
+      ? ` ${CASES}(${conditional})`
+      : conditional;
+    lowered += rest.slice(0, start) + factor;
     rest = rest.slice(end.after);
   }
   return lowered + rest;
@@ -205,5 +218,16 @@ const casesRule: TextParserRule = {
   transform: (text) => lowerCases(text),
 };
 
+const unwrapCases = (node: mjs.MathNode): mjs.MathNode =>
+  math.isFunctionNode(node) && node.fn.name === CASES
+    ? unwrapCases(node.args[0])
+    : node.map(unwrapCases);
+
+/** Each `$$cases(…)` becomes what it holds. */
+const casesFactorRule: MathJsRule = {
+  type: ParserRuleType.MathJs,
+  transform: unwrapCases,
+};
+
 export default casesRule;
-export { lowerCases, isOtherwiseCondition, PieceError };
+export { casesFactorRule, lowerCases, isOtherwiseCondition, PieceError };
