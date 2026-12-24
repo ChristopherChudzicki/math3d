@@ -257,9 +257,11 @@ const keepInGrammar = (
       // An edit with no keydown (from a virtual key): its caret is read here.
       // Else, with the caret moved back in `ab`, a refused "é" would return it
       // to the end, and a "c" typed next would give `abc`.
-      if (mf.getValue() === settled.value) {
-        settled = { ...settled, selection: mf.selection };
-      }
+      const now = read();
+      if (now.value === settled.value) settled = now;
+      // An earlier edit that MathLive has yet to report, as text put in right
+      // after a key. Else a refused "é" would take the "b" of "abé" with it.
+      else if (now.ok && announced.length > 0) settle();
       announced.push({ kind: inputType, data });
     },
     options,

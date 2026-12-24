@@ -94,6 +94,16 @@ test("undo steps past each part of a refused insert, to the edit before it", asy
   expect(reported.filter((value) => OUTSIDE.test(value))).toEqual([]);
 });
 
+// The key's edit is not reported yet when the "é" comes.
+test("a refused insert straight after a key leaves the key's letter", async () => {
+  await type("a");
+  keydown("b");
+  sink.textContent = "b";
+  sink.dispatchEvent(new InputEvent("input", { data: "b" }));
+  await insert("é");
+  expect(field.getValue()).toBe("ab");
+});
+
 test("an edit not reported when the field loses focus is undone, with no notice", async () => {
   await type("a");
   sink.textContent = "é";
