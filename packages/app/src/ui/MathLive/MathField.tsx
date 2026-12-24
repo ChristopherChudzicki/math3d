@@ -5,9 +5,10 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import composeRefs from "@/util/composeRefs";
 import { stepOutForClosers } from "./closers";
+import { countGrammarBreach } from "./countGrammarBreach";
 import { keepCaretOutOfNames } from "./functionNames";
 import { asCommands, keepInGrammar } from "./grammarVeto";
-import type { GrammarBreach, GrammarVeto } from "./grammarVeto";
+import type { GrammarVeto } from "./grammarVeto";
 import { respellInserted } from "./insertedChars";
 import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
@@ -21,8 +22,6 @@ type MathfieldPropsOptions = Pick<
 interface MathfieldProps extends MathFieldWebComponentProps {
   value?: string;
   options?: Partial<MathfieldPropsOptions>;
-  /** Called with each edit refused, and each paste kept outside the grammar. */
-  onGrammarBreach?: (breach: GrammarBreach) => void;
 }
 
 type OnMathFieldChange = NonNullable<MathfieldProps["onChange"]>;
@@ -70,7 +69,6 @@ const MathField = (props: MathfieldProps) => {
     value,
     defaultValue,
     options,
-    onGrammarBreach,
     ref,
     ...others
   } = props;
@@ -78,12 +76,6 @@ const MathField = (props: MathfieldProps) => {
   const appliedRef = useRef<Partial<MathfieldPropsOptions>>({});
   const [reports, countReport] = useReducer((n: number) => n + 1, 0);
   const vetoRef = useRef<GrammarVeto | null>(null);
-  // A ref, since a new veto for each new callback would forget the pastes that
-  // undo may go back to.
-  const onGrammarBreachRef = useRef(onGrammarBreach);
-  useEffect(() => {
-    onGrammarBreachRef.current = onGrammarBreach;
-  }, [onGrammarBreach]);
 
   useEffect(() => {
     if (!mf) return undefined;
@@ -108,11 +100,7 @@ const MathField = (props: MathfieldProps) => {
     if (!mf) return undefined;
     const notices = refusalNotices(mf);
     // Before the other key handlers, so that its keydown check runs first.
-    const veto = keepInGrammar(
-      mf,
-      notices.show,
-      (breach) => onGrammarBreachRef.current?.(breach),
-    );
+    const veto = keepInGrammar(mf, notices.show, countGrammarBreach);
     vetoRef.current = veto;
     const stops = [
       veto.stop,
@@ -218,4 +206,4 @@ const MathField = (props: MathfieldProps) => {
 };
 
 export default MathField;
-export type { GrammarBreach, MathfieldProps, OnMathFieldChange };
+export type { MathfieldProps, OnMathFieldChange };

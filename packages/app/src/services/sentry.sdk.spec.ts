@@ -1,6 +1,6 @@
-import { assert, test, expect, vi } from "vitest";
-import { checkGrammar } from "@math3d/math-grammar";
+import { test, expect, vi } from "vitest";
 import * as Sentry from "@sentry/react";
+import { countGrammarBreach } from "@/ui/MathLive/countGrammarBreach";
 
 type Transport = ReturnType<NonNullable<Sentry.BrowserOptions["transport"]>>;
 type Envelope = Parameters<Transport["send"]>[0];
@@ -26,7 +26,7 @@ vi.mock("@sentry/react", async (importOriginal) => {
 });
 
 vi.stubEnv("VITE_SENTRY_DSN", "https://abc123@o1.ingest.sentry.io/42");
-const { countGrammarBreach } = await import("./sentry");
+await import("./sentry");
 
 const sentEvents = () =>
   envelopes.flatMap(([, items]) =>
@@ -63,7 +63,7 @@ const takeMetrics = async () => {
     );
 };
 
-test("a refused edit is counted with the text on both sides of the failure", async () => {
+test("a math field's refused edit is sent as a counter, with the text on both sides of the failure", async () => {
   const before = "+".repeat(1000);
   const after = "-".repeat(1000);
   countGrammarBreach({
@@ -90,52 +90,4 @@ test("a refused edit is counted with the text on both sides of the failure", asy
       }),
     }),
   ]);
-});
-
-test("the excerpt of a kept paste holds no half of an emoji cut in two", async () => {
-  countGrammarBreach({
-    edit: "paste",
-    character: null,
-    text: `é${"😀".repeat(300)}`,
-    reason: "non-ascii",
-    offset: 0,
-  });
-  const [metric] = await takeMetrics();
-  expect(metric).toMatchObject({
-    name: "math_field.pasted_outside_grammar",
-    attributes: {
-      edit: { value: "paste" },
-      excerpt: { value: `é${"😀".repeat(49)}` },
-    },
-  });
-  expect(metric).not.toHaveProperty("attributes.character");
-});
-
-test.each([
-  {
-    name: "letters and digits, but not the grammar's commands",
-    text: String.raw`\frac{x_1}{2k}+\sin\left(t\right)+é`,
-    excerpt: String.raw`\frac{a_0}{0a}+\sin\left(a\right)+é`,
-  },
-  {
-    name: "a command the grammar lacks, but not the one it stopped at",
-    text: String.raw`C:\Users\sam\notes`,
-    excerpt: String.raw`a:\Users\aaa\aaaaa`,
-  },
-  {
-    name: "an environment's content, but not its name",
-    text: String.raw`\begin{bmatrix}x\end{bmatrix}`,
-    excerpt: String.raw`\begin{bmatrix}a\end{bmatrix}`,
-  },
-  {
-    name: "letters outside ASCII, but not the character it stopped at",
-    text: "é+Zoë",
-    excerpt: "é+aaa",
-  },
-])("the excerpt masks $name", async ({ text, excerpt }) => {
-  const check = checkGrammar(text);
-  assert(!check.ok);
-  countGrammarBreach({ edit: "paste", character: null, text, ...check });
-  const [metric] = await takeMetrics();
-  expect(metric).toMatchObject({ attributes: { excerpt: { value: excerpt } } });
 });

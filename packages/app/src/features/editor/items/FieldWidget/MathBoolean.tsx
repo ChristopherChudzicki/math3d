@@ -5,7 +5,6 @@ import Switch from "@/ui/Switch";
 import { Tooltip } from "@/ui/Tooltip";
 import type { OnMathFieldChange } from "@/ui/MathLive";
 import SmallMathField from "@/ui/SmallMathField";
-import { countGrammarBreach } from "@/services/sentry";
 import * as u from "@/util/styles/utils.module.css";
 import invariant from "tiny-invariant";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -123,7 +122,6 @@ const MathBoolean: React.FC<
             styles["field-widget-input"],
           )}
           onChange={handleChange}
-          onGrammarBreach={countGrammarBreach}
           value={value}
         />
       )}
