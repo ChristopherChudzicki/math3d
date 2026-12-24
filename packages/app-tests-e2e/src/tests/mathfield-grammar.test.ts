@@ -50,6 +50,20 @@ const chord = (key: string) => {
 };
 
 /**
+ * `key`, with Cmd for Ctrl in undo and redo where the page reports a Mac:
+ * MathLive binds the two by that platform, and ignores the other's keys.
+ */
+const onPlatform = async (page: Page, key: string) => {
+  if (key !== "Control+z" && key !== "Control+y") return key;
+  const isMac = await page.evaluate(() => {
+    const { userAgentData } = navigator as { userAgentData?: Navigator };
+    return /^mac/i.test(userAgentData?.platform ?? navigator.platform);
+  });
+  if (!isMac) return key;
+  return key === "Control+z" ? "Meta+z" : "Meta+Shift+z";
+};
+
+/**
  * The printable ASCII characters but for letters and digits, none of which
  * can take a field out of the grammar alone.
  */
@@ -140,8 +154,15 @@ const foreign = (char: string) => ({ char });
 const virtual = (label: string) => ({ label });
 const inserted = (text: string) => ({ text });
 
-/** Presses a key that types `char`, which Playwright's US keyboard lacks. */
+/**
+ * Presses a key that types `char`, which Playwright's US keyboard lacks. Only
+ * Chromium can: elsewhere `char` is inserted with no key pressed.
+ */
 const pressForeign = async (page: Page, char: string) => {
+  if (page.context().browser()?.browserType().name() !== "chromium") {
+    await page.keyboard.insertText(char);
+    return;
+  }
   const cdp = await page.context().newCDPSession(page);
   await Promise.all([
     cdp.send("Input.dispatchKeyEvent", {
@@ -158,8 +179,9 @@ const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
   const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
   const values: string[] = [];
   await inTurn(keys, async (key) => {
-    if (typeof key === "string") await page.keyboard.press(chord(key));
-    else if ("char" in key) await pressForeign(page, key.char);
+    if (typeof key === "string") {
+      await page.keyboard.press(await onPlatform(page, chord(key)));
+    } else if ("char" in key) await pressForeign(page, key.char);
     else if ("text" in key) await page.keyboard.insertText(key.text);
     else await layer.getByLabel(key.label, { exact: true }).click();
     values.push(await reportedLatex(mf));
@@ -856,17 +878,26 @@ test("The virtual keyboard's Greek page types letters, and capitals with shift",
 });
 
 test.describe("Text pasted into a math field", () => {
-  /** Pastes `text` with the keyboard, as a person does. */
+  /**
+   * Copies and pastes `text` with the keyboard, as a person does. The copy
+   * carries `text` in place of the field's own: only Chromium lets a page be
+   * granted the clipboard.
+   */
   const paste = async (page: Page, text: string) => {
-    await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+    await page.evaluate((t) => {
+      window.addEventListener(
+        "copy",
+        (event) => {
+          event.clipboardData?.setData("text/plain", t);
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        },
+        { capture: true, once: true },
+      );
+    }, text);
+    await page.keyboard.press("ControlOrMeta+c");
     await page.keyboard.press("ControlOrMeta+v");
   };
-
-  test.beforeEach(async ({ page }) => {
-    await page
-      .context()
-      .grantPermissions(["clipboard-read", "clipboard-write"]);
-  });
 
   test("is rewritten into the grammar's spelling", async ({
     page,
@@ -926,9 +957,9 @@ test.describe("Text pasted into a math field", () => {
       .toBe(String.raw`x\cdot\left(t\right)2y`);
     // ctrl+z is MathLive's undo where the browser reports Windows, as
     // Playwright's Desktop Chrome does on every host.
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press(await onPlatform(page, "Control+z"));
     await expect.poll(() => mf.evaluate(getLatex)).toBe(pasted);
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press(await onPlatform(page, "Control+z"));
     await expect.poll(() => mf.evaluate(getLatex)).toBe("x+y");
   });
 
@@ -998,7 +1029,7 @@ test.describe("Text pasted into a math field", () => {
     await expect.poll(() => mf.evaluate(getLatex)).toBe("2é+1");
     await pressAll(page, ["Shift+Home", "y"]);
     expect(await reportedLatex(mf)).toBe("y");
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press(await onPlatform(page, "Control+z"));
     await expect.poll(() => reportedLatex(mf)).toBe("2é+1");
     await pressAll(page, ["Control+z", "Control+y"]);
     expect(await reportedLatex(mf)).toBe("2é+1");
@@ -1008,7 +1039,12 @@ test.describe("Text pasted into a math field", () => {
   test("by the virtual keyboard stays in the field", async ({
     page,
     prepareScene,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "The key reads the clipboard itself");
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
     const mf = await focusEmptyCoords(page, prepareScene);
     await page.getByRole("button", { name: "Enable math keyboard" }).click();
     await page.keyboard.press("x");
