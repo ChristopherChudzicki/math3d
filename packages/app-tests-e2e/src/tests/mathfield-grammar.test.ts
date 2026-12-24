@@ -499,6 +499,18 @@ test.describe("An edit that would leave the grammar", () => {
       keys: [..."1/~"],
       expected: String.raw`\frac{1}{\placeholder{}}`,
     },
+    // MathLive sends no `beforeinput` for this ")", nor for the "n" below.
+    {
+      name: "a ) that would close a fence around a second superscript",
+      keys: [..."(x^2", "ArrowRight", "ArrowRight", ..."^3)"],
+      expected: String.raw`\left(x^2\right)^3`,
+    },
+    {
+      name: "a shortcut's conversion, which leaves the letters before it",
+      loaded: "(x",
+      keys: ["Home", ..."sin"],
+      expected: "si(x",
+    },
   ];
   const redo: Row = {
     name: "redo after one leaves the field as it was",
@@ -574,6 +586,17 @@ test.describe("An edit that would leave the grammar", () => {
     const mf = await focusEmptyCoords(page, prepareScene);
     const rows = [...undone, redo, ...deletions];
     expect(await failedRows(page, mf, rows)).toEqual([]);
+  });
+
+  // MathLive sends no event for the empty script a "_" adds.
+  test("is undone at the next key where MathLive reports none", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const keys = [..."x_1", "ArrowRight", SQUARED, "_", "3"];
+    const values = await valuesWhileTyping(page, mf, keys);
+    expect(values.slice(-2)).toEqual(["x_1_{}^2", "x_1^23"]);
   });
 
   // In a field with no history: MathLive treats its first undo step apart.

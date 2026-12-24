@@ -18,6 +18,8 @@ import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
  * since with it; and when the field loses focus, or the late undo would open
  * its notice beside a field just left. `beforeinput` records the kind of
  * edit, since `input` reports MathLive's own paste into math as inserted text.
+ * A check hung on it would miss `\left(x^2^3\right)`: MathLive sends none for a
+ * closing fence, a shortcut's conversion or an added empty script.
  */
 
 type State = {
