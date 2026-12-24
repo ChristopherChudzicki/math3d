@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { checkGrammar } from "@math3d/math-grammar";
 import { writeScripts } from "./scriptChars";
 
 /*
@@ -9,48 +10,85 @@ import { writeScripts } from "./scriptChars";
  * lost.
  */
 
+// Private-use characters, since math is not written with them: were "⦗" and "⦘"
+// used for a root's index, a pasted `⦗x⦘` would come out as `[x]`.
+const ROW_BREAK = "\uE000";
+const ROUND_OPEN = "\uE001";
+const ROUND_CLOSE = "\uE002";
+const SQUARE_OPEN = "\uE003";
+const SQUARE_CLOSE = "\uE004";
+const OPTION_OPEN = "\uE005";
+const OPTION_CLOSE = "\uE006";
+
+const STANDS_FOR: Record<string, string> = {
+  [ROW_BREAK]: "\\\\",
+  [ROUND_OPEN]: "\\left(",
+  [ROUND_CLOSE]: "\\right)",
+  [SQUARE_OPEN]: "\\left[",
+  [SQUARE_CLOSE]: "\\right]",
+  [OPTION_OPEN]: "[",
+  [OPTION_CLOSE]: "]",
+};
+
+/** Whether each brace in `latex` has its partner there too. */
+const hasBalancedBraces = (latex: string): boolean => {
+  let depth = 0;
+  const braces = latex.match(/(?<!\\)[{}]/g) ?? [];
+  const isNeverBelow = braces.every((brace) => {
+    depth += brace === "{" ? 1 : -1;
+    return depth >= 0;
+  });
+  return isNeverBelow && depth === 0;
+};
+
 /**
  * `latex` with each plain `(…)` or `[…]` as a `\left…\right` fence, from the
  * innermost out, and braced if it is a script or under a root: the grammar
  * refuses `x^\left(2\right)`.
  */
 const fencePairs = (latex: string): string => {
-  // Stand-ins, so that these are not matched: a fence, and the brackets of a
-  // row's spacing (`\\[2pt]`) or a root's index (`\sqrt[3]{x}`). A row break is
-  // one too, or its backslash would escape the bracket after it.
+  // Stand-ins for what is not to be matched: fences, and the brackets of a
+  // row's spacing (`\\[2pt]`) and a root's index (`\sqrt[3]{x}`). Also for a row
+  // break, whose backslash would seem to escape a bracket after it.
   let text = latex
-    .replaceAll("\\\\", "⏎")
-    .replace(/\\left\s*\(/g, "⟮")
-    .replace(/\\right\s*\)/g, "⟯")
-    .replace(/\\left\s*\[/g, "⟦")
-    .replace(/\\right\s*\]/g, "⟧")
-    .replace(/(⏎|\\sqrt\s*)\[([^[\]]*)\]/g, "$1⦗$2⦘");
+    .replaceAll("\\\\", ROW_BREAK)
+    .replace(/\\left\s*\(/g, ROUND_OPEN)
+    .replace(/\\right\s*\)/g, ROUND_CLOSE)
+    .replace(/\\left\s*\[/g, SQUARE_OPEN)
+    .replace(/\\right\s*\]/g, SQUARE_CLOSE)
+    .replace(
+      new RegExp(String.raw`(${ROW_BREAK}|\\sqrt\s*)\[([^[\]]*)\]`, "g"),
+      `$1${OPTION_OPEN}$2${OPTION_CLOSE}`,
+    )
+    // Drops a bracket's size, or `\bigl(x\bigr)` would give
+    // `\bigl\left(x\bigr\right)`. Done last: without its size, the `[1,2]` of
+    // `\\\bigl[1,2\bigr]` would be taken for a row's spacing.
+    .replace(/\\[bB]igg?[lrm]?\s*(?=[()[\]])/g, "");
   let before: string;
   do {
     before = text;
     text = text.replace(
       /(?:(\^|_|\\sqrt)\s*)?(?<!\\)(?:\(([^()[\]]*)(?<!\\)\)|\[([^()[\]]*)(?<!\\)\])/g,
-      (_pair, head?: string, round?: string, square?: string) => {
-        const fence = square === undefined ? `⟮${round}⟯` : `⟦${square}⟧`;
+      (pair, head?: string, round?: string, square?: string) => {
+        // A fence can't cross a brace: `0.5(x^{a)}` would become
+        // `0.5\left(x^{a\right)}`.
+        if (!hasBalancedBraces(round ?? square ?? "")) return pair;
+        const fence =
+          square === undefined
+            ? `${ROUND_OPEN}${round}${ROUND_CLOSE}`
+            : `${SQUARE_OPEN}${square}${SQUARE_CLOSE}`;
         return head ? `${head}{${fence}}` : fence;
       },
     );
   } while (text !== before);
-  return text
-    .replaceAll("⟮", "\\left(")
-    .replaceAll("⟯", "\\right)")
-    .replaceAll("⟦", "\\left[")
-    .replaceAll("⟧", "\\right]")
-    .replaceAll("⦗", "[")
-    .replaceAll("⦘", "]")
-    .replaceAll("⏎", "\\\\");
+  return text.replace(/[\uE000-\uE006]/g, (standIn) => STANDS_FOR[standIn]);
 };
 
 /**
- * `latex` with fenced brackets, superscript characters as scripts, and
- * `\cdot` for `*` and mathjs's `.*`. Not for the star of `\begin{equation*}`,
- * nor of `a\*b`, which would become a line break and the letters "cdot"; nor
- * for a "×", which between vectors means the cross product.
+ * `latex` with fenced brackets, superscript characters as scripts, and `\cdot`
+ * for `*` and mathjs's `.*`. Left alone: the star of `\begin{equation*}`; that
+ * of `a\*b`, which would become a line break and the letters "cdot"; and "×",
+ * which between vectors means the cross product.
  */
 const toGrammarSpelling = (latex: string): string =>
   fencePairs(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "));
@@ -88,11 +126,13 @@ const rewritePastes = (mf: MathfieldElement): (() => void) => {
     // MathLive strips "$$" and the like itself, but reads text in backticks as
     // AsciiMath.
     const unquoted = text.trim().replace(/^`([^`]*)`$/, "$1");
+    // Rewritten, `\begin{cases}(1&t>0)\end{cases}` would leave the grammar.
+    if (checkGrammar(unquoted).ok) return;
     const rewritten = toGrammarSpelling(unquoted);
     if (rewritten === unquoted) return;
     const paste = pasteEvent(rewritten);
-    // MathLive then pastes the text as it is. From an event with no text it
-    // would insert nothing, and the paste would be lost.
+    // Left to MathLive, unrewritten: from an event with no text it would insert
+    // nothing.
     if (!paste) return;
     event.preventDefault();
     event.stopPropagation();

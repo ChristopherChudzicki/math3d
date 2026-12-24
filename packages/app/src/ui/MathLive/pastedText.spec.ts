@@ -34,13 +34,18 @@ test.each([
   },
   {
     name: "an exponent in parentheses, which it braces",
-    latex: R`2^(n+1)k`,
+    latex: R`2^ (n+1)k`,
     expected: R`2^{\left(n+1\right)}k`,
   },
   {
     name: "a subscript and a root's argument in parentheses, which it braces",
     latex: R`\sqrt(t_(k+1))`,
     expected: R`\sqrt{\left(t_{\left(k+1\right)}\right)}`,
+  },
+  {
+    name: "sized brackets, which lose their size, one after a row break",
+    latex: R`\begin{cases}\big(t+1\big)^2&t>2\\\Biggl[1,2\Biggr]&t<0\end{cases}`,
+    expected: R`\begin{cases}\left(t+1\right)^2&t>2\\\left[1,2\right]&t<0\end{cases}`,
   },
   {
     name: "a star before a letter, which needs a space",
@@ -60,12 +65,16 @@ test.each([
 ])("rewrites $name", ({ latex, expected }) => {
   expect(toGrammarSpelling(latex)).toBe(expected);
   expect(checkGrammar(expected)).toEqual({ ok: true });
+  // In Chromium the rewrite gets its own output too: changed again, the paste
+  // would be lost.
   expect(toGrammarSpelling(expected)).toBe(expected);
 });
 
 // The grammar has no such root, but the parentheses are right once it is gone.
 test("fences parentheses around a root's index", () => {
-  expect(toGrammarSpelling(R`(\sqrt[3]{t})`)).toBe(R`\left(\sqrt[3]{t}\right)`);
+  expect(toGrammarSpelling(R`(\sqrt [3]{t})`)).toBe(
+    R`\left(\sqrt [3]{t}\right)`,
+  );
 });
 
 test.each([
@@ -73,9 +82,12 @@ test.each([
   { name: "a star Markdown escapes", latex: R`a\*b` },
   { name: "escaped parentheses, which mark math", latex: R`\(x+1\)` },
   { name: "a times sign, which may mean a cross product", latex: "u×v" },
-  { name: "a half-open interval", latex: R`(0,1]` },
+  { name: "half-open intervals", latex: R`(0,1]+[1,2)+(2,3]` },
   { name: "a row's spacing", latex: R`a\\[2pt]b` },
   { name: "a parenthesis with no partner", latex: R`(q` },
+  { name: "a pair that ends inside a script", latex: R`0.5(x^{a)}` },
+  { name: "a pair across two groups", latex: R`\frac{[1}{2]}` },
+  { name: "brackets from outside ASCII", latex: "⟦0,1⟧+⦗x⦘" },
 ])("keeps $name", ({ latex }) => {
   expect(toGrammarSpelling(latex)).toBe(latex);
 });

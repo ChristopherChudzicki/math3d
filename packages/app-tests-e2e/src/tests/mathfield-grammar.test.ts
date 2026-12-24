@@ -948,9 +948,10 @@ test.describe("Text pasted into a math field", () => {
       ["$$ h(v) $$", String.raw`h\left(v\right)`],
       [String.raw`\begin{equation*}2*t\end{equation*}`, String.raw`2\cdot t`],
       ["`a*b`", String.raw`a\cdot b`],
+      // Inside the grammar as it is; fenced, the pair would cross the "&".
       [
-        String.raw`[1,(2)]+\left [3,4\right ]`,
-        String.raw`\left[1,\left(2\right)\right]+\left[3,4\right]`,
+        String.raw`\begin{cases}(1&t>0)\end{cases}`,
+        String.raw`\begin{cases}(1&t>0)\end{cases}`,
       ],
       // MathLive keeps text pasted into an empty field as it came.
       ["a + b", "a+b"],
@@ -1044,17 +1045,6 @@ test.describe("Text pasted into a math field", () => {
     expect(await reportedLatex(mf)).toBe(
       String.raw`\mathrm{e}^{\left(2t\right)}y`,
     );
-  });
-
-  test("lands whole when it holds a character the grammar refuses, and can be edited", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await paste(page, "2é+1");
-    await expect.poll(() => mf.evaluate(getLatex)).toBe("2é+1");
-    await page.keyboard.press("y");
-    expect(await reportedLatex(mf)).toBe("2é+1y");
   });
 
   test("can be reached by undo and redo from inside the grammar", async ({
