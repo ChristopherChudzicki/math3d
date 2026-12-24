@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Built so far:** steps 1 to 6 of [the rollout](#rolling-it-out), but for step 6's production report. That report and the API's check are the plan, and most results quoted under [Tests](#tests) come from prototypes.
+**Built so far:** the seven steps of [the rollout](#rolling-it-out), but for step 6's production report, which is the plan. Most results quoted under [Tests](#tests) come from prototypes.
 
 ## Context
 
@@ -164,9 +164,9 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 - **One package, `packages/math-grammar`**, holds the grammar file, a copy of it as JSON, and a small reader: an interpreter that checks text against the JSON. The parser, the editor, the CLI and the API can each use it alone. Peggy checks the grammar file and draws the diagrams, and is not shipped.
 - **The parser** checks the text of each `lhs`, `rhs` and parameter before its own rules and reports text outside the grammar as an error, so the field is marked before anyone saves. It skips the sides the app writes itself (`appWritten`). A check takes about 36 µs on average over the corpus, and 40 ms for a string at the length limit.
-- **The API** checks every math field in `create_scene` and `update_scene`, parameters and slider ranges included; a change of title alone checks nothing. It reads the same JSON with the same reader, written again in Python (`webserver/scenes/math_grammar`): about 0.3 ms a string on average. The limit of 40 nested groups is at most about 450 nested calls there, inside CPython's default of 1,000. A character outside ASCII is refused before anything else is checked, so a position and the length limit are the same numbers in both readers, though JavaScript counts a string in UTF-16 units and Python in code points. A string at the length limit takes up to half a second there, so the check has to bound the math in one request. The webserver deploys without `packages/`, so it holds its own copy of the JSON. The grammar package generates it, and CI fails when it is out of date, as it does for the API clients.
+- **The API** checks every math field in `create_scene` and `update_scene`, parameters and slider ranges included; a change of title alone checks nothing. It reads the same JSON with the same reader, written again in Python (`webserver/scenes/math_grammar`): about 0.3 ms a string on average. The limit of 40 nested groups is at most about 450 nested calls there, inside CPython's default of 1,000. A character outside ASCII is refused before anything else is checked, so a position and the length limit are the same numbers in both readers, though JavaScript counts a string in UTF-16 units and Python in code points. A string at the length limit takes up to 0.8 seconds there. Nothing in the check bounds the math in one request: the 256 KiB limit on a request's body does, at about three seconds. The webserver deploys without `packages/`, so it holds its own copy of the JSON. The grammar package generates it, and CI fails when it is out of date, as it does for the API clients.
 - **Not in `MathText`**, the schema type, which also runs on every read, on `Scene.save()` and inside the legacy translator.
-- **A refused save names the item, the field and the position.** The editor shows it there; today a refused save says only that it failed.
+- **A refused save names the item, the field and the position**, for the first 20 fields refused. The editor's message names the first item and field, which the parser has already marked; the CLI prints the answer.
 - **The editor keeps typing inside the grammar.** In a field that starts inside it, no sequence of keys ends outside it, apart from a paste, once the next key is pressed or the field loses focus. The grammar is not widened for this.
   - An edit that would take a field out of the grammar is undone, and a notice beside the field says so. A deletion is first tried a little wider: in `x^2y^3`, deleting the `y` would join two scripts, so its script goes too. Undo and redo step past text outside the grammar that the field never held.
   - A key whose character has no form where the caret is, a `"` in math or a `*` inside `\text`, is undone like any other edit. That ends MathLive's run of shortcut letters: `si#n` gives the letters `sin`, not `\sin`. Text inserted at once, as by an input method, is undone whole: undone from its first refused character, `sin(x)` would leave `sin(x`.
@@ -196,7 +196,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 2,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
 6. **Editing loaded text.** For each of the four kinds of bracket, `( )`, `[ ]`, `{ }` and `| |`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
 
-Beside the tests, the editor counts in Sentry each edit it refuses and each paste that takes a field out of the grammar, with the text around the failure. Letters and digits in that text are masked, except in the grammar's commands, in environments' names and in what the grammar stopped at. Production is also to report when a field that has lost focus holds text outside the grammar.
+Beside the tests, the editor counts in Sentry each edit it refuses and each paste that takes a field out of the grammar, with the text around the failure. Letters and digits in that text are masked, except in the grammar's commands, in environments' names and in what the grammar stopped at. Production is also to report when a field that has lost focus holds text outside the grammar. The API counts each field it refuses: its item's type, the field, the reason, the position, and whether a token sent it, which tells the CLI's requests from the editor's.
 
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 
@@ -212,11 +212,12 @@ Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured 
 4. The editor: no key sequence ends outside the grammar, and what the app inserts is inside it, with tests 2, 3 and 6 and the two Sentry counters.
 5. The parser's check, a second data migration for scenes saved since the first, and the audit, with the Python reader and so the second half of test 5.
 6. The parser's four fixes, with the rest of test 1, and the production report of a field left outside.
-7. The API refuses text outside the grammar and reports each refusal to Sentry. The editor shows a refusal on its field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused.
+7. The API refuses text outside the grammar and counts each refusal in Sentry. The editor's message for a failed save names the item and the field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused.
 
-The parser's check ships in a later release than the editor's step. Before it, typing `2.5cos(2x)` or `sech(x)` would show an error. In the same release, the second migration would run before anyone has the new editor, and a tab still open on the old one could save `f(x)` or `2*x` after it, an error for everyone who opens the scene. Production takes the latest release candidate cut from `main`, so the check stays off `main` until the editor's step is released.
+The steps ship in one release, and two costs of that are accepted, because few people use this app until math3d.org moves to it:
 
-An unsaved draft stays in the browser for 7 days and no migration reaches it, so one from before the editor's step can show errors when restored.
+- A tab still open on the editor from before step 4 can hold `f(x)` or `2*x`, typed there. Its saves are refused, and a reload brings the text back as a draft.
+- An unsaved draft stays in the browser for 7 days and no migration reaches it, so one from before step 4 can show errors when restored. Its save is refused until those fields are typed again.
 
 ### Changing the grammar later
 

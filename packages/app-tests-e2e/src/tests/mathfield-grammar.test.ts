@@ -3,7 +3,12 @@ import type { MathfieldElement } from "mathlive";
 import { expect } from "@playwright/test";
 import { checkGrammar } from "@math3d/math-grammar";
 import { test } from "@/fixtures/users";
-import { focusCoords, focusEmptyCoords } from "@/utils/mathfield";
+import {
+  focusCoords,
+  focusEmptyCoords,
+  focusStoredCoords,
+  reportedLatex,
+} from "@/utils/mathfield";
 import { getLatex } from "@/utils/selectors";
 
 /*
@@ -102,18 +107,6 @@ const reset = async (page: Page, mf: Locator, latex = "") => {
     Object.assign(el, { value, mode: "math" });
   }, latex);
 };
-
-/**
- * The field's value once MathLive has reported the last key. It fires `input`
- * from a timer, and the app rewrites some values there.
- */
-const reportedLatex = (mf: Locator) =>
-  mf.evaluate(
-    (el: MathfieldElement) =>
-      new Promise<string>((resolve) => {
-        setTimeout(() => resolve(el.getValue()));
-      }),
-  );
 
 const SWEEPS = [
   { where: "alone in an empty field", before: [], mode: "math", typed: "+" },
@@ -646,7 +639,7 @@ test.describe("An edit that would leave the grammar", () => {
     page,
     prepareScene,
   }) => {
-    const mf = await focusCoords(page, prepareScene, "2*t");
+    const mf = await focusStoredCoords(page, prepareScene, "2*t");
     await valuesWhileTyping(page, mf, ["End", "y"]);
     expect(await reportedLatex(mf)).toBe("2*ty");
   });

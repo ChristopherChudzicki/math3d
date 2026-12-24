@@ -1,4 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRouteSceneKey } from "@/services/navigation/urlState";
 import invariant from "tiny-invariant";
 import * as Sentry from "@sentry/react";
@@ -18,7 +24,7 @@ import { useBanners } from "@/ui/Banners/BannerContext";
 import { TextButton } from "@/ui/TextLink";
 import * as select from "@/store/scene/state/selectors";
 import { useAuthStatus } from "@/services/auth/useAuthStatus";
-import { dismissToast } from "@/ui/Toast/toasts";
+import { dismissToast, showToast } from "@/ui/Toast/toasts";
 import Button from "@/ui/Button";
 import ButtonGroup from "@/ui/ButtonGroup";
 import IconButton from "@/ui/IconButton";
@@ -30,6 +36,7 @@ import PublishDialog, { sceneUrl } from "./PublishDialog";
 import type { PublishMode } from "./PublishDialog";
 import LinkDialog from "./LinkDialog";
 import copyText from "./copyText";
+import saveFailureMessage from "./saveFailureMessage";
 import styles from "./SceneActions.module.css";
 
 const SAVE_FAILED = "Couldn’t save your changes. Try again.";
@@ -212,15 +219,22 @@ const SceneActions: React.FC = () => {
   const { data: me } = useUserMe();
   const store = useAppStore();
   const dispatch = useAppDispatch();
-  const patchScene = usePatchScene({ meta: { errorToast: SAVE_FAILED } });
+  // Toasted from `save`, where the message can name what the API refused.
+  const patchScene = usePatchScene({ meta: { errorToast: false } });
+  const failedSaveToast = useRef<string | null>(null);
+  const toastFailedSave = useCallback((message: string | null) => {
+    if (failedSaveToast.current) dismissToast(failedSaveToast.current);
+    if (message) showToast(message);
+    failedSaveToast.current = message;
+  }, []);
   const key = useAppSelector(select.key);
   const author = useAppSelector(select.author);
   const dirty = useAppSelector(select.dirty);
-  // A successful retry dismisses it too, but so does any other way out of the
-  // unsaved state: Save a copy, or loading another scene.
+  // The next Save closes it too, but so does any other way out of the unsaved
+  // state: Save a copy, or loading another scene.
   useEffect(() => {
-    if (!dirty) dismissToast(SAVE_FAILED);
-  }, [dirty]);
+    if (!dirty) toastFailedSave(null);
+  }, [dirty, toastFailedSave]);
   const loaded = useAppSelector((state) => state.scene.loaded);
   const sceneLoad = useAppSelector((state) => state.scene.loadCount);
   const routeKey = useRouteSceneKey() ?? null;
@@ -318,6 +332,7 @@ const SceneActions: React.FC = () => {
     const { title, items, itemOrder } = select.sceneInfo(state);
     const snapshot = { title, items, itemOrder };
     setSaving(true);
+    toastFailedSave(null);
     try {
       const [patched] = await Promise.allSettled([
         patchScene.mutateAsync({ key, patch: snapshot }),
@@ -342,6 +357,11 @@ const SceneActions: React.FC = () => {
       // The scene stays dirty, so Save stays available to retry. The mutation
       // cache reports API failures.
       if (!isApiFailure(err)) Sentry.captureException(err);
+      // A refusal names an item, which a scene loaded since may not have.
+      const sameScene = store.getState().scene.loadCount === loadCount;
+      toastFailedSave(
+        sameScene ? saveFailureMessage(err, items, SAVE_FAILED) : SAVE_FAILED,
+      );
     } finally {
       setSaving(false);
     }

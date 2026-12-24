@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { sceneLink } from "@/services/navigation/links";
 import * as Sentry from "@sentry/react";
 import { isApiFailure, useCreateScene } from "@math3d/api";
+import type { MathItem } from "@math3d/mathitem-configs";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
 import { settleDraftAfterSave } from "@/store/scene/drafts/storage";
@@ -15,8 +16,8 @@ import Alert from "@/ui/Alert";
 import { Spinner } from "@/ui/LoadingSpinner";
 import Button from "@/ui/Button";
 import { TextButton } from "@/ui/TextLink";
-import { failureMessage } from "@/util/failureCopy";
 import useTitleForm from "./useTitleForm";
+import saveFailureMessage from "./saveFailureMessage";
 import { LinkActions, LinkField, useLinkCopy } from "./LinkDialog";
 import styles from "./PublishDialog.module.css";
 
@@ -95,10 +96,16 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
   const headings = HEADINGS[mode];
   const copyRef = useRef<HTMLButtonElement>(null);
 
+  // The items of the last publish, which a refusal names by their position.
+  const sentItems = useRef<MathItem[]>([]);
+  const describeFailure = (err: unknown) =>
+    saveFailureMessage(err, sentItems.current);
+
   const publish = async (newTitle: string) => {
     const state = store.getState();
     const { revision, loadCount, draftId } = state.scene;
     const { items, itemOrder } = select.sceneInfo(state);
+    sentItems.current = items;
     const snapshot = { title: newTitle, items, itemOrder };
     const result = await createScene.mutateAsync(snapshot);
     // The user moved on to another scene while this was in flight. The draft
@@ -128,6 +135,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
       setAutoPublishError(null);
       return publish(newTitle);
     },
+    describeFailure,
   });
   const { copy, message } = useLinkCopy(publishedUrl ?? "");
   const autoPublishing = !publishedUrl && !asksTitle;
@@ -138,7 +146,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
     autoPublishStarted.current = true;
     publish(defaultTitle).catch((err) => {
       if (!isApiFailure(err)) Sentry.captureException(err);
-      setAutoPublishError(failureMessage(err));
+      setAutoPublishError(describeFailure(err));
       setAsksTitle(true);
     });
   });

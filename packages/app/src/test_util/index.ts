@@ -11,6 +11,7 @@ import user from "@testing-library/user-event";
 import renderTestApp, { waitForAppReady } from "./renderTestApp";
 import countRequests from "./countRequests";
 import expectToast from "./expectToast";
+import refuseMath from "./refuseMath";
 import { storeRendererPreference } from "./renderer";
 import writeSessionDraft from "./sessionDraft";
 import matchMediaQueries from "./matchMedia";
@@ -20,6 +21,7 @@ export {
   act,
   countRequests,
   expectToast,
+  refuseMath,
   matchMediaQueries,
   fireEvent,
   prettyDOM,

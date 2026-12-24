@@ -9,7 +9,7 @@ default_scene_data = {
             "properties": {
                 "expr": {
                     "params": ["x", "y"],
-                    "rhs": "1 - x^2 - y",
+                    "rhs": "1-x^2-y",
                     "type": "function",
                 },
                 "color": "#3498db",
@@ -22,12 +22,12 @@ default_scene_data = {
                         {
                             "type": "function",
                             "params": ["y"],
-                            "rhs": "[-5, 5]",
+                            "rhs": "\\left[-5,5\\right]",
                         },
                         {
                             "type": "function",
                             "params": ["x"],
-                            "rhs": "[-5, 5]",
+                            "rhs": "\\left[-5,5\\right]",
                         },
                     ],
                 },
@@ -43,7 +43,7 @@ default_scene_data = {
                 "colorExpr": {
                     "type": "function",
                     "params": ["x", "y", "z"],
-                    "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)",
+                    "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)",
                 },
                 "gridWidth": "2",
                 "description": "Explicit Surface",
@@ -58,10 +58,10 @@ default_scene_data = {
                 "updateOnDrag": "true",
                 "isPanEnabled": "false",
                 "isZoomEnabled": "true",
-                "target": "\\left[0, 0, 0\\right]",
+                "target": "\\left[0,0,0\\right]",
                 "isOrthographic": "false",
                 "isRotateEnabled": "true",
-                "position": "\\left[-6, -4, 2\\right]",
+                "position": "\\left[-6,-4,2\\right]",
                 "useRelative": "false",
             },
         },

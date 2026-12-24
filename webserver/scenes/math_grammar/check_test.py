@@ -24,7 +24,7 @@ def test_the_length_limit():
 
 
 def test_the_deepest_text_leaves_stack_for_the_caller():
-    """The API is to call this with Django's own frames below it."""
+    """The API calls this with Django's own frames below it."""
     # Of the groups that nest, a subscript after a bracket takes the most calls.
     nested = "(x_{" * MAX_DEPTH + "}" * MAX_DEPTH
 

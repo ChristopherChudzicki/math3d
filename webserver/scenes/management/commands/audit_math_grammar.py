@@ -1,6 +1,6 @@
 """Lists the math fields of this app's saved scenes that are outside the
 grammar for stored math (ADR 0014): the parser shows each as an error, and the
-API is to refuse it. Read-only. A line for each, tab-separated, then totals:
+API refuses it. Read-only. A line for each, tab-separated, then totals:
 
     key  item id  field  reason  offset  the text around the offset
 

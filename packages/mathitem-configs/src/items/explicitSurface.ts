@@ -136,7 +136,7 @@ const config: IMathItemConfig<
     },
     colorExpr: {
       name: "colorExpr",
-      label: "Expression",
+      label: "Color Expression",
       widget: WidgetType.MathValue,
       validate: validators.realFunc[3][1],
     },

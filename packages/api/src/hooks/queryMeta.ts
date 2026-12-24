@@ -2,10 +2,10 @@ import type { QueryClient } from "@tanstack/react-query";
 
 type MutationMeta = {
   /**
-   * Toast copy when the mutation fails. Omitted: generic copy. `false`: no
-   * toast — the call site renders its own error or builds its own toast.
+   * `false`: no toast when the mutation fails — the call site renders its own
+   * error or builds its own toast. Omitted: a toast with generic copy.
    */
-  errorToast?: string | false;
+  errorToast?: false;
   /**
    * Error statuses that are the caller's situation, not a bug, and so aren't
    * reported to Sentry. Same as the query meta of the same name.
