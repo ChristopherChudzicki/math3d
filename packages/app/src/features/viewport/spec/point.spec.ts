@@ -3,12 +3,15 @@ import { renderGraphicSpec } from "@/test_util/renderGraphicSpec";
 
 test("a point reports its evaluated coordinates, color and zIndex", () => {
   const scene = new SceneBuilder();
-  scene
-    .folder()
-    .point(
-      { coords: "[1, 2, 3]", color: "red", opacity: "0.5", zIndex: "3" },
-      "p",
-    );
+  scene.folder().point(
+    {
+      coords: String.raw`\left[1,2,3\right]`,
+      color: "red",
+      opacity: "0.5",
+      zIndex: "3",
+    },
+    "p",
+  );
   expect(renderGraphicSpec(scene, "p")).toMatchObject({
     kind: "point",
     positions: [[1, 2, 3]],

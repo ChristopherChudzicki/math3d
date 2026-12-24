@@ -60,14 +60,14 @@ const SceneColumns: React.FC<SceneColumnsProps> = ({
 const MAIN: Column = { heading: "Main tab", rootId: "main" };
 const SETUP: Column = { heading: "Setup tab", rootId: "setup" };
 
-const LONG_COORDS = String.raw`\left[\cos(1)+\frac{1}{2}\sin(2)+\frac{1}{3}\cos(3)+\frac{1}{4}\sin(4), \sin(1), 2\right]`;
+const LONG_COORDS = String.raw`\left[\cos\left(1\right)+\frac{1}{2}\sin\left(2\right)+\frac{1}{3}\cos\left(3\right)+\frac{1}{4}\sin\left(4\right),\sin\left(1\right),2\right]`;
 
 const ACTIVE_ID = "active";
 
 const buildAllItems = () => {
   const scene = new SceneBuilder().camera({
     description: "Camera: Pan set by an expression",
-    isPanEnabled: "1 > 0",
+    isPanEnabled: "1>0",
   });
   const everyType = scene.folder({ description: "Every type" });
   addableTypes
@@ -94,15 +94,15 @@ const buildAllItems = () => {
       value: {
         type: "assignment",
         lhs: "M",
-        rhs: String.raw`\left[\left[1, 2\right], \left[3, 4\right]\right]`,
+        rhs: String.raw`\left[\left[1,2\right],\left[3,4\right]\right]`,
       },
     })
     .item(MIT.Variable, {
       description: "Long name",
       value: {
         type: "assignment",
-        lhs: "g(x_1, x_2, x_3, x_4, x_5)",
-        rhs: "x_1 + x_2",
+        lhs: String.raw`g\left(x_1,x_2,x_3,x_4,x_5\right)`,
+        rhs: "x_1+x_2",
       },
     });
   scene
@@ -126,22 +126,22 @@ const buildErrors = () => {
     // text differs.
     .item(MIT.Point, {
       description: "Point: 2D coordinates",
-      coords: "[1, 2]",
+      coords: String.raw`\left[1,2\right]`,
     })
     .item(MIT.Variable, {
       description: "Variable: bad name",
-      value: { type: "assignment", lhs: "a + ", rhs: "1" },
+      value: { type: "assignment", lhs: "a+", rhs: "1" },
     })
     .item(MIT.Variable, {
       description: "Variable: bad value",
-      value: { type: "assignment", lhs: "b", rhs: "1 + " },
+      value: { type: "assignment", lhs: "b", rhs: "1+" },
     })
     .item(MIT.ParametricCurve, {
       description: "Curve: bad parameter name",
       expr: {
         type: "function",
-        params: ["t + "],
-        rhs: String.raw`\left[\cos(t), \sin(t), t\right]`,
+        params: ["t+"],
+        rhs: String.raw`\left[\cos\left(t\right),\sin\left(t\right),t\right]`,
       },
     })
     .item(MIT.ParametricSurface, {
@@ -152,12 +152,12 @@ const buildErrors = () => {
           {
             type: "function",
             params: ["v"],
-            rhs: String.raw`\left[-3, \right]`,
+            rhs: String.raw`\left[-3,\right]`,
           },
           {
             type: "function",
             params: ["u"],
-            rhs: String.raw`\left[-\pi, \pi\right]`,
+            rhs: String.raw`\left[-\pi,\pi\right]`,
           },
         ],
       },
@@ -167,13 +167,13 @@ const buildErrors = () => {
       lhs: {
         type: "function",
         params: ["x", "y", "z"],
-        rhs: "x^2 + ",
+        rhs: "x^2+",
       },
     })
     .item(MIT.VariableSlider, {
       description: "Slider: one bad endpoint",
       value: { type: "assignment", lhs: "S", rhs: "0" },
-      range: { type: "array", items: ["-5", "a + "] },
+      range: { type: "array", items: ["-5", "a+"] },
     })
     .item(MIT.VariableSlider, {
       description: "Slider: min ≥ max",
@@ -182,13 +182,13 @@ const buildErrors = () => {
     })
     .item(MIT.BooleanVariable, {
       description: "Toggle: bad name",
-      value: { type: "assignment", lhs: "p + ", rhs: "true" },
+      value: { type: "assignment", lhs: "p+", rhs: "true" },
     })
     .item(MIT.Camera, {
       description: "Camera: bad Pan expression",
-      isPanEnabled: "1 > ",
+      isPanEnabled: "1>",
     })
-    .item(MIT.Axis, { description: "Axis: bad min", min: "1 + " });
+    .item(MIT.Axis, { description: "Axis: bad min", min: "1+" });
   return scene;
 };
 
@@ -248,9 +248,9 @@ const settingsStory = <T extends Exclude<MIT, MIT.Folder>>(
 
 /** Every settings widget kind (color, text, boolean, math), with errors. */
 export const AxisSettings = settingsStory(MIT.Axis, {
-  calculatedVisibility: "1 + ",
+  calculatedVisibility: "1+",
   useCalculatedVisibility: true,
-  ticksVisible: "1 > ",
+  ticksVisible: "1>",
 });
 
 /** The smallest popover: Duration is its only setting. */
@@ -263,7 +263,7 @@ export const ColorPopup = settingsStory(
     colorExpr: {
       type: "function",
       params: ["x", "y", "z", "u", "v"],
-      rhs: "z + ",
+      rhs: "z+",
     },
   },
   async () => {

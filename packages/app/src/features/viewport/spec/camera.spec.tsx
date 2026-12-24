@@ -76,7 +76,7 @@ test.each(["rotate", "pan", "zoom"] as const)(
 test("a relative camera position is a fraction of the axes' scale", () => {
   const scene = new SceneBuilder().camera({
     useRelative: "true",
-    position: "[1, 1, 1]",
+    position: String.raw`\left[1,1,1\right]`,
   });
   const { result } = renderCameraSpec(scene, sceneCamera(scene));
   expect(result.current.camera.position).toEqual(scale);

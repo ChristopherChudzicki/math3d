@@ -32,12 +32,12 @@ test("an explicit surface maps (U, V) onto its domain and colors by the raw x, y
           {
             type: "function",
             params: ["y"],
-            rhs: "[0, 2]",
+            rhs: String.raw`\left[0,2\right]`,
           },
           {
             type: "function",
             params: ["x"],
-            rhs: "[0, x]",
+            rhs: String.raw`\left[0,x\right]`,
           },
         ],
       },
@@ -95,12 +95,12 @@ test("positions gives position's points where one range depends on the other par
           {
             type: "function",
             params: ["y"],
-            rhs: "[0, 2]",
+            rhs: String.raw`\left[0,2\right]`,
           },
           {
             type: "function",
             params: ["x"],
-            rhs: "[0, x]",
+            rhs: String.raw`\left[0,x\right]`,
           },
         ],
       },
@@ -248,7 +248,7 @@ describe("mapColor", () => {
         colorExpr: {
           type: "function",
           params: ["x", "y", "z", "u", "v"],
-          rhs: "mod(u, 1)",
+          rhs: String.raw`\operatorname{mod}\left(u,1\right)`,
         },
       },
       "s",

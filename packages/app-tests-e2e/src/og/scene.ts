@@ -63,9 +63,9 @@ const helixDomain = {
 };
 
 /** Torus (major R, minor r) as a mathbox LaTeX parametric vector. */
-const torus = `\\left[\\left(${R}+${r}\\cos(v)\\right)\\cos(u),\\ \\left(${R}+${r}\\cos(v)\\right)\\sin(u),\\ ${r}\\sin(v)\\right]`;
+const torus = String.raw`\left[\left(${R}+${r}\cos\left(v\right)\right)\cos\left(u\right),\ \left(${R}+${r}\cos\left(v\right)\right)\sin\left(u\right),\ ${r}\sin\left(v\right)\right]`;
 /** Helix lying ON the tube (radius r), rotated about z by HELIX_PHASE. */
-const helix = `\\left[\\left(${R}+${r}\\cos(${HELIX_LOOPS}t)\\right)\\cos(t${HELIX_PHASE}),\\ \\left(${R}+${r}\\cos(${HELIX_LOOPS}t)\\right)\\sin(t${HELIX_PHASE}),\\ ${r}\\sin(${HELIX_LOOPS}t)\\right]`;
+const helix = String.raw`\left[\left(${R}+${r}\cos\left(${HELIX_LOOPS}t\right)\right)\cos\left(t${HELIX_PHASE}\right),\ \left(${R}+${r}\cos\left(${HELIX_LOOPS}t\right)\right)\sin\left(t${HELIX_PHASE}\right),\ ${r}\sin\left(${HELIX_LOOPS}t\right)\right]`;
 
 // Scene items are a discriminated union on `type`. These predicates narrow to
 // the member whose `properties` we mutate, so the string-valued writes below are
@@ -92,8 +92,8 @@ const zAxis = (json: Scene) => {
 const setCamera = (json: Scene): Scene => {
   const cam = json.items.find(isCamera);
   if (!cam) throw new Error("no camera item");
-  cam.properties.position = `[${camera.join(", ")}]`;
-  cam.properties.target = "[0, 0, 0]";
+  cam.properties.position = String.raw`\left[${camera.join(",")}\right]`;
+  cam.properties.target = String.raw`\left[0,0,0\right]`;
   return json;
 };
 
@@ -178,7 +178,7 @@ export const buildTorusScene = (): Scene => {
   });
   const tail = "f\\left(T\\right)";
   const frame = (op: string) =>
-    `S\\cdot\\operatorname{${op}}\\left(f,T\\right)`;
+    String.raw`S\cdot\operatorname{${op}}\left(f,T\right)`;
   // zBias so the vectors (esp. the tangent, which runs along the tube) render
   // on top of the surface instead of being occluded by it. The normal uses -N
   // so it points to the outside of the curve rather than into the tube.

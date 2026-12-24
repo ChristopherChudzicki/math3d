@@ -42,13 +42,13 @@ describe("compare", () => {
       expected: "same_parse",
     },
     {
-      original: "(a)+b",
+      original: String.raw`\left(a\right)+b`,
       stored: "a+b",
       roles: ["expr"],
       expected: "same_parse",
     },
     {
-      original: "(a+b)c",
+      original: String.raw`\left(a+b\right)c`,
       stored: "a+bc",
       roles: ["expr"],
       expected: "meaning_change",
@@ -60,8 +60,8 @@ describe("compare", () => {
       expected: "meaning_change",
     },
     {
-      original: "\\sin((a))",
-      stored: "\\sin(a))",
+      original: String.raw`\sin\left(\left(a\right)\right)`,
+      stored: String.raw`\sin\left(a\right))`,
       roles: ["expr"],
       expected: "breaks_on_edit",
     },
@@ -75,9 +75,10 @@ describe("compare", () => {
   );
 
   it("takes the worse class over the string's roles, and names the roles that give it", () => {
-    // `ab` → `a b`: a name becomes a product, and a parameter becomes invalid.
-    expect(compare("ab", "a b", ["expr"]).class).toBe("meaning_change");
-    expect(compare("ab", "a b", ["expr", "param"])).toMatchObject({
+    // `ab` → `a\cdot b`: a name becomes a product, and a parameter becomes invalid.
+    const product = String.raw`a\cdot b`;
+    expect(compare("ab", product, ["expr"]).class).toBe("meaning_change");
+    expect(compare("ab", product, ["expr", "param"])).toMatchObject({
       class: "breaks_on_edit",
       roles: ["param"],
     });
@@ -134,19 +135,25 @@ describe("rewrittenChars", () => {
 
 describe("outcome", () => {
   it("leaves out an edit that drops a `\\log` base", () => {
-    const s = entry("\\log_2(x)");
-    expect(outcome(s, [edit("(x)"), edit("\\log_{2}(x)")]).class).toBe(
-      "same_parse",
-    );
+    const s = entry(String.raw`\log_2\left(x\right)`);
+    expect(
+      outcome(s, [
+        edit(String.raw`\left(x\right)`),
+        edit(String.raw`\log_{2}\left(x\right)`),
+      ]).class,
+    ).toBe("same_parse");
   });
 
   it("describes the worst edit, settled or not", () => {
-    const s = entry("(a+b)c");
+    const s = entry(String.raw`\left(a+b\right)c`);
     expect(
       outcome(s, [edit(null, { settled: false }), edit("a+bc")]),
     ).toMatchObject({ class: "meaning_change", edited: "a+bc" });
     expect(
-      outcome(s, [edit("(a+b) c"), edit(null, { settled: false })]),
+      outcome(s, [
+        edit(String.raw`\left(a+b\right)\cdot c`),
+        edit(null, { settled: false }),
+      ]),
     ).toEqual({ class: "unsettled" });
   });
 });

@@ -1,7 +1,11 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
 import { endsInName } from "./util";
 
-/** A problem with one cell of a `cases` environment, counted from 1. */
+/**
+ * A problem with one cell of a `cases` environment, counted from 1. Not a
+ * `TextRuleError`: on a definition's left side "Fill this in" would mislead,
+ * since no `cases` can stand there.
+ */
 class PieceError extends Error {
   constructor(piece: number, cell: "value" | "condition", detail: string) {
     super(`Piece ${piece}, ${cell}: ${detail}`);
@@ -48,9 +52,6 @@ const splitRows = (body: string): string[][] => {
       endCell();
       rows.push([]);
       i += 1;
-      // A row gap: `\\[4pt]`.
-      const gap = body.slice(i + 1).match(/^\s*\[\s*-?[\d.]+\s*[a-z]{2}\s*\]/);
-      if (gap) i += gap[0].length;
     } else if (char === "\\") {
       if (body.startsWith("begin{", i + 1)) depth += 1;
       if (body.startsWith("end{", i + 1)) depth -= 1;
@@ -163,9 +164,6 @@ const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
 };
 
 const BEGIN = /\\begin\{(?:cases|dcases|rcases)\}/;
-// `\left\{\begin{array}{ll} … \end{array}\right.`, as pasted from papers.
-const PASTED_BEGIN = /\\left(?:\\\{|\\lbrace)\s*\\begin\{array\}\{[^}]*\}/g;
-const PASTED_END = /\\end\{array\}\s*\\right\./g;
 const ENVIRONMENT_EDGE = /\\(begin|end)\{[a-zA-Z*]+\}/g;
 
 /** Where the environment that begins at `start` has its `\end{…}`. */
@@ -181,17 +179,14 @@ const findEnd = (text: string, start: number) => {
 };
 
 /**
- * `text` with each `cases`, `dcases` or `rcases` environment, or pasted
- * braced array, lowered to a nested conditional, outermost first, so that an
- * error in a nested piece names the pieces around it too. `check`, if given,
- * runs on each cell that holds an expression, and its error is thrown naming
- * the piece.
+ * `text` with each `cases`, `dcases` or `rcases` environment lowered to a
+ * nested conditional, outermost first, so that an error in a nested piece
+ * names the pieces around it too. `check`, if given, runs on each cell that
+ * holds an expression, and its error is thrown naming the piece.
  */
 const lowerCases = (text: string, check?: CheckCell): string => {
   let lowered = "";
-  let rest = text
-    .replace(PASTED_BEGIN, "\\begin{cases}")
-    .replace(PASTED_END, "\\end{cases}");
+  let rest = text;
   for (let begin = rest.match(BEGIN); begin; begin = rest.match(BEGIN)) {
     const start = begin.index ?? 0;
     const end = findEnd(rest, start);
@@ -211,4 +206,4 @@ const casesRule: TextParserRule = {
 };
 
 export default casesRule;
-export { lowerCases, isOtherwiseCondition };
+export { lowerCases, isOtherwiseCondition, PieceError };

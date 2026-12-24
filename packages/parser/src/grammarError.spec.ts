@@ -1,0 +1,165 @@
+import { describe, expect, test } from "vitest";
+import { MAX_DEPTH, MAX_LENGTH } from "@math3d/math-grammar";
+import { GrammarError } from "./grammarError";
+import { DetailedAssignmentError } from "./MathJsParser";
+import { latexParser as parser } from "./parsers";
+import { ParameterErrors } from "./rules";
+import { PieceError } from "./rules/casesRule";
+import { DecoratedNameError } from "./rules/decoratedNameRule";
+import { PrimeError } from "./rules/primeRule";
+
+const R = String.raw;
+
+/** The error parsing `parseable` throws. */
+const errorOf = (parseable: Parameters<typeof parser.parse>[0]): unknown => {
+  try {
+    parser.parse(parseable);
+  } catch (err) {
+    return err;
+  }
+  throw new Error("Parsed.");
+};
+
+describe("text outside the grammar is an error that says what and where", () => {
+  test.each([
+    // The parser's rules alone would read most of these.
+    [R`\foo+1`, R`"\foo" isn't supported (at the start).`],
+    [R`$x`, R`Math can't start with "$".`],
+    [R`a b`, R`Math can't have a space here, after "a".`],
+    [R`x^2^3`, R`Math can't have "^" here, after "x^2".`],
+    [R`\hat\pi`, R`Math can't have "\pi" here, after "\hat".`],
+    // In the grammar, though not on its own.
+    [
+      R`x_\operatorname{a}`,
+      R`Math can't have "\operatorname" here, after "x_".`,
+    ],
+    [R`\sqrt{x`, R`This ends too soon: something is missing after "\sqrt{x".`],
+    // A long text shows from the start of a command.
+    [
+      R`\alpha+\beta+\gamma+\foo`,
+      R`"\foo" isn't supported (after "…+\gamma+").`,
+    ],
+    [
+      R`1+\text{abcdefgh.}`,
+      R`Math can't have "." here, after "…\text{abcdefgh".`,
+    ],
+  ])("%s", (latex, message) => {
+    expect(errorOf(latex)).toEqual(new GrammarError(message));
+  });
+
+  test.each([
+    [
+      "[1,2,3]",
+      `The "]" after "[1,2,3" isn't paired with an opening bracket. Delete the brackets and type them again.`,
+    ],
+    [
+      R`\sin(x)`,
+      R`The "(" after "\sin" isn't paired with a closing bracket. Delete the brackets and type them again.`,
+    ],
+    [
+      R`\sqrt{|x|}`,
+      R`The "|" after "\sqrt{" isn't paired with another bar. Delete the bars and type them again.`,
+    ],
+    [R`2*x`, R`Delete the "*" after "2" and type it again.`],
+    [
+      R`x\times y`,
+      R`Math can't contain "×" (after "x"). For a product, type *. For a cross product, type cross.`,
+    ],
+    [
+      R`\sqrt[3]{x}`,
+      R`Only square roots are supported. For another root, use a power, like x^(1/3).`,
+    ],
+  ])("%s has a message that says how to fix it", (latex, message) => {
+    expect(errorOf(latex)).toEqual(new GrammarError(message));
+  });
+
+  // Typed again, the bracket would be refused again.
+  test.each([
+    [R`\sqrt(x)`, R`Math can't have "(" here, after "\sqrt".`],
+    [R`\text{a(b)}`, R`Math can't have "(" here, after "\text{a".`],
+  ])("%s does not say to type the bracket again", (latex, message) => {
+    expect(errorOf(latex)).toEqual(new GrammarError(message));
+  });
+
+  test("text past a limit names the limit", () => {
+    expect(errorOf("1".repeat(MAX_LENGTH + 1))).toEqual(
+      new GrammarError("Math can't be longer than 50,000 characters."),
+    );
+    // Left to the rules, subscripts this deep take seconds, then overflow.
+    expect(errorOf("x_{".repeat(MAX_DEPTH + 1))).toEqual(
+      new GrammarError(
+        "This has too many brackets, fractions or scripts inside one another. The limit is 40.",
+      ),
+    );
+  });
+});
+
+describe("a rule that rejects the text has the message", () => {
+  test.each([
+    ["f'", PrimeError],
+    [R`\dot{x}`, DecoratedNameError],
+    [R`\begin{cases}1&2&3\end{cases}`, PieceError],
+  ])("%s", (latex, RuleError) => {
+    expect(errorOf(latex)).toBeInstanceOf(RuleError);
+  });
+
+  test("non-ASCII characters are all named, wherever the grammar stops", () => {
+    expect(errorOf("a b+é+ñ")).toEqual(
+      new Error(`Math can't contain "é", "ñ".`),
+    );
+  });
+
+  test("an error a rule throws by accident is not shown", () => {
+    // fractionRule finds no second argument.
+    expect(errorOf(R`\frac{1}+2`)).toEqual(
+      new GrammarError(R`Math can't have "+" here, after "\frac{1}".`),
+    );
+  });
+});
+
+describe("what a user wrote is checked", () => {
+  const definition = (lhs: string, rhs: string) =>
+    ({ type: "assignment", lhs, rhs }) as const;
+
+  test("each side of a definition, on its own", () => {
+    const err = errorOf(definition("f(x)", "1 2"));
+    expect(err).toBeInstanceOf(DetailedAssignmentError);
+    expect(err).toMatchObject({
+      lhs: { message: expect.stringMatching(/^The "\)" after "f\(x"/) },
+      rhs: { message: `Math can't have a space here, after "1".` },
+    });
+  });
+
+  test("but no side the app wrote", () => {
+    const read = (appWritten: "lhs" | "all") =>
+      parser
+        .parse({ ...definition("f(x)", "2 x"), appWritten })
+        .evaluate(new Map()) as (x: number) => number;
+    expect(read("all")(3)).toBe(6);
+    expect(
+      errorOf({ ...definition("f(x)", "2 x"), appWritten: "lhs" }),
+    ).toMatchObject({
+      lhs: undefined,
+      rhs: expect.any(GrammarError),
+    });
+  });
+
+  test("an item function's parameter, with the error on that parameter", () => {
+    // Unchecked, `x ` would pass: mathjs reads `$$f(x ,y)` with no error.
+    const err = errorOf({ type: "function", params: ["x ", "y"], rhs: "x+y" });
+    expect(err).toMatchObject({ lhs: expect.any(ParameterErrors) });
+    expect((err as { lhs: ParameterErrors }).lhs.paramErrors).toEqual({
+      0: new GrammarError(`Math can't have a space here, after "x".`),
+    });
+  });
+
+  test("an array's items", () => {
+    expect(errorOf({ type: "array", items: ["1", "2 3"] })).toMatchObject({
+      errors: [undefined, expect.any(GrammarError)],
+    });
+  });
+});
+
+test("no text spells a name of the app's own, which starts with $$", () => {
+  expect(parser.parse(R`\$\$q`).dependencies).toEqual(new Set(["$", "$q"]));
+});

@@ -35,13 +35,13 @@ test("a vector's label is drawn above its tip", async ({
     // No axes: the y axis points at the camera, so its labels pile up at the
     // tip, where the vector's label overlaps them.
     const scene = new SceneBuilder()
-      .camera({ position: "[0, -6, 0]" })
+      .camera({ position: String.raw`\left[0,-6,0\right]` })
       .axis("x", { visible: false })
       .axis("y", { visible: false })
       .axis("z", { visible: false });
     scene.folder().vector({
-      tail: "[0, 0, -2]",
-      components: "[0, 0, 2]",
+      tail: String.raw`\left[0,0,-2\right]`,
+      components: String.raw`\left[0,0,2\right]`,
       label: "v",
       labelVisible,
     });

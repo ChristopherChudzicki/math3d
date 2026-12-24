@@ -103,7 +103,7 @@ describe("useMathResults and useMathErrors", () => {
 
     await act(() => {
       mathScope.setExpressions([
-        { id: "id1-a", parseable: assignment("a", "1 + 2") },
+        { id: "id1-a", parseable: assignment("a", "1+2") },
       ]);
     });
 
@@ -122,7 +122,7 @@ describe("useMathResults and useMathErrors", () => {
 
     await act(() => {
       mathScope.setExpressions([
-        { id: "id1-a", parseable: assignment("a", "1 + 2") },
+        { id: "id1-a", parseable: assignment("a", "1+2") },
       ]);
     });
     await act(() => {

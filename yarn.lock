@@ -1899,6 +1899,7 @@ __metadata:
     "@math3d/batch-eval": "workspace:^"
     "@math3d/custom-mathjs": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
+    "@math3d/math-grammar": "workspace:^"
     "@math3d/mathjs-utils": "workspace:^"
     "@math3d/mathscope": "workspace:^"
     "@math3d/tsconfig": "workspace:^"

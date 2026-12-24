@@ -62,7 +62,7 @@ type GrammarCheck =
       offset: number;
     };
 
-// `[^]` and not `.`, so a newline is a token too.
+/** A command, an escaped character or a character: `[^]` takes a newline too. */
 const TOKEN = /\\[a-zA-Z]+|\\[^]|[^]/g;
 const OPENS = new Set(["{", "\\left", "\\begin"]);
 const CLOSES = new Set(["}", "\\right", "\\end"]);
@@ -200,5 +200,5 @@ const checkGrammar = (text: string): GrammarCheck => {
   return { ok: false, reason: "grammar", offset: tokenStart(text, furthest) };
 };
 
-export { checkGrammar, GRAMMAR_WORDS, MAX_DEPTH, MAX_LENGTH };
+export { checkGrammar, GRAMMAR_WORDS, MAX_DEPTH, MAX_LENGTH, TOKEN };
 export type { GrammarCheck };

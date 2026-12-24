@@ -4,7 +4,7 @@ import { renderGraphicSpec } from "@/test_util/renderGraphicSpec";
 test("a grid spans its axes' ranges and divides them evenly", () => {
   const scene = new SceneBuilder()
     .axis("z", { min: "0", max: "2" })
-    .grid("zx", { visible: true, divisions: "[4, 4]" });
+    .grid("zx", { visible: true, divisions: String.raw`\left[4,4\right]` });
   expect(renderGraphicSpec(scene, "grid-zx")).toMatchObject({
     range: [
       [0, 2],
@@ -19,7 +19,7 @@ test("a grid spans its axes' ranges and divides them evenly", () => {
 
 test("a snapped grid's lines fall on round values", () => {
   const scene = new SceneBuilder().grid("xy", {
-    divisions: "[4, 4]",
+    divisions: String.raw`\left[4,4\right]`,
     snap: "true",
   });
   expect(renderGraphicSpec(scene, "grid-xy")).toMatchObject({

@@ -139,7 +139,7 @@ describe("tagsFor", () => {
       });
     const zAxis = (min: string, max: string) =>
       item("AXIS", { axis: "z", min, max });
-    const z = "mod(\\operatorname{rescale}_z\\left(z\\right), 1)";
+    const z = String.raw`mod\left(\operatorname{rescale}_z\left(z\right),1\right)`;
 
     it("tags a gradient over an axis whose range isn't [-5, 5]", () => {
       expect(tagsFor([surface(z), zAxis("-5", "+20")])).toContain(
@@ -181,9 +181,11 @@ describe("color maps", () => {
     expect(
       tagsFor([surface("bluered", "\\operatorname{mod}\\left(Z,\\ 1\\right)")]),
     ).not.toContain("gradient_clamp");
-    expect(tagsFor([surface("bluered", "mod(Z, 1) + mod(Y, 1)")])).toContain(
-      "gradient_clamp",
-    );
+    expect(
+      tagsFor([
+        surface("bluered", String.raw`mod\left(Z,1\right)+mod\left(Y,1\right)`),
+      ]),
+    ).toContain("gradient_clamp");
   });
 });
 
@@ -207,14 +209,15 @@ describe("react_unparenthesized_call", () => {
     },
   );
 
-  it.each(["\\sin\\left(x\\right)", "\\sin^2\\left(x\\right)", "\\sinh(x)"])(
-    "skips %s",
-    (expr) => {
-      expect(
-        tagsFor([item("EXPLICIT_SURFACE", { expr: { rhs: expr } })]),
-      ).toEqual([]);
-    },
-  );
+  it.each([
+    "\\sin\\left(x\\right)",
+    "\\sin^2\\left(x\\right)",
+    String.raw`\sinh\left(x\right)`,
+  ])("skips %s", (expr) => {
+    expect(
+      tagsFor([item("EXPLICIT_SURFACE", { expr: { rhs: expr } })]),
+    ).toEqual([]);
+  });
 });
 
 describe("translucent_tie_order", () => {

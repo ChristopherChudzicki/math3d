@@ -27,17 +27,14 @@ const parseError = (parseable: Parameters<typeof parser.parse>[0]) => {
 describe("an accent makes a name of its own", () => {
   test.each([
     ["\\hat{e}", "e$hat"],
-    ["\\hat e", "e$hat"],
     ["\\hat{e}_{r}", "e$hat_r"],
     ["\\hat{e}_r", "e$hat_r"],
     ["\\hat{e_{r}}", "e$hat_r"],
-    ["\\hat{e_\\theta}", "e$hat_theta"],
+    ["\\hat{e_{\\theta}}", "e$hat_theta"],
     ["\\vec{v}", "v$vec"],
     ["\\bar{x}", "x$bar"],
     ["\\tilde{y}", "y$tilde"],
     ["\\hat{\\theta}", "theta$hat"],
-    ["\\hat\\theta", "theta$hat"],
-    ["\\hat{\\mathrm{e}}", "e$hat"],
     ["v_{\\hat{e}}", "v_e$hat"],
     ["\\hat{i}_1", "i$hat_1"],
   ])("%s is %s", (latex, name) => {
@@ -65,7 +62,7 @@ describe("a decorated name reads as any other name", () => {
       { x: 2, e$hat: 3 },
       12,
     ],
-    ["\\hat{e}(2)", { e$hat: (t: number) => t + 1 }, 3],
+    ["\\hat{e}\\left(2\\right)", { e$hat: (t: number) => t + 1 }, 3],
     ["x_{1}\\hat{e}", { x_1: 2, e$hat: 3 }, 6],
   ])("%s at %o", (latex, scope, expected) => {
     expect(evaluate(latex, scope)).toBeCloseTo(expected);
@@ -77,7 +74,7 @@ describe("a decorated name reads as any other name", () => {
     ).toHaveProperty("name", "e$hat_r");
     const f = parser.parse({
       type: "assignment",
-      lhs: "\\vec{r}(t)",
+      lhs: "\\vec{r}\\left(t\\right)",
       rhs: "2t",
     });
     expect(f).toHaveProperty("name", "r$vec");
@@ -95,9 +92,7 @@ describe("a decorated name reads as any other name", () => {
 
   test("is a derivative's variable", () => {
     expect(
-      parser
-        .parse("\\frac{\\partial \\hat{u}^3}{\\partial \\hat{u}}")
-        .toString(),
+      parser.parse("\\frac{\\partial\\hat{u}^3}{\\partial\\hat{u}}").toString(),
     ).toBe("diff($$f(u$0) = u$0 ^ (3), u$hat)");
   });
 });

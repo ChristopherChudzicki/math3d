@@ -20,7 +20,7 @@ test("left-hand parse errors are indicated on left-hand side", async () => {
 
 test("right-hand parse errors are indicated on right-hand side", async () => {
   const variable = makeItem(MIT.Variable, {
-    value: { lhs: "a", rhs: "123 + ", type: "assignment" },
+    value: { lhs: "a", rhs: "123+", type: "assignment" },
   });
   const scene = await seedDb.withSceneFromItems([variable]);
   const { store } = await renderTestApp(`/${scene.key}`);

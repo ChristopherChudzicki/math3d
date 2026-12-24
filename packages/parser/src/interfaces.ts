@@ -55,7 +55,8 @@ type ValidatedParseableObjs = {
     validate?: ParseValidate;
     /**
      * Which side skips the checks on user text: the left ("lhs") or both
-     * ("all"). An item function's left side is "lhs", parameters included.
+     * ("all"). An item function's left side is "lhs", though its
+     * parameters are still checked against the grammar for stored math.
      */
     appWritten?: "lhs" | "all";
   };

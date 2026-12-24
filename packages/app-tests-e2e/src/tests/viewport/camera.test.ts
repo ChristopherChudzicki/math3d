@@ -50,7 +50,10 @@ test("Setting camera position/target using UI coordinates", async ({
   scene.axis("x", { min: "-2", max: "2", scale: "1/2" });
   scene.axis("y", { min: "-4", max: "4", scale: "2" });
   scene.axis("z", { min: "-8", max: "8", scale: "3/2" });
-  scene.camera({ position: "[1, 3, 2]", target: "[-0.5, 2, 6]" });
+  scene.camera({
+    position: String.raw`\left[1,3,2\right]`,
+    target: String.raw`\left[-0.5,2,6\right]`,
+  });
   const key = await prepareScene(scene.json());
   await page.goto(`/${key}?renderer=mathbox`);
   const scales = new Vector3(1 / 2, 2, 3 / 2);
@@ -70,8 +73,8 @@ test("`useRelative: true` sets camera position/target using ThreeJS coordinates"
   scene.axis("y", { min: "-4", max: "4", scale: "2" });
   scene.axis("z", { min: "-8", max: "8", scale: "3/2" });
   scene.camera({
-    position: "[1, 3, 2]",
-    target: "[-0.5, 2, 6]",
+    position: String.raw`\left[1,3,2\right]`,
+    target: String.raw`\left[-0.5,2,6\right]`,
     useRelative: "true",
   });
   const key = await prepareScene(scene.json());
@@ -91,8 +94,8 @@ test("isOrthographic: true does a dollyZoom", async ({
   scene.axis("y", { min: "-4", max: "4", scale: "2" });
   scene.axis("z", { min: "-8", max: "8", scale: "3/2" });
   scene.camera({
-    position: "[1, 3, 2]",
-    target: "[-0.5, 2, 6]",
+    position: String.raw`\left[1,3,2\right]`,
+    target: String.raw`\left[-0.5,2,6\right]`,
     isOrthographic: "true",
   });
   const key = await prepareScene(scene.json());
@@ -119,8 +122,8 @@ test("isOrthographic: true does a dollyZoom with useRelative: true", async ({
   scene.axis("y", { min: "-4", max: "4", scale: "2" });
   scene.axis("z", { min: "-8", max: "8", scale: "3/2" });
   scene.camera({
-    position: "[1, 3, 2]",
-    target: "[-0.5, 2, 6]",
+    position: String.raw`\left[1,3,2\right]`,
+    target: String.raw`\left[-0.5,2,6\right]`,
     isOrthographic: "true",
     useRelative: "true",
   });

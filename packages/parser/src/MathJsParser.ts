@@ -1,6 +1,7 @@
 import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
 
+import { checkGrammar } from "@math3d/math-grammar";
 import { getDependencies } from "@math3d/mathjs-utils";
 import {
   AnonMathNode,
@@ -10,8 +11,9 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
+import { GrammarError, grammarMessage } from "./grammarError";
 import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
-import { lowerCases } from "./rules/casesRule";
+import { lowerCases, PieceError } from "./rules/casesRule";
 import { PRIME } from "./rules/primeRule";
 import { ParameterErrors } from "./rules/validateParameters";
 import { RESERVED_FUNCTIONS } from "./reservedNames";
@@ -67,9 +69,6 @@ const builtinNameError = (name: string) =>
     `${displayName(name)} is a built-in function; choose another name.`,
   );
 
-/** Its message replaces `INVALID_LHS` when a left side isn't ASCII. */
-class NonAsciiError extends Error {}
-
 /** The non-ASCII characters in `text`, each once, in order. */
 const nonAsciiChars = (text: string): string[] => [
   ...new Set([...text].filter((c) => (c.codePointAt(0) ?? 0) > 127)),
@@ -79,7 +78,7 @@ const assertAscii = (text: string) => {
   // primeRule rejects these with a message of its own.
   const chars = nonAsciiChars(text).filter((c) => !PRIME.test(c));
   if (chars.length > 0) {
-    throw new NonAsciiError(
+    throw new TextRuleError(
       `Math can't contain ${chars.map((c) => `"${c}"`).join(", ")}.`,
     );
   }
@@ -96,15 +95,6 @@ const assertNoAssignment = (tree: mjs.MathNode): void => {
       throw noDefinition(
         latexSpan(`${labelled(object)}${index ? labelled(index) : ""}`),
       );
-    }
-  });
-};
-
-/** Text a user wrote reads none of the app's own names, which start with `$$`. */
-const assertNoAppName = (tree: mjs.MathNode): void => {
-  tree.traverse((node) => {
-    if (math.isSymbolNode(node) && node.name.startsWith("$$")) {
-      throw new Error("Names starting with $$ are reserved.");
     }
   });
 };
@@ -149,6 +139,30 @@ class MathJsParser implements IMathJsParser {
     return expressionFinal;
   };
 
+  /**
+   * Text a user wrote is in the grammar for stored math (ADR-0014). If a text
+   * rule rejects the text too, its error is thrown: for `f'` it suggests
+   * `diff`, where the grammar has only a position.
+   */
+  private assertGrammar = (text: string): void => {
+    const check = checkGrammar(text);
+    if (check.ok) return;
+    // The rules are slow on text past a limit, and can overflow the stack.
+    if (check.reason === "grammar" || check.reason === "non-ascii") {
+      try {
+        assertAscii(text);
+        this.preprocess(text);
+      } catch (err) {
+        // Any other error is a rule tripping over text outside the grammar,
+        // as fractionRule does on `\frac{1}+2`: its message would mislead.
+        if (err instanceof TextRuleError || err instanceof PieceError) {
+          throw err;
+        }
+      }
+    }
+    throw new GrammarError(grammarMessage(text, check));
+  };
+
   private toTree = (text: string): mjs.MathNode => {
     assertAscii(text);
     const preprocessed = this.preprocess(text);
@@ -189,21 +203,18 @@ class MathJsParser implements IMathJsParser {
     rhs,
     validate,
     appWritten,
-  }: Omit<ValidatedParseableObjs["assignment"], "type">): readonly [
-    AnonMathNode,
-    mjs.MathNode,
-  ] => {
+    params: itemParams = [],
+  }: Omit<ValidatedParseableObjs["assignment"], "type"> & {
+    /** An item function's parameters: a user's text in a left side the app wrote. */
+    params?: string[];
+  }): readonly [AnonMathNode, mjs.MathNode] => {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
     try {
+      (appWritten ? itemParams : [lhs]).forEach(this.assertGrammar);
       const head = this.toTree(`${lhs} = 0`);
-      // Exactly a name or `name(params)`: none of `lhs` is in the body, and
-      // no `#` comment hides the right side.
-      if (
-        !isDefinition(head) ||
-        bodyOf(head).toString() !== "0" ||
-        lhs.includes("#")
-      ) {
+      // Exactly a name or `name(params)`: none of `lhs` is in the body.
+      if (!isDefinition(head) || bodyOf(head).toString() !== "0") {
         throw new AssignmentError(INVALID_LHS);
       }
       const params = math.isFunctionAssignmentNode(head) ? head.params : [];
@@ -233,12 +244,11 @@ class MathJsParser implements IMathJsParser {
         err instanceof AssignmentError
           ? err
           : new AssignmentError(
-              err instanceof NonAsciiError || err instanceof TextRuleError
-                ? err.message
-                : INVALID_LHS,
+              err instanceof TextRuleError ? err.message : INVALID_LHS,
             );
     }
     try {
+      if (appWritten !== "all") this.assertGrammar(rhs);
       const value = this.toTree(`x = ${rhs}`);
       // `x = 1; 2` parses as a block, not a definition.
       if (!math.isAssignmentNode(value)) {
@@ -246,7 +256,6 @@ class MathJsParser implements IMathJsParser {
       }
       if (appWritten !== "all") {
         assertNoAssignment(value.value);
-        assertNoAppName(value.value);
       }
       this.build(value);
     } catch (err) {
@@ -281,6 +290,7 @@ class MathJsParser implements IMathJsParser {
         rhs,
         validate,
         appWritten: "lhs",
+        params,
       });
       return [{ evaluate, dependencies }, mjsNode];
     } catch (err) {
@@ -304,6 +314,7 @@ class MathJsParser implements IMathJsParser {
     const errors: Record<number, Error> = {};
     params.forEach((param, i) => {
       try {
+        this.assertGrammar(param);
         this.preprocess(param);
       } catch (err) {
         if (err instanceof TextRuleError) {
@@ -353,10 +364,10 @@ class MathJsParser implements IMathJsParser {
     if (parseableObj.type === "array") {
       return this.parseArray(parseableObj);
     }
+    this.assertGrammar(parseableObj.expr);
     const tree = this.toTree(parseableObj.expr);
     // Before the tree rules: the derivative rule adds a definition of its own.
     assertNoAssignment(tree);
-    assertNoAppName(tree);
     return this.build(tree, parseableObj.validate);
   };
 

@@ -10,7 +10,10 @@ test.describe("Authorized user (dynamic)", () => {
     const scene = new SceneBuilder();
     scene //
       .folder({ description: "Folder 1" })
-      .point({ color: "orange", coords: "[1, 2, 3]" }, "F1_point");
+      .point(
+        { color: "orange", coords: String.raw`\left[1,2,3\right]` },
+        "F1_point",
+      );
     const key = await prepareScene(scene);
     await page.goto(`/${key}`);
     const app = new AppPage(page);

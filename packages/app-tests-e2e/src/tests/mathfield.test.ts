@@ -880,7 +880,7 @@ test.describe("The piece toolbar", () => {
     await setLatexWithCaret(mf, TWO_ROWS, "c");
     await expect(button(page, "Add piece below")).toBeDisabled();
     await expect(button(page, "Add piece above")).toBeEnabled();
-    // Any spelling the parser reads as "otherwise".
+    // Any spelling `isOtherwiseCondition` takes.
     await setLatexWithCaret(
       mf,
       String.raw`\begin{cases}a & b\\ c & \text{Otherwise}.\end{cases}`,
@@ -924,7 +924,11 @@ test.describe("The piece toolbar", () => {
     const scene = new SceneBuilder();
     scene.folder().variable({
       description: "Piecewise",
-      value: { type: "assignment", lhs: "f(x)", rhs: TWO_ROWS },
+      value: {
+        type: "assignment",
+        lhs: String.raw`f\left(x\right)`,
+        rhs: TWO_ROWS,
+      },
     });
     const key = await prepareScene(scene.json());
     await page.goto(`/${key}`);

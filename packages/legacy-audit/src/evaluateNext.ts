@@ -385,7 +385,7 @@ const rescalesFlatAxis = (use: ColorUse, bounds: unknown[][]) =>
 // The translator's wrap of a legacy Rainbow color body
 // (webserver/scenes/legacy_scene_utils/translate.py, `wrapped_at_one`).
 const WRAP_START = "\\operatorname{mod}\\left(";
-const WRAP_END = ", 1\\right)";
+const WRAP_END = ",1\\right)";
 
 const balanced = (text: string) => {
   let depth = 0;
