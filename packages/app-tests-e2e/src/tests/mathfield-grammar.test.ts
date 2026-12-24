@@ -75,8 +75,12 @@ const SPACE_AND_PUNCTUATION = Array.from({ length: 95 }, (_, i) =>
 const inTurn = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
   items.reduce((done, item) => done.then(() => step(item)), Promise.resolve());
 
+/** Presses `key`, a character or the name of a key or chord. */
+const press = async (page: Page, key: string) =>
+  page.keyboard.press(await onPlatform(page, chord(key)));
+
 const pressAll = (page: Page, keys: readonly string[]) =>
-  inTurn(keys, (key) => page.keyboard.press(chord(key)));
+  inTurn(keys, (key) => press(page, key));
 
 /** `checkGrammar`, and in each `\text{}` only letters, digits and single spaces. */
 const isInGrammar = (latex: string) =>
@@ -180,7 +184,7 @@ const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
   const values: string[] = [];
   await inTurn(keys, async (key) => {
     if (typeof key === "string") {
-      await page.keyboard.press(await onPlatform(page, chord(key)));
+      await press(page, key);
     } else if ("char" in key) await pressForeign(page, key.char);
     else if ("text" in key) await page.keyboard.insertText(key.text);
     else await layer.getByLabel(key.label, { exact: true }).click();
@@ -496,8 +500,6 @@ test.describe("An edit that would leave the grammar", () => {
       expected: String.raw`\frac{1}{\placeholder{}}`,
     },
   ];
-  // ctrl+z and ctrl+y are MathLive's undo and redo where the browser reports
-  // Windows, as Playwright's Desktop Chrome does on every host.
   const redo: Row = {
     name: "redo after one leaves the field as it was",
     keys: [..."x^2", SQUARED, "Control+y"],
@@ -721,6 +723,12 @@ test.describe("The caret stays out of a function's name", () => {
       ],
       expected: String.raw`2+y${typed}\left(x\right)`,
     },
+    // The selection's moving end is its left one, which only its direction says.
+    {
+      name: "Shift+Left twice from after a name takes in what is before it too",
+      keys: [..."2+floor", "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
+      expected: "2y",
+    },
     {
       name: "Shift+Left out of a name's script takes in the name and its script",
       keys: [..."floor^2", "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
@@ -871,11 +879,11 @@ test("The virtual keyboard's Greek page types letters, and capitals with shift",
   await page.getByRole("button", { name: "Enable math keyboard" }).click();
   const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
   await layer.getByText("αβγ").click();
-  const press = (letter: string) =>
+  const pressLetter = (letter: string) =>
     layer.locator(".MLK__keycap", { hasText: letter }).click();
-  await press("α");
+  await pressLetter("α");
   await layer.locator(".shift").click();
-  await press("Ω");
+  await pressLetter("Ω");
   await expect.poll(() => reportedLatex(mf)).toBe(String.raw`\alpha\Omega`);
 });
 
@@ -961,11 +969,9 @@ test.describe("Text pasted into a math field", () => {
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`x\cdot\left(t\right)2y`);
-    // ctrl+z is MathLive's undo where the browser reports Windows, as
-    // Playwright's Desktop Chrome does on every host.
-    await page.keyboard.press(await onPlatform(page, "Control+z"));
+    await press(page, "Control+z");
     await expect.poll(() => mf.evaluate(getLatex)).toBe(pasted);
-    await page.keyboard.press(await onPlatform(page, "Control+z"));
+    await press(page, "Control+z");
     await expect.poll(() => mf.evaluate(getLatex)).toBe("x+y");
   });
 
@@ -1037,7 +1043,7 @@ test.describe("Text pasted into a math field", () => {
     await expect.poll(() => mf.evaluate(getLatex)).toBe("2é+1");
     await pressAll(page, ["Shift+Home", "y"]);
     expect(await reportedLatex(mf)).toBe("y");
-    await page.keyboard.press(await onPlatform(page, "Control+z"));
+    await press(page, "Control+z");
     await expect.poll(() => reportedLatex(mf)).toBe("2é+1");
     await pressAll(page, ["Control+z", "Control+y"]);
     expect(await reportedLatex(mf)).toBe("2é+1");
