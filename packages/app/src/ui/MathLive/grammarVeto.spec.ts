@@ -6,8 +6,9 @@ import type { GrammarBreach, GrammarVeto, Refusal } from "./grammarVeto";
 import { inlineShortcuts } from "./options";
 
 /*
- * What needs no browser. MathLive's keyboard, the clipboard and the app's other
- * key handlers are in the E2E suite (mathfield-grammar.test.ts).
+ * What needs no browser. MathLive's keyboard, the browser's own clipboard events
+ * and the app's other key handlers are in the E2E suite
+ * (mathfield-grammar.test.ts).
  */
 
 let field: MathfieldElement;
@@ -248,12 +249,12 @@ test("a refused prime is a breach with its own reason", async () => {
   ]);
 });
 
-test("a paste is a breach each time it leaves the field outside the grammar", async () => {
+test("a paste is a breach when it takes the field out of the grammar", async () => {
   await type("k+");
   await paste("m");
   expect(breaches).toEqual([]);
   await paste("é");
-  // Typing in a field already outside is no breach.
+  // An edit of a field already outside is no breach.
   await type("n");
   await paste("t");
   expect(field.getValue()).toBe("k+mént");
@@ -265,7 +266,6 @@ test("a paste is a breach each time it leaves the field outside the grammar", as
       reason: "non-ascii",
       offset: 3,
     },
-    expect.objectContaining({ edit: "paste", text: "k+mént" }),
   ]);
 });
 
