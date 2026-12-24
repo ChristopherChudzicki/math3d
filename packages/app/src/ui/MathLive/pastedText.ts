@@ -10,8 +10,7 @@ import { writeScripts } from "./scriptChars";
  * lost.
  */
 
-// Private-use characters, since math is not written with them: were "⦗" and "⦘"
-// used for a root's index, a pasted `⦗x⦘` would come out as `[x]`.
+// Private-use characters, since math is not written with them.
 const ROW_BREAK = "\uE000";
 const ROUND_OPEN = "\uE001";
 const ROUND_CLOSE = "\uE002";
@@ -30,6 +29,16 @@ const STANDS_FOR: Record<string, string> = {
   [OPTION_CLOSE]: "]",
 };
 
+/** A bracket's size, such as the `\bigl` of `\bigl(x\bigr)`, if it has one. */
+const SIZE = String.raw`(?:\\[bB]igg?[lrm]?\s*)?`;
+// Lazy, or it would take in the closing bracket's size.
+const BODY = String.raw`([^()[\]]*?)`;
+/** An innermost `(…)` or `[…]`, with the "^", "_" or root it follows. */
+const PAIR = new RegExp(
+  String.raw`(?:(\^|_|\\sqrt)\s*)?(?<!\\)${SIZE}(?:\(${BODY}${SIZE}(?<!\\)\)|\[${BODY}${SIZE}(?<!\\)\])`,
+  "g",
+);
+
 /** Whether each brace in `latex` has its partner there too. */
 const hasBalancedBraces = (latex: string): boolean => {
   let depth = 0;
@@ -44,9 +53,12 @@ const hasBalancedBraces = (latex: string): boolean => {
 /**
  * `latex` with each plain `(…)` or `[…]` as a `\left…\right` fence, from the
  * innermost out, and braced if it is a script or under a root: the grammar
- * refuses `x^\left(2\right)`.
+ * refuses `x^\left(2\right)`. A size goes with its pair, or `\bigl(x\bigr)`
+ * would give `\bigl\left(x\bigr\right)`.
  */
 const fencePairs = (latex: string): string => {
+  // A stand-in already there would come out as LaTeX: U+E005 as a "[".
+  if (/[\uE000-\uE006]/.test(latex)) return latex;
   // Stand-ins for what is not to be matched: fences, and the brackets of a
   // row's spacing (`\\[2pt]`) and a root's index (`\sqrt[3]{x}`). Also for a row
   // break, whose backslash would seem to escape a bracket after it.
@@ -59,19 +71,15 @@ const fencePairs = (latex: string): string => {
     .replace(
       new RegExp(String.raw`(${ROW_BREAK}|\\sqrt\s*)\[([^[\]]*)\]`, "g"),
       `$1${OPTION_OPEN}$2${OPTION_CLOSE}`,
-    )
-    // Drops a bracket's size, or `\bigl(x\bigr)` would give
-    // `\bigl\left(x\bigr\right)`. Done last: without its size, the `[1,2]` of
-    // `\\\bigl[1,2\bigr]` would be taken for a row's spacing.
-    .replace(/\\[bB]igg?[lrm]?\s*(?=[()[\]])/g, "");
+    );
   let before: string;
   do {
     before = text;
     text = text.replace(
-      /(?:(\^|_|\\sqrt)\s*)?(?<!\\)(?:\(([^()[\]]*)(?<!\\)\)|\[([^()[\]]*)(?<!\\)\])/g,
+      PAIR,
       (pair, head?: string, round?: string, square?: string) => {
-        // A fence can't cross a brace: `0.5(x^{a)}` would become
-        // `0.5\left(x^{a\right)}`.
+        // A fence can't cross a brace: `2*(x^{a)}` would become
+        // `2\cdot \left(x^{a\right)}`.
         if (!hasBalancedBraces(round ?? square ?? "")) return pair;
         const fence =
           square === undefined
@@ -125,11 +133,13 @@ const rewritePastes = (mf: MathfieldElement): (() => void) => {
     const text = data.getData("text/plain");
     // MathLive strips "$$" and the like itself, but reads text in backticks as
     // AsciiMath.
-    const unquoted = text.trim().replace(/^`([^`]*)`$/, "$1");
+    const pasted = text.trim();
+    const unquoted = pasted.replace(/^`([^`]*)`$/, "$1");
     // Rewritten, `\begin{cases}(1&t>0)\end{cases}` would leave the grammar.
-    if (checkGrammar(unquoted).ok) return;
-    const rewritten = toGrammarSpelling(unquoted);
-    if (rewritten === unquoted) return;
+    const rewritten = checkGrammar(unquoted).ok
+      ? unquoted
+      : toGrammarSpelling(unquoted);
+    if (rewritten === pasted) return;
     const paste = pasteEvent(rewritten);
     // Left to MathLive, unrewritten: from an event with no text it would insert
     // nothing.

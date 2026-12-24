@@ -506,7 +506,7 @@ test.describe("An edit that would leave the grammar", () => {
       expected: String.raw`\left(x^2\right)^3`,
     },
     {
-      name: "a shortcut's conversion, which leaves the letters before it",
+      name: "a shortcut's conversion, with the letter that completes it",
       loaded: "(x",
       keys: ["Home", ..."sin"],
       expected: "si(x",
@@ -589,7 +589,7 @@ test.describe("An edit that would leave the grammar", () => {
   });
 
   // MathLive sends no event for the empty script a "_" adds.
-  test("is undone at the next key where MathLive reports none", async ({
+  test("is undone at the next key if MathLive doesn't report it", async ({
     page,
     prepareScene,
   }) => {
@@ -948,6 +948,8 @@ test.describe("Text pasted into a math field", () => {
       ["$$ h(v) $$", String.raw`h\left(v\right)`],
       [String.raw`\begin{equation*}2*t\end{equation*}`, String.raw`2\cdot t`],
       ["`a*b`", String.raw`a\cdot b`],
+      // Only its backticks are outside the grammar.
+      ["`\\left(x\\right)^2`", String.raw`\left(x\right)^2`],
       // Inside the grammar as it is; fenced, the pair would cross the "&".
       [
         String.raw`\begin{cases}(1&t>0)\end{cases}`,

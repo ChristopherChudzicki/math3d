@@ -65,16 +65,15 @@ test.each([
 ])("rewrites $name", ({ latex, expected }) => {
   expect(toGrammarSpelling(latex)).toBe(expected);
   expect(checkGrammar(expected)).toEqual({ ok: true });
-  // In Chromium the rewrite gets its own output too: changed again, the paste
-  // would be lost.
-  expect(toGrammarSpelling(expected)).toBe(expected);
 });
 
 // The grammar has no such root, but the parentheses are right once it is gone.
 test("fences parentheses around a root's index", () => {
-  expect(toGrammarSpelling(R`(\sqrt [3]{t})`)).toBe(
-    R`\left(\sqrt [3]{t}\right)`,
-  );
+  const expected = R`\left(\sqrt [3]{t}\right)`;
+  expect(toGrammarSpelling(R`(\sqrt [3]{t})`)).toBe(expected);
+  // Still outside the grammar, it is rewritten again when MathLive re-dispatches
+  // the paste: changed again, the paste would be lost in Chromium.
+  expect(toGrammarSpelling(expected)).toBe(expected);
 });
 
 test.each([
@@ -84,10 +83,15 @@ test.each([
   { name: "a times sign, which may mean a cross product", latex: "u×v" },
   { name: "half-open intervals", latex: R`(0,1]+[1,2)+(2,3]` },
   { name: "a row's spacing", latex: R`a\\[2pt]b` },
+  // Without its size, the "[0,1" would be read as the row's spacing.
+  {
+    name: "sizes on brackets it doesn't fence",
+    latex: R`a\\\bigl[0,1\bigr)`,
+  },
   { name: "a parenthesis with no partner", latex: R`(q` },
   { name: "a pair that ends inside a script", latex: R`0.5(x^{a)}` },
   { name: "a pair across two groups", latex: R`\frac{[1}{2]}` },
-  { name: "brackets from outside ASCII", latex: "⟦0,1⟧+⦗x⦘" },
+  { name: "the characters it uses as stand-ins", latex: "\uE001x\uE002" },
 ])("keeps $name", ({ latex }) => {
   expect(toGrammarSpelling(latex)).toBe(latex);
 });
