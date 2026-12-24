@@ -1,4 +1,5 @@
-import { test, expect, vi } from "vitest";
+import { assert, test, expect, vi } from "vitest";
+import { checkGrammar } from "@math3d/math-grammar";
 import * as Sentry from "@sentry/react";
 
 type Transport = ReturnType<NonNullable<Sentry.BrowserOptions["transport"]>>;
@@ -63,8 +64,8 @@ const takeMetrics = async () => {
 };
 
 test("a refused edit is counted with the text on both sides of the failure", async () => {
-  const before = String.raw`\beta+`.repeat(1000);
-  const after = String.raw`+\beta`.repeat(1000);
+  const before = "+".repeat(1000);
+  const after = "-".repeat(1000);
   countGrammarBreach({
     edit: "insert",
     character: "é",
@@ -94,8 +95,8 @@ test("a refused edit is counted with the text on both sides of the failure", asy
 test.each([
   {
     name: "starts at the failure if nothing is before it",
-    text: `é${"k".repeat(149)}`,
-    excerpt: `é${"k".repeat(99)}`,
+    text: `é${"+".repeat(149)}`,
+    excerpt: `é${"+".repeat(99)}`,
   },
   {
     name: "holds no half of an emoji cut in two",
@@ -116,4 +117,28 @@ test.each([
     attributes: { edit: { value: "paste" }, excerpt: { value: excerpt } },
   });
   expect(metric).not.toHaveProperty("attributes.character");
+});
+
+test.each([
+  {
+    name: "letters and digits, but not the grammar's commands",
+    text: String.raw`\frac{x_1}{2k}+\sin\left(t\right)+é`,
+    excerpt: String.raw`\frac{a_0}{0a}+\sin\left(a\right)+é`,
+  },
+  {
+    name: "a command the grammar lacks, but not the one it stopped at",
+    text: String.raw`C:\Users\sam\notes`,
+    excerpt: String.raw`a:\Users\aaa\aaaaa`,
+  },
+  {
+    name: "letters outside ASCII, but not the character it stopped at",
+    text: "é+Zoë",
+    excerpt: "é+aaa",
+  },
+])("the excerpt masks $name", async ({ text, excerpt }) => {
+  const check = checkGrammar(text);
+  assert(!check.ok);
+  countGrammarBreach({ edit: "paste", character: null, text, ...check });
+  const [metric] = await takeMetrics();
+  expect(metric).toMatchObject({ attributes: { excerpt: { value: excerpt } } });
 });

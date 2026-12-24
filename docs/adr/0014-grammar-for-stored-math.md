@@ -196,7 +196,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 2,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
 6. **Editing loaded text.** For each of the four kinds of bracket, `( )`, `[ ]`, `{ }` and `| |`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
 
-Beside the tests, the editor counts in Sentry each edit it refuses and each paste it keeps outside the grammar, with the text around the failure. Production is also to report when a field that has lost focus holds text outside the grammar.
+Beside the tests, the editor counts in Sentry each edit it refuses and each paste it keeps outside the grammar, with the text around the failure. Its letters and digits are masked, apart from the grammar's commands and the command or character the grammar stopped at. Production is also to report when a field that has lost focus holds text outside the grammar.
 
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 

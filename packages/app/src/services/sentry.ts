@@ -1,3 +1,4 @@
+import { GRAMMAR_WORDS } from "@math3d/math-grammar";
 import * as Sentry from "@sentry/react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { APP_VERSION } from "@/config/version";
@@ -35,6 +36,18 @@ export const traceRouter = (router: AnyRouter) => {
  */
 const EXCERPT_REACH = 100;
 
+/**
+ * `excerpt` with each letter as "a" and each digit as "0": a paste can be the
+ * wrong clipboard, and `C:\Users\sam` would be sent as it is. Kept: the
+ * grammar's own commands, and the command or character at `failure`.
+ */
+const masked = (excerpt: string, failure: number): string =>
+  excerpt.replace(/\\[a-zA-Z]+|[^]/gu, (token, index: number) =>
+    index === failure || GRAMMAR_WORDS.has(token.slice(1))
+      ? token
+      : token.replace(/\p{L}/gu, "a").replace(/\p{N}/gu, "0"),
+  );
+
 /** Counts an edit a math field refused, or a paste it kept outside the grammar. */
 export const countGrammarBreach = (breach: GrammarBreach) => {
   const { edit, character, reason, offset, text } = breach;
@@ -45,9 +58,10 @@ export const countGrammarBreach = (breach: GrammarBreach) => {
   const start = Math.max(0, offset - EXCERPT_REACH);
   // A cut through an emoji leaves half of its surrogate pair, for which Sentry
   // may reject every metric sent along with this one.
-  const excerpt = text
-    .slice(start, offset + EXCERPT_REACH)
-    .replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, "");
+  const excerpt = masked(
+    text.slice(start, offset + EXCERPT_REACH),
+    offset - start,
+  ).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, "");
   Sentry.metrics.count(name, 1, {
     attributes: {
       edit,
