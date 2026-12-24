@@ -147,8 +147,13 @@ class MathJsParser implements IMathJsParser {
   private assertGrammar = (text: string): void => {
     const check = checkGrammar(text);
     if (check.ok) return;
+    // At an environment the grammar's message is the one to show. A pasted
+    // `\left\{\begin{array}…\right.` has a null delimiter too, whose message
+    // says to delete a closing bracket that doesn't show.
+    const atEnvironment = text.startsWith("\\begin", check.offset);
     // The rules are slow on text past a limit, and can overflow the stack.
-    if (check.reason === "grammar" || check.reason === "non-ascii") {
+    const isShort = check.reason === "grammar" || check.reason === "non-ascii";
+    if (isShort && !atEnvironment) {
       try {
         assertAscii(text);
         this.preprocess(text);

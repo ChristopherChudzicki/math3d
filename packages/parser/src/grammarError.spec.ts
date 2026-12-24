@@ -34,6 +34,11 @@ describe("text outside the grammar is an error that says what and where", () => 
       R`x_\operatorname{a}`,
       R`Math can't have "\operatorname" here, after "x_".`,
     ],
+    // `\operatorname` alone starts math.
+    [
+      R`\operatorname*{max}`,
+      R`"\operatorname*" isn't supported (at the start).`,
+    ],
     [R`\sqrt{x`, R`This ends too soon: something is missing after "\sqrt{x".`],
     // A long text shows from the start of a command.
     [
@@ -70,6 +75,10 @@ describe("text outside the grammar is an error that says what and where", () => 
       R`\sqrt[3]{x}`,
       R`Only square roots are supported. For another root, use a power, like x^(1/3).`,
     ],
+    [
+      R`1+\begin{pmatrix}1\end{pmatrix}`,
+      R`"pmatrix" isn't supported (after "1+"). For a piecewise function, type cases.`,
+    ],
   ])("%s has a message that says how to fix it", (latex, message) => {
     expect(errorOf(latex)).toEqual(new GrammarError(message));
   });
@@ -102,6 +111,17 @@ describe("a rule that rejects the text has the message", () => {
     [R`\begin{cases}1&2&3\end{cases}`, PieceError],
   ])("%s", (latex, RuleError) => {
     expect(errorOf(latex)).toBeInstanceOf(RuleError);
+  });
+
+  // The null delimiter's own message says to delete a closing bracket, and
+  // none shows.
+  test("but not one about what surrounds an unsupported environment", () => {
+    const pasted = R`\left\{\begin{array}{ll}1&x>0\\2&x\le0\end{array}\right.`;
+    expect(errorOf(pasted)).toEqual(
+      new GrammarError(
+        R`"array" isn't supported (after "\left\{"). For a piecewise function, type cases.`,
+      ),
+    );
   });
 
   test("non-ASCII characters are all named, wherever the grammar stops", () => {

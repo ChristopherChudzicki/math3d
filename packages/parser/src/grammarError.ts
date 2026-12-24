@@ -36,6 +36,9 @@ const TAKES_ARGUMENT =
 const STRUCTURE =
   /^\\(?:begin|end|left|right|text|operatorname|mathrm|placeholder)$/;
 
+/** An environment outside the grammar, which has `cases`, `dcases` and `rcases`. */
+const UNKNOWN_ENVIRONMENT = /^\\begin\{(?![dr]?cases\})([^{}]*)\}/;
+
 /** Letters, digits and spaces are all these hold. */
 const IN_WORD = /\\(?:text|operatorname|mathrm)\{[^{}]*$/;
 
@@ -80,7 +83,8 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
   const before = text.slice(0, offset).match(TOKEN) ?? [];
   const last = before.at(-1) ?? "";
   const where = last ? `after "${tail(before)}"` : "at the start";
-  const [token] = text.slice(offset).match(TOKEN) ?? [];
+  const rest = text.slice(offset);
+  const [token] = rest.match(TOKEN) ?? [];
   if (token === undefined) {
     return `This ends too soon: something is missing ${where}.`;
   }
@@ -97,6 +101,13 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
     if (token === "*") {
       return `Delete the "*" ${where} and type it again.`;
     }
+  }
+  const [, environment] = rest.match(UNKNOWN_ENVIRONMENT) ?? [];
+  if (environment) {
+    return `"${environment}" isn't supported (${where}). For a piecewise function, type cases.`;
+  }
+  if (rest.startsWith("\\operatorname*")) {
+    return `"\\operatorname*" isn't supported (${where}).`;
   }
   const alone = checkGrammar(token);
   // `\sqrt` alone stops after its name, for want of an argument.
