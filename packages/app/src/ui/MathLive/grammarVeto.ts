@@ -7,7 +7,7 @@ import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
  * would is undone, or, for a deletion, widened. MathLive alone lets a deleted
  * "y" turn `x^2y^3` into `x^2^3`. Three exceptions:
  *
- * - A paste stays: undone, a pasted `[1,2,3]` would vanish instead of being
+ * - A paste stays: undone, a pasted `2é+1` would vanish instead of being
  *   there to correct.
  * - A field already outside takes any edit: undoing would refuse even the
  *   Backspaces that correct a loaded `2*t`.

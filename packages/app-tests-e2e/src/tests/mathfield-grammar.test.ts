@@ -919,6 +919,10 @@ test.describe("Text pasted into a math field", () => {
       ["$$ h(v) $$", String.raw`h\left(v\right)`],
       [String.raw`\begin{equation*}2*t\end{equation*}`, String.raw`2\cdot t`],
       ["`a*b`", String.raw`a\cdot b`],
+      [
+        String.raw`[1,(2)]+\left [3,4\right ]`,
+        String.raw`\left[1,\left(2\right)\right]+\left[3,4\right]`,
+      ],
       // MathLive keeps text pasted into an empty field as it came.
       ["a + b", "a+b"],
     ];
@@ -1004,13 +1008,15 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await paste(page, "[1, 2, (3)]");
-    const rewritten = String.raw`[1, 2, \left(3\right)]`;
+    await paste(page, String.raw`\mathrm{e}^(2 t)`);
+    const rewritten = String.raw`\mathrm{e}^{\left(2 t\right)}`;
     await expect.poll(() => mf.evaluate(getLatex)).toBe(rewritten);
     expect(isInGrammar(rewritten)).toBe(false);
     await page.keyboard.press("y");
     // MathLive drops the idle spaces at the first edit.
-    expect(await reportedLatex(mf)).toBe(String.raw`[1,2,\left(3\right)]y`);
+    expect(await reportedLatex(mf)).toBe(
+      String.raw`\mathrm{e}^{\left(2t\right)}y`,
+    );
   });
 
   test("lands whole when it holds a character the grammar refuses, and can be edited", async ({

@@ -5,37 +5,55 @@ import { writeScripts } from "./scriptChars";
  * MathLive (0.111) inserts pasted text as it reads it, so ordinary math from
  * elsewhere, such as `g(t)` or `2*t`, lands outside the stored-math grammar.
  * So a paste is rewritten first. What the rewrites can't bring inside the
- * grammar stays in the field, which shows it as an error.
+ * grammar, such as `\mathrm{e}^2`, stays in the field, or the paste would be
+ * lost.
  */
 
 /**
- * `latex` with each plain `(…)` as `\left(…\right)`, from the innermost out,
- * and braced if it is a script or under a root: the grammar refuses
- * `x^\left(2\right)`.
+ * `latex` with each plain `(…)` or `[…]` as a `\left…\right` fence, from the
+ * innermost out, and braced if it is a script or under a root: the grammar
+ * refuses `x^\left(2\right)`.
  */
-const fenceParens = (latex: string): string => {
-  // Stand-ins, so that a pair already fenced is not matched again.
-  let text = latex.replaceAll("\\left(", "⟮").replaceAll("\\right)", "⟯");
+const fencePairs = (latex: string): string => {
+  // Stand-ins, so that these are not matched: a fence, and the brackets of a
+  // row's spacing (`\\[2pt]`) or a root's index (`\sqrt[3]{x}`). A row break is
+  // one too, or its backslash would escape the bracket after it.
+  let text = latex
+    .replaceAll("\\\\", "⏎")
+    .replace(/\\left\s*\(/g, "⟮")
+    .replace(/\\right\s*\)/g, "⟯")
+    .replace(/\\left\s*\[/g, "⟦")
+    .replace(/\\right\s*\]/g, "⟧")
+    .replace(/(⏎|\\sqrt\s*)\[([^[\]]*)\]/g, "$1⦗$2⦘");
   let before: string;
   do {
     before = text;
     text = text.replace(
-      /(?:(\^|_|\\sqrt)\s*)?(?<!\\)\(([^()]*)(?<!\\)\)/g,
-      (_pair, head: string | undefined, body: string) =>
-        head ? `${head}{⟮${body}⟯}` : `⟮${body}⟯`,
+      /(?:(\^|_|\\sqrt)\s*)?(?<!\\)(?:\(([^()[\]]*)(?<!\\)\)|\[([^()[\]]*)(?<!\\)\])/g,
+      (_pair, head?: string, round?: string, square?: string) => {
+        const fence = square === undefined ? `⟮${round}⟯` : `⟦${square}⟧`;
+        return head ? `${head}{${fence}}` : fence;
+      },
     );
   } while (text !== before);
-  return text.replaceAll("⟮", "\\left(").replaceAll("⟯", "\\right)");
+  return text
+    .replaceAll("⟮", "\\left(")
+    .replaceAll("⟯", "\\right)")
+    .replaceAll("⟦", "\\left[")
+    .replaceAll("⟧", "\\right]")
+    .replaceAll("⦗", "[")
+    .replaceAll("⦘", "]")
+    .replaceAll("⏎", "\\\\");
 };
 
 /**
- * `latex` with fenced parentheses, superscript characters as scripts, and
+ * `latex` with fenced brackets, superscript characters as scripts, and
  * `\cdot` for `*` and mathjs's `.*`. Not for the star of `\begin{equation*}`,
  * nor of `a\*b`, which would become a line break and the letters "cdot"; nor
  * for a "×", which between vectors means the cross product.
  */
 const toGrammarSpelling = (latex: string): string =>
-  fenceParens(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "));
+  fencePairs(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "));
 
 /**
  * A paste of `text`, in a new event, since a paste's own data can't be written.

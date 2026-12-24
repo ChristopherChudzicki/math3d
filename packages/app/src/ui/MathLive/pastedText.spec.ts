@@ -18,6 +18,21 @@ test.each([
     expected: R`\left[\left(u\right),v\right]`,
   },
   {
+    name: "square brackets, and a pair and a call inside them",
+    latex: R`[[1,g(t)],[3,4]]`,
+    expected: R`\left[\left[1,g\left(t\right)\right],\left[3,4\right]\right]`,
+  },
+  {
+    name: "a fence with a space before each bracket",
+    latex: R`\left (3-t\right )+\left [1,2\right ]`,
+    expected: R`\left(3-t\right)+\left[1,2\right]`,
+  },
+  {
+    name: "a parenthesis straight after a row break",
+    latex: R`\begin{cases}1&t>2\\(t+1)^2&t<0\end{cases}`,
+    expected: R`\begin{cases}1&t>2\\\left(t+1\right)^2&t<0\end{cases}`,
+  },
+  {
     name: "an exponent in parentheses, which it braces",
     latex: R`2^(n+1)k`,
     expected: R`2^{\left(n+1\right)}k`,
@@ -48,11 +63,18 @@ test.each([
   expect(toGrammarSpelling(expected)).toBe(expected);
 });
 
+// The grammar has no such root, but the parentheses are right once it is gone.
+test("fences parentheses around a root's index", () => {
+  expect(toGrammarSpelling(R`(\sqrt[3]{t})`)).toBe(R`\left(\sqrt[3]{t}\right)`);
+});
+
 test.each([
   { name: "a starred environment", latex: R`\begin{align*}2x\end{align*}` },
   { name: "a star Markdown escapes", latex: R`a\*b` },
   { name: "escaped parentheses, which mark math", latex: R`\(x+1\)` },
   { name: "a times sign, which may mean a cross product", latex: "u×v" },
+  { name: "a half-open interval", latex: R`(0,1]` },
+  { name: "a row's spacing", latex: R`a\\[2pt]b` },
   { name: "a parenthesis with no partner", latex: R`(q` },
 ])("keeps $name", ({ latex }) => {
   expect(toGrammarSpelling(latex)).toBe(latex);
