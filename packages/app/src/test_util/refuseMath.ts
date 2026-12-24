@@ -18,8 +18,8 @@ const refuseMath =
           ...["body", "payload", "items", index, items[index].type],
           ...["properties", property],
         ],
-        msg: "Not in the grammar for stored math: reading stops at index 1.",
-        ctx: { itemId: id, field: property, reason: "grammar", offset: 1 },
+        msg: "Math text must be in the grammar; index 1 is not (grammar)",
+        ctx: { reason: "grammar", offset: 1 },
       };
     });
     return HttpResponse.json({ detail }, { status: 422 });

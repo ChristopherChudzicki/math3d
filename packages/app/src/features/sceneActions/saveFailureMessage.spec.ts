@@ -18,8 +18,13 @@ const refusal = (...fields: [number, string][]) =>
       detail: fields.map(([index, property]) => ({
         type: "math_grammar",
         loc: [
-          ...["body", "payload", "items", index, items[index].type],
-          ...["properties", property],
+          "body",
+          "payload",
+          "items",
+          index,
+          "TYPE",
+          "properties",
+          property,
         ],
       })),
     },
@@ -40,9 +45,26 @@ describe("saveFailureMessage", () => {
     );
   });
 
+  test("names an item without a description by its type", () => {
+    const unnamed = [makeItem(MIT.Point, { description: "" })];
+    expect(saveFailureMessage(refusal([0, "coords"]), unnamed)).toBe(
+      "Couldn’t save. The math for Coordinates in “Point” has an error. Fix it, then save again.",
+    );
+  });
+
+  test("words a refused share as one", () => {
+    const message = saveFailureMessage(refusal([1, "opacity"]), items, {
+      action: "share",
+    });
+    expect(message).toBe(
+      "Couldn’t share. The math for Opacity in “Wind” has an error. Fix it, then share again.",
+    );
+  });
+
   test("is the usual message for any other failure, or the one given", () => {
     const error = new ApiError(500, { detail: "boom" }, new Response());
     expect(saveFailureMessage(error, items)).toBe(failureMessage(error));
-    expect(saveFailureMessage(error, items, "Try again.")).toBe("Try again.");
+    const otherwise = "Try again.";
+    expect(saveFailureMessage(error, items, { otherwise })).toBe(otherwise);
   });
 });

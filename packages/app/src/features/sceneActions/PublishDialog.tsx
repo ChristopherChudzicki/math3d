@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { sceneLink } from "@/services/navigation/links";
 import * as Sentry from "@sentry/react";
 import { isApiFailure, useCreateScene } from "@math3d/api";
-import type { MathItem } from "@math3d/mathitem-configs";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
 import { settleDraftAfterSave } from "@/store/scene/drafts/storage";
@@ -96,16 +95,15 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
   const headings = HEADINGS[mode];
   const copyRef = useRef<HTMLButtonElement>(null);
 
-  // The items of the last publish, which a refusal names by their position.
-  const sentItems = useRef<MathItem[]>([]);
   const describeFailure = (err: unknown) =>
-    saveFailureMessage(err, sentItems.current);
+    saveFailureMessage(err, select.sceneInfo(store.getState()).items, {
+      action: mode === "share" ? "share" : "save",
+    });
 
   const publish = async (newTitle: string) => {
     const state = store.getState();
     const { revision, loadCount, draftId } = state.scene;
     const { items, itemOrder } = select.sceneInfo(state);
-    sentItems.current = items;
     const snapshot = { title: newTitle, items, itemOrder };
     const result = await createScene.mutateAsync(snapshot);
     // The user moved on to another scene while this was in flight. The draft

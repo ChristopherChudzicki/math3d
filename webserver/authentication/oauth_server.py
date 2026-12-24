@@ -27,8 +27,7 @@ SCENES_READ_SCOPE = "scenes:read"
 def may_use_cli(user) -> bool:
     """
     Staff only, for now (ADR-0013): a shared approval link can still talk
-    someone into approving another person's code, and nothing checks the math
-    a token posts.
+    someone into approving another person's code.
     """
     return user.is_staff
 

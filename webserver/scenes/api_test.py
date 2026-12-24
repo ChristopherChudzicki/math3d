@@ -15,13 +15,14 @@ from django.test import Client
 
 from authentication.factories import CustomUserFactory, issue_access_token
 from authentication.oauth_server import SCENES_READ_SCOPE
+from main.api import MAX_ERRORS_LISTED
 from scenes.factories import ExampleSceneFactory, SceneFactory
 from scenes.legacy_scene_utils.migrate_scene import (
     UntranslatableScene,
     migrate_scene,
     translate_legacy_scene,
 )
-from scenes.math_refusals import MAX_LISTED, REFUSED_METRIC
+from scenes.math_refusals import REFUSED_METRIC
 from scenes.models import LegacyScene, Scene
 from scenes.schemas.math_items import MathText
 from scenes.tests.data import default_scene
@@ -369,26 +370,22 @@ def test_post_refuses_math_outside_the_grammar_naming_item_field_and_position():
                 *("body", "payload", "items", 0, "EXPLICIT_SURFACE"),
                 *("properties", "expr", "rhs"),
             ],
-            "msg": "Not in the grammar for stored math: reading stops at index 1.",
-            "ctx": {
-                "itemId": "1",
-                "field": "expr.rhs",
-                "reason": "grammar",
-                "offset": 1,
-            },
+            "msg": "Math text must be in the grammar; index 1 is not (grammar)",
+            "ctx": {"reason": "grammar", "offset": 1},
         }
     ]
     assert not Scene.objects.exists()
 
 
 @pytest.mark.django_db
-def test_post_lists_no_more_than_the_first_refused_fields():
+def test_post_lists_no_more_than_the_first_refused_fields(sentry_envelopes):
     body = _body_with_formula("2*x")
     surface = body["items"][0]
-    body["items"] = [{**surface, "id": str(n)} for n in range(MAX_LISTED + 1)]
+    body["items"] = [{**surface, "id": str(n)} for n in range(MAX_ERRORS_LISTED + 1)]
     response = Client().post(SCENES_URL, data=body, content_type="application/json")
-    listed = [error["ctx"]["itemId"] for error in response.json()["detail"]]
-    assert listed == [str(n) for n in range(MAX_LISTED)]
+    listed = [error["loc"][3] for error in response.json()["detail"]]
+    assert listed == list(range(MAX_ERRORS_LISTED))
+    assert len(_refusals_counted(sentry_envelopes)) == MAX_ERRORS_LISTED
 
 
 def _refusals_counted(envelopes) -> list[dict]:
@@ -757,8 +754,8 @@ def test_patch_refuses_items_with_math_outside_the_grammar():
 
 
 @pytest.mark.django_db
-def test_patch_without_items_checks_no_math():
-    # A scene stored with math outside the grammar can still be renamed.
+def test_a_scene_saved_with_math_outside_the_grammar_can_be_read_and_renamed():
+    # Saving it and answering with it validate its math too, unrefused.
     me = CustomUserFactory.create()
     stored = _body_with_formula("2*x")
     scene = SceneFactory.create(
@@ -766,6 +763,7 @@ def test_patch_without_items_checks_no_math():
     )
     client = Client()
     client.force_login(me)
+    assert client.get(_detail(scene.key)).status_code == 200
     response = client.patch(
         _detail(scene.key), data={"title": "Renamed"}, content_type="application/json"
     )

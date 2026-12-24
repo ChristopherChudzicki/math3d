@@ -18,10 +18,14 @@ from pydantic import (
     Field,
     RootModel,
     TypeAdapter,
+    ValidationInfo,
 )
 from pydantic_core import PydanticCustomError
 
+from scenes.math_grammar import check_grammar
+
 NON_ASCII_MATH = "non_ascii_math"
+MATH_GRAMMAR = "math_grammar"
 
 
 def _ascii_only(text: str) -> str:
@@ -35,9 +39,29 @@ def _ascii_only(text: str) -> str:
     )
 
 
+def _in_grammar_if_posted(text: str, info: ValidationInfo) -> str:
+    """Refuse math outside the grammar (ADR 0014), in a request body only:
+    saved scenes hold such math, and each read and save validates them."""
+    context = info.context or {}
+    # django-ninja passes the request with a body, and the status too with a
+    # response.
+    if "request" not in context or "response_status" in context:
+        return text
+    refusal = check_grammar(text)
+    if refusal is None:
+        return text
+    raise PydanticCustomError(
+        MATH_GRAMMAR,
+        "Math text must be in the grammar; index {offset} is not ({reason})",
+        {"reason": refusal.reason, "offset": refusal.offset},
+    )
+
+
 # The parser reads `γ` and `\gamma` as different names, and MathLive rewrites
 # `γ` as `\gamma` when a field is edited, so math text is stored as ASCII.
-MathText = Annotated[str, AfterValidator(_ascii_only)]
+MathText = Annotated[
+    str, AfterValidator(_ascii_only), AfterValidator(_in_grammar_if_posted)
+]
 
 
 class MathItemType(str, Enum):

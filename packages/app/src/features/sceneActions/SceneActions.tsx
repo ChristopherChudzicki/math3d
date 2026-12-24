@@ -357,10 +357,8 @@ const SceneActions: React.FC = () => {
       // The scene stays dirty, so Save stays available to retry. The mutation
       // cache reports API failures.
       if (!isApiFailure(err)) Sentry.captureException(err);
-      // A refusal names an item, which a scene loaded since may not have.
-      const sameScene = store.getState().scene.loadCount === loadCount;
       toastFailedSave(
-        sameScene ? saveFailureMessage(err, items, SAVE_FAILED) : SAVE_FAILED,
+        saveFailureMessage(err, items, { otherwise: SAVE_FAILED }),
       );
     } finally {
       setSaving(false);

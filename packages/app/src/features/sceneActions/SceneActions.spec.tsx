@@ -264,28 +264,6 @@ test("a save refused for its math names the item and field", async () => {
   );
 });
 
-test("a save refused after another scene loads names no item", async () => {
-  const me = await seedDb.withUser();
-  const point = makeItem(MIT.Point);
-  const scene = await seedDb.withSceneFromItems([point], { author: me.id });
-  const other = await seedDb.withSceneFromItems([]);
-  const gate = Promise.withResolvers<void>();
-  server.use(
-    http.patch(urls.scenes.detail, async (info) => {
-      await gate.promise;
-      return refuseMath([point.id, "coords"])(info);
-    }),
-  );
-  const { router } = await renderTestApp(`/${scene.key}`, { user: me });
-  await renameScene(`${scene.title} edited`);
-  await user.click(await primary());
-
-  await navigateTo(router, `/${other.key}`);
-  gate.resolve();
-
-  await expectToast("Couldn’t save your changes. Try again.");
-});
-
 test("saving again closes a failed save's toast", async () => {
   server.use(
     http.patch(urls.scenes.detail, () =>

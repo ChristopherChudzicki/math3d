@@ -13,7 +13,6 @@ from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from main.ninja_auth import (
-    has_bearer_token,
     scenes_read_token_auth,
     scenes_write_token_auth,
     session_auth,
@@ -24,7 +23,6 @@ from scenes.legacy_scene_utils.migrate_scene import (
     legacy_title,
     migrate_scene,
 )
-from scenes.math_refusals import refuse_math_outside_grammar
 from scenes.models import SCENE_KEY_PATTERN, LegacyScene, Scene
 from scenes.schemas import (
     LegacySceneInSchema,
@@ -43,13 +41,6 @@ logger = logging.getLogger(__name__)
 scenes_router = Router()
 me_router = Router()
 examples_router = Router()
-
-
-def _checked_items(request, payload: SceneCreateSchema | ScenePatchSchema) -> list:
-    """The payload's items as stored, or a 422 if their math is outside the grammar."""
-    items = [item.model_dump(mode="json") for item in payload.items]
-    refuse_math_outside_grammar(items, by_token=has_bearer_token(request))
-    return items
 
 
 def _require_owner(scene: Scene, request, action: str) -> None:
@@ -86,7 +77,7 @@ def create_scene(request, payload: SceneCreateSchema):
     scenes_write_token_auth(request)
     author = request.user if request.user.is_authenticated else None
     scene = Scene(
-        items=_checked_items(request, payload),
+        items=[item.model_dump(mode="json") for item in payload.items],
         item_order=payload.item_order,
         archived=payload.archived,
         author=author,
@@ -174,7 +165,7 @@ def update_scene(request, key: str, payload: ScenePatchSchema):
     _require_owner(scene, request, "modify")
     data = payload.dict(exclude_unset=True)
     if "items" in data:
-        scene.items = _checked_items(request, payload)
+        scene.items = [item.model_dump(mode="json") for item in payload.items]
     if "item_order" in data:
         scene.item_order = data["item_order"]
     if "title" in data:
