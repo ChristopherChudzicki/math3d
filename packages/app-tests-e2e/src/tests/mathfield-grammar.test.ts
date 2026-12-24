@@ -482,6 +482,13 @@ test.describe("An edit that would leave the grammar", () => {
       keys: [..."ab", "ArrowLeft", REFUSED, "c"],
       expected: "acb",
     },
+    // In Firefox this text arrives as a composition, with no keydown, and
+    // MathLive deletes the selection as the composition starts.
+    {
+      name: "a character over a selection, and the selection stays",
+      keys: [..."x+y", "Shift+ArrowLeft", REFUSED],
+      expected: "x+y",
+    },
     {
       name: "a character in text, and the caret stays in the text",
       keys: [..."otherwise", REFUSED, "z"],

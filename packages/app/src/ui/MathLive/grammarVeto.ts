@@ -262,6 +262,10 @@ const keepInGrammar = (
   mf.addEventListener(
     "compositionstart",
     () => {
+      // MathLive deletes a selection next, as part of the edit to come: else a
+      // refused "é" would take the selected `y` of `x+y` with it.
+      checkEdit();
+      isKeyDown = true;
       isComposing = true;
     },
     options,
