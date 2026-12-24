@@ -12,6 +12,9 @@ const MATH_FIELD_TESTS = [
   "**/virtual-keyboard-in-popover.test.ts",
 ];
 
+/** In CI the longest math-field test has run past the default 30s in WebKit. */
+const MATH_FIELD_TIMEOUT = 60_000;
+
 /**
  * The files that draw the 3D scene. It is on for every test here and off for
  * every other test (the `page` fixture in `src/fixtures/users.ts`).
@@ -72,12 +75,14 @@ export default defineConfig({
     {
       name: "firefox",
       testMatch: MATH_FIELD_TESTS,
+      timeout: MATH_FIELD_TIMEOUT,
       use: { ...devices["Desktop Firefox"] },
       dependencies: ["setup"],
     },
     {
       name: "webkit",
       testMatch: MATH_FIELD_TESTS,
+      timeout: MATH_FIELD_TIMEOUT,
       use: { ...devices["Desktop Safari"] },
       dependencies: ["setup"],
     },
