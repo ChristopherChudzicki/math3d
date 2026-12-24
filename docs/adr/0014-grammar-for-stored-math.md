@@ -214,7 +214,9 @@ Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured 
 6. The parser's four fixes, with the rest of test 1, and the production report of a field left outside.
 7. The API refuses text outside the grammar and reports each refusal to Sentry. The editor shows a refusal on its field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused.
 
-The parser's check does not ship before the editor's step, or typing `2.5cos(2x)` or `sech(x)` shows an error. An unsaved draft stays in the browser for 7 days and no migration reaches it, so one from before the editor's step can show errors when restored.
+The parser's check ships in a later release than the editor's step. Before it, typing `2.5cos(2x)` or `sech(x)` would show an error. In the same release, the second migration would run before anyone has the new editor, and a tab still open on the old one could save `f(x)` or `2*x` after it, an error for everyone who opens the scene. Production takes the latest release candidate cut from `main`, so the check stays off `main` until the editor's step is released.
+
+An unsaved draft stays in the browser for 7 days and no migration reaches it, so one from before the editor's step can show errors when restored.
 
 ### Changing the grammar later
 
@@ -233,7 +235,7 @@ The parser's check does not ship before the editor's step, or typing `2.5cos(2x)
   - 65 of those scenes (148 views; the most-viewed has 25) hold a string the parser's rules read. That bounds the scenes that newly show an error: a string they read may still not evaluate, as `a\times b` does not.
   - The other 73 showed one before the parser checked the grammar. One of them has 14,376 views and uses `\int`, which stays outside on purpose: nothing reads an integral.
   - A copy of any of the 138 saves only once those fields are changed.
-- **5 fields of this app's own scenes stay outside too**, in 4 of the 103 scenes in a copy from 2026-12-13. Each is a root with a fence where its braces belong, `\sqrt\left(x\right)`, which the parser's rules read, so each newly shows an error.
+- **5 fields of this app's own scenes stay outside too**, in 4 of the 103 scenes in a copy from 2026-12-13. Each is a root with a fence where its braces belong, `\sqrt\left(x\right)`, which the parser's rules read, so each newly shows an error. All four are QA seed scenes whose files already hold `\sqrt{x}`, so loading those files again corrects them.
 - **The parser's first two fixes turn 8 more strings from read to error**, in 21 scenes (49 views). They are inside the grammar, such as `\left[\left[1,2,3],[4,5,6\right]\right]`.
 - **The example scenes are a third of all legacy views**, and they are seed files, which the translator never touches. Their text is edited by hand, so each edit is checked for meaning as well as form.
 - **A command is in the table or it is refused.** A new shortcut whose command is missing fails test 2.
