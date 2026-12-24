@@ -934,8 +934,8 @@ test.describe("Text pasted into a math field", () => {
     });
   });
 
-  // Firefox, which this suite doesn't run, takes no `clipboardData` here.
-  test("is inserted, and stays, where a new paste event can carry no text", async ({
+  // No browser this suite runs is such a one, so the constructor is replaced.
+  test("is inserted as it is, and stays, where a new paste event can carry no text", async ({
     page,
     prepareScene,
   }) => {
@@ -947,7 +947,7 @@ test.describe("Text pasted into a math field", () => {
     });
     await page.keyboard.press("x");
     await paste(page, "é*2");
-    await expect.poll(() => reportedLatex(mf)).toBe(String.raw`xé\cdot2`);
+    await expect.poll(() => reportedLatex(mf)).toBe("xé*2");
   });
 
   test("replaces a selection, leaves the caret after it, and is one undo step", async ({

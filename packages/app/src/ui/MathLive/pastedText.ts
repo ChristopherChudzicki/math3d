@@ -73,21 +73,6 @@ const pasteEvent = (text: string): ClipboardEvent | null => {
   return event.clipboardData?.getData("text/plain") === text ? event : null;
 };
 
-/** Inserts `text`, reported as a paste so that `keepInGrammar` lets it stay. */
-const insertPasted = (mf: MathfieldElement, text: string) => {
-  const report = (type: string) =>
-    mf.dispatchEvent(
-      new InputEvent(type, {
-        inputType: "insertFromPaste",
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  report("beforeinput");
-  mf.insert(text, { silenceNotifications: true });
-  report("input");
-};
-
 /**
  * Rewrites math pasted into `mf`, then hands it to MathLive's own paste, which
  * makes it one undo step. After `mf.insert`, undoing a "+" typed after the
@@ -105,12 +90,13 @@ const rewritePastes = (mf: MathfieldElement): (() => void) => {
     const unquoted = text.trim().replace(/^`([^`]*)`$/, "$1");
     const rewritten = toGrammarSpelling(unquoted);
     if (rewritten === unquoted) return;
+    const paste = pasteEvent(rewritten);
+    // MathLive then pastes the text as it is. From an event with no text it
+    // would insert nothing, and the paste would be lost.
+    if (!paste) return;
     event.preventDefault();
     event.stopPropagation();
-    const paste = pasteEvent(rewritten);
-    // Without the text, MathLive would insert nothing, and the paste be lost.
-    if (paste) event.composedPath()[0].dispatchEvent(paste);
-    else insertPasted(mf, rewritten);
+    event.composedPath()[0].dispatchEvent(paste);
   };
   mf.addEventListener("paste", onPaste, { capture: true });
   return () => mf.removeEventListener("paste", onPaste, { capture: true });
