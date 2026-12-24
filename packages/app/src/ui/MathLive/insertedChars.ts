@@ -3,8 +3,7 @@ import { writeScripts } from "./scriptChars";
 
 /**
  * `character` in the grammar's spelling. MathLive writes "×" as `\times`, and a
- * `*` with no key pressed, as from an input method, as `x*`; the grammar
- * refuses both. A pressed `*` is a shortcut for `\cdot` (options.ts).
+ * `*` as itself; the grammar refuses both.
  */
 const respelled = (character: string): string =>
   /^[*×]$/.test(character) ? "\\cdot" : writeScripts(character);

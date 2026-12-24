@@ -473,12 +473,6 @@ test.describe("An edit that would leave the grammar", () => {
     keys: [..."x^2", SQUARED, "Control+y"],
     expected: "x^2",
   };
-  // MathLive keeps the "*" as an undo step of its own.
-  const undo: Row = {
-    name: "undo after a * crosses the plain * its shortcut replaced",
-    keys: [..."a*", "Control+z"],
-    expected: "a",
-  };
   const SCRIPTS = "x^2y^3";
   const afterY = ["End", ...Array(3).fill("ArrowLeft")];
   const deletions: Row[] = [
@@ -546,7 +540,7 @@ test.describe("An edit that would leave the grammar", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    const rows = [...undone, undo, redo, ...deletions];
+    const rows = [...undone, redo, ...deletions];
     expect(await failedRows(page, mf, rows)).toEqual([]);
   });
 

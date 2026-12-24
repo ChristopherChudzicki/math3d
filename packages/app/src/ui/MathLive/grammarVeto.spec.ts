@@ -73,16 +73,7 @@ const run = async (command: Selector) => {
 const select = (from: number, to: number) =>
   Object.assign(field, { selection: { ranges: [[from, to]] } });
 
-const OUTSIDE = /[é*]/;
-
-test("undo and redo step past the plain * that a \\cdot was typed as", async () => {
-  await type("a*");
-  await run("undo");
-  expect(field.getValue()).toBe("a");
-  await run("redo");
-  expect(field.getValue()).toBe(String.raw`a\cdot`);
-  expect(reported.filter((value) => OUTSIDE.test(value))).toEqual([]);
-});
+const OUTSIDE = /é/;
 
 // MathLive makes an undo step of each run of like characters.
 test("undo steps past each part of a refused insert, to the edit before it", async () => {

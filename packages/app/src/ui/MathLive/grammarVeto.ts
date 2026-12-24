@@ -139,9 +139,8 @@ const keepInGrammar = (
   /**
    * Repeats an undo or redo that left the field outside the grammar, on a value
    * it never held, until it reaches one it can stay on. MathLive's history has
-   * such values: the "a*" before a shortcut turns the "*" into `\cdot`, each
-   * part of an insert, and refused edits. A step back to `before`'s value would
-   * look like an undo that did nothing.
+   * such values: each part of an insert, and refused edits. A step back to
+   * `before`'s value would look like an undo that did nothing.
    */
   const stepPast = (before: State, command: "undo" | "redo") => {
     const canStep = () => (command === "undo" ? mf.canUndo() : mf.canRedo());

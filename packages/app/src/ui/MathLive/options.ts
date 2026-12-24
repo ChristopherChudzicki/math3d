@@ -126,8 +126,6 @@ const shortcuts = {
   grad: "\\operatorname{grad}",
   curl: "\\operatorname{curl}",
   div: "\\operatorname{div}",
-  // operators
-  "*": "\\cdot",
   // relations and logic. A name containing `and`, `or` or `not` is split, as
   // `cos` splits `cost`, unless a longer shortcut (`norm`, `floor`) wins.
   "<=": "\\le",
