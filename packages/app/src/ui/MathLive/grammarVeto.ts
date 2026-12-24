@@ -1,12 +1,11 @@
 import type { MathfieldElement, Selection } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
-import { nonAsciiChars } from "@math3d/parser";
 import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 /*
  * Typing never takes a field out of the stored-math grammar: an edit that
- * would is undone, or, for a deletion, widened. MathLive alone lets a "²"
- * after `x^2` write `x^2^{2}`. Three exceptions:
+ * would is undone, or, for a deletion, widened. MathLive alone lets a deleted
+ * "y" turn `x^2y^3` into `x^2^3`. Three exceptions:
  *
  * - A paste stays: undone, a pasted `[1,2,3]` would vanish instead of being
  *   there to correct.
@@ -14,11 +13,10 @@ import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
  *   Backspaces that correct a loaded `2*t`.
  * - Undo and redo may go back to a value the field was left with outside.
  *
- * No one MathLive (0.111) event follows every edit before the next key:
- * `input` comes from a timer, and "^" fires none. So the check runs on
- * `input`; at each keydown, or on a busy page the late undo would take the
- * keys typed since with it; and when the field loses focus, or "x²^" and a
- * click elsewhere would leave `x^{2}^{}`. `beforeinput` records the kind of
+ * MathLive (0.111) fires `input` from a timer. So the check runs on `input`;
+ * at each keydown, or on a busy page the late undo would take the keys typed
+ * since with it; and when the field loses focus, or the late undo would open
+ * its notice beside a field just left. `beforeinput` records the kind of
  * edit, since `input` reports MathLive's own paste into math as inserted text.
  */
 
@@ -35,20 +33,33 @@ type Refusal = {
 
 type GrammarVeto = {
   /**
-   * Checks the field after an edit, and undoes one that took it out of the
-   * grammar. True when it did, so there is nothing to report.
+   * Checks the field after an edit, and undoes or widens one that took it out
+   * of the grammar. True when there is no edit to report to the app.
    */
-  undoIfRefused: () => boolean;
-  /** Accepts the field as it is, after the app set its value or pasted into it. */
-  settle: () => void;
+  checkEdit: () => boolean;
+  /** Accepts the field as it is, after the app set its value. */
+  accept: () => void;
   stop: () => void;
 };
 
-/** The field's value, with characters outside ASCII as commands (γ → \gamma). */
+/**
+ * The field's value, or MathLive's own spelling of it if only that is in the
+ * grammar: text put into an empty field stays as it came (`γ`, `a + b`) until
+ * the next edit.
+ */
 const asCommands = (mf: MathfieldElement): string => {
   const value = mf.getValue();
-  return nonAsciiChars(value).length ? mf.getValue("latex-unstyled") : value;
+  if (checkGrammar(value).ok) return value;
+  const respelled = mf.getValue("latex-unstyled");
+  return checkGrammar(respelled).ok ? respelled : value;
 };
+
+/**
+ * Whether the field holds what may be typed. The grammar takes the prime that
+ * a "'" writes, `x^{\prime}`, but the parser reads none.
+ */
+const isAllowed = (latex: string) =>
+  checkGrammar(latex).ok && !/\\(double)?prime/.test(latex);
 
 /**
  * The end of the script on the atom that ends at `offset`, or null. `offset`
@@ -79,7 +90,7 @@ const keepInGrammar = (
 ): GrammarVeto => {
   const read = (): State => ({
     value: mf.getValue(),
-    ok: checkGrammar(asCommands(mf)).ok,
+    ok: isAllowed(asCommands(mf)),
     selection: mf.selection,
   });
   let settled = read();
@@ -169,7 +180,7 @@ const keepInGrammar = (
     return false;
   };
 
-  const undoIfRefused = (report = onRefusal): boolean => {
+  const checkEdit = (report = onRefusal): boolean => {
     // A limit: what an input method reports while composing is not checked.
     // MathLive deletes a selection as composing starts, so undoing that would
     // put it back beside the composed text: "a" composed over the "y" of
@@ -220,10 +231,10 @@ const keepInGrammar = (
 
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
-  mf.addEventListener("keydown", () => undoIfRefused(), options);
+  mf.addEventListener("keydown", () => checkEdit(), options);
   // Not capturing: MathLive stops the event, once it reaches its own input, if
   // the field is to keep the focus, as for a press on the virtual keyboard.
-  mf.addEventListener("blur", () => undoIfRefused(() => {}), {
+  mf.addEventListener("blur", () => checkEdit(() => {}), {
     signal: controller.signal,
   });
   mf.addEventListener(
@@ -254,8 +265,8 @@ const keepInGrammar = (
     options,
   );
   return {
-    undoIfRefused: () => undoIfRefused(),
-    settle: accept,
+    checkEdit: () => checkEdit(),
+    accept,
     stop: () => controller.abort(),
   };
 };

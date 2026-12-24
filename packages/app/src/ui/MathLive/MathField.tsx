@@ -8,10 +8,10 @@ import { stepOutForClosers } from "./closers";
 import { keepCaretOutOfNames } from "./functionNames";
 import { asCommands, keepInGrammar } from "./grammarVeto";
 import type { GrammarVeto } from "./grammarVeto";
+import { respellInserted } from "./insertedChars";
 import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
 import { refusalNotices } from "./refusalNotices";
-import { swallowRefusedKeys } from "./swallowedKeys";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -103,12 +103,9 @@ const MathField = (props: MathfieldProps) => {
     vetoRef.current = veto;
     const stops = [
       veto.stop,
-      swallowRefusedKeys(mf, notices.show),
+      respellInserted(mf),
       stepOutForClosers(mf),
-      rewritePastes(mf, {
-        onPasted: veto.settle,
-        onRefusal: notices.show,
-      }),
+      rewritePastes(mf),
       keepCaretOutOfNames(mf),
       notices.stop,
     ];
@@ -159,12 +156,12 @@ const MathField = (props: MathfieldProps) => {
       if (value?.endsWith("?") && !mfValue.endsWith("?")) {
         mf.executeCommand("moveToPreviousWord");
       }
-      vetoRef.current?.settle();
+      vetoRef.current?.accept();
     }
   }, [mf, value, reports]);
 
   const handleInput: OnMathFieldChange = (e) => {
-    if (vetoRef.current?.undoIfRefused()) return;
+    if (vetoRef.current?.checkEdit()) return;
     const field = e.currentTarget;
     const { inputType } = e.nativeEvent as InputEvent;
     // MathLive keeps text typed or pasted into an empty field as it came:
@@ -180,7 +177,7 @@ const MathField = (props: MathfieldProps) => {
       const { position } = field;
       field.setValue(commands);
       field.position = position; // the same symbols, so the same position
-      vetoRef.current?.settle();
+      vetoRef.current?.accept();
     }
     countReport();
     onChange?.(e);

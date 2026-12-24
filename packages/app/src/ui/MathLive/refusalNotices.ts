@@ -1,37 +1,23 @@
 import type { MathfieldElement } from "mathlive";
-import { checkGrammar } from "@math3d/math-grammar";
 import { showNotice } from "@/ui/Toast/toasts";
-import { ACCEPTED_CHARS } from "./acceptedChars";
-import { TEXT_CHARS } from "./atoms";
 import type { Refusal } from "./grammarVeto";
-
-const TEXT_CHAR = new RegExp(`^[${TEXT_CHARS}]$`);
-
-/**
- * Whether math can't hold `character` anywhere. A bar can be in math, as a
- * fence, though the grammar refuses it alone.
- */
-const isNeverMath = (character: string) =>
-  character !== "|" &&
-  !ACCEPTED_CHARS.has(character) &&
-  !checkGrammar(character).ok;
 
 /** What to say of a refusal in a field in `mode`, or null for nothing. */
 const refusalMessage = (
   mode: MathfieldElement["mode"],
   { character }: Refusal,
 ): string | null => {
-  // A second space: nothing worth a message.
-  if (character === " ") return null;
+  // A second space, or a backslash, which math ignores too (`vetoLatexMode`).
+  if (character === " " || character === "\\") return null;
   if (character !== null) {
     if (mode === "text") {
-      if (!TEXT_CHAR.test(character)) {
+      if (/[^a-zA-Z0-9]/.test(character)) {
         return "Text here can hold only the letters a–z, digits and spaces.";
       }
     } else if (/^['’′″]$/.test(character)) {
       return "Primes aren’t supported. For a derivative, type diff.";
-    } else if (isNeverMath(character)) {
-      return `Math can’t contain “${character}”.`;
+    } else {
+      return `“${character}” can’t go here.`;
     }
   }
   return "That edit isn’t supported here, so it was undone.";

@@ -85,6 +85,18 @@ const reset = async (page: Page, mf: Locator, latex = "") => {
   }, latex);
 };
 
+/**
+ * The field's value once MathLive has reported the last key. It fires `input`
+ * from a timer, and the app rewrites some values there.
+ */
+const reportedLatex = (mf: Locator) =>
+  mf.evaluate(
+    (el: MathfieldElement) =>
+      new Promise<string>((resolve) => {
+        setTimeout(() => resolve(el.getValue()));
+      }),
+  );
+
 const SWEEPS = [
   { where: "alone in an empty field", before: [], mode: "math", typed: "+" },
   {
@@ -108,7 +120,7 @@ SWEEPS.forEach(({ where, before, mode, typed }) => {
       await pressAll(page, before);
       expect(await mf.evaluate((el: MathfieldElement) => el.mode)).toBe(mode);
       await page.keyboard.press(chord(char));
-      const latex = await mf.evaluate(getLatex);
+      const latex = await reportedLatex(mf);
       values.push(latex);
       if (!isInGrammar(latex)) outside.push(`${char} gives ${latex}`);
     });
@@ -117,18 +129,6 @@ SWEEPS.forEach(({ where, before, mode, typed }) => {
     expect(outside).toEqual([]);
   });
 });
-
-/**
- * The field's value once MathLive has reported the last key. It fires `input`
- * from a timer, and the app rewrites some values there.
- */
-const reportedLatex = (mf: Locator) =>
-  mf.evaluate(
-    (el: MathfieldElement) =>
-      new Promise<string>((resolve) => {
-        setTimeout(() => resolve(el.getValue()));
-      }),
-  );
 
 /**
  * A key to press, a character with a key of its own on another keyboard, the
@@ -141,34 +141,24 @@ const virtual = (label: string) => ({ label });
 const inserted = (text: string) => ({ text });
 
 /** Presses a key that types `char`, which Playwright's US keyboard lacks. */
-const pressForeign = async (page: Page, char: string, held = {}) => {
+const pressForeign = async (page: Page, char: string) => {
   const cdp = await page.context().newCDPSession(page);
-  const event = { key: char, ...held };
   await Promise.all([
     cdp.send("Input.dispatchKeyEvent", {
-      ...event,
+      key: char,
       type: "keyDown",
       text: char,
     }),
-    cdp.send("Input.dispatchKeyEvent", { ...event, type: "keyUp" }),
+    cdp.send("Input.dispatchKeyEvent", { key: char, type: "keyUp" }),
   ]);
 };
-
-/**
- * What option+O types on a Mac. With alt held, the keydown filter leaves a
- * character outside ASCII to MathLive.
- */
-const OPTION_O = "ø";
-const pressOptionO = (page: Page) =>
-  pressForeign(page, OPTION_O, { code: "KeyO", modifiers: 1 });
 
 /** The field's value after each key of `keys`. */
 const valuesWhileTyping = async (page: Page, mf: Locator, keys: Key[]) => {
   const layer = page.locator(".ML__keyboard .MLK__layer.is-visible");
   const values: string[] = [];
   await inTurn(keys, async (key) => {
-    if (key === OPTION_O) await pressOptionO(page);
-    else if (typeof key === "string") await page.keyboard.press(chord(key));
+    if (typeof key === "string") await page.keyboard.press(chord(key));
     else if ("char" in key) await pressForeign(page, key.char);
     else if ("text" in key) await page.keyboard.insertText(key.text);
     else await layer.getByLabel(key.label, { exact: true }).click();
@@ -200,20 +190,16 @@ const failedRows = async (page: Page, mf: Locator, rows: Row[]) => {
   return failed;
 };
 
-test("A key whose text the grammar refuses is swallowed", async ({
+test("A key whose text the grammar refuses changes nothing", async ({
   page,
   prepareScene,
 }) => {
   const cases: [name: string, keys: Key[], expected: string][] = [
     // In text mode the "y" would be text; a prime would be a superscript.
     ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
-    // Undoing it, rather than cancelling its key, would end the run of shortcut
-    // letters.
-    [
-      "in math mode: an accented letter, within a shortcut",
-      [..."si", foreign("é"), "n"],
-      String.raw`\sin`,
-    ],
+    // A limit, not a goal: undoing the "#" ends MathLive's run of shortcut
+    // letters, so these are the letters and not \sin.
+    ["in math mode: a # within a shortcut", [..."si#n"], "sin"],
     // MathLive's default binding switches to text mode, where "y" would be
     // text.
     ["in math mode: shift+alt+T", ["Shift+Alt+KeyT", "y"], "y"],
@@ -228,7 +214,6 @@ test("A key whose text the grammar refuses is swallowed", async ({
       [..."otherwise  x", "ArrowLeft", " ", "ArrowLeft", " "],
       String.raw`\text{otherwise x}`,
     ],
-    // MathLive alone writes this space into the text, twice.
     [
       "in math mode: a space just before text",
       [..."otherwise", "Home", " "],
@@ -287,22 +272,27 @@ test.describe("The notice beside the field", () => {
     const mf = await focusEmptyCoords(page, prepareScene);
     const IN_TEXT =
       "Text here can hold only the letters a–z, digits and spaces.";
-    const UNDONE = "That edit isn’t supported here, so it was undone.";
     // No two in a row say the same.
     const cases: [keys: Key[], message: string][] = [
-      [[foreign("é")], "Math can’t contain “é”."],
+      [[foreign("é")], "“é” can’t go here."],
       // Typed for "'" where punctuation is made curly.
-      [[foreign("’")], "Primes aren’t supported. For a derivative, type diff."],
-      // With no keydown, so undone; MathLive writes it as "\#".
-      [[inserted("#")], "Math can’t contain “#”."],
+      [
+        [inserted("’")],
+        "Primes aren’t supported. For a derivative, type diff.",
+      ],
+      // MathLive writes it as "\#".
+      [["#"], "“#” can’t go here."],
       [[..."otherwise", "*"], IN_TEXT],
-      // A character, but one that math can contain elsewhere.
-      [[..."sin", inserted("(")], UNDONE],
+      // A character that math can contain elsewhere.
+      [[..."sin", inserted("(")], "“(” can’t go here."],
       [[..."otherwise", inserted("é")], IN_TEXT],
-      // It lands elsewhere, so it isn't named.
-      [[..."x^2", foreign("²")], UNDONE],
+      [[..."x^2", foreign("²")], "“²” can’t go here."],
       [["'"], "Primes aren’t supported. For a derivative, type diff."],
-      [[..."{x|"], UNDONE],
+      // A deletion, which would leave two exponents side by side.
+      [
+        [..."sqrtx^2", "ArrowRight", "ArrowRight", "^", "3", "Home", "Delete"],
+        "That edit isn’t supported here, so it was undone.",
+      ],
     ];
     await inTurn(cases, async ([keys, message]) => {
       await reset(page, mf);
@@ -326,18 +316,6 @@ test.describe("The notice beside the field", () => {
     await page.keyboard.press("'");
     await expect(notices(page)).toHaveText(/^Primes/);
     await page.keyboard.press("Tab");
-    // Well before it would close by itself.
-    await expect(notices(page)).toHaveText("", { timeout: 2000 });
-  });
-
-  test("closes with the field", async ({ page, prepareScene }) => {
-    await focusEmptyCoords(page, prepareScene);
-    await page.keyboard.press("'");
-    await expect(notices(page)).toHaveText(/^Primes/);
-    await page
-      .getByTestId("settings-1")
-      .getByRole("button", { name: "Remove Item" })
-      .click();
     // Well before it would close by itself.
     await expect(notices(page)).toHaveText("", { timeout: 2000 });
   });
@@ -450,7 +428,7 @@ test.describe("An edit that would leave the grammar", () => {
     // MathLive's undo step there is the "x", not the empty field.
     {
       name: "a character in a field just emptied",
-      keys: ["x", "Backspace", OPTION_O, "y"],
+      keys: ["x", "Backspace", foreign("é"), "y"],
       expected: "y",
     },
     {
@@ -466,7 +444,7 @@ test.describe("An edit that would leave the grammar", () => {
     // MathLive reports no edit for "^".
     {
       name: "a character in the superscript just opened",
-      keys: ["x", "^", OPTION_O, "2"],
+      keys: ["x", "^", foreign("é"), "2"],
       expected: "x^2",
     },
   ];
@@ -568,25 +546,6 @@ test.describe("An edit that would leave the grammar", () => {
     expect(values).toEqual(["x", "x", ""]);
   });
 
-  // MathLive reports no edit for "^", which no later key follows here.
-  test("is undone when the field loses focus, which stays where it went", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await valuesWhileTyping(page, mf, ["x", foreign("²"), "^"]);
-    expect(isInGrammar(await mf.evaluate(getLatex))).toBe(false);
-    const other = page
-      .getByTestId("settings-1")
-      .getByRole("textbox", { name: "Description" });
-    await other.click();
-    await page.keyboard.press("End");
-    await page.keyboard.type("q");
-    await expect(other).toHaveValue("SomePointq");
-    expect(await reportedLatex(mf)).toBe("x^{2}");
-    await expect(notices(page)).toHaveText("");
-  });
-
   test("is allowed in a field loaded outside it", async ({
     page,
     prepareScene,
@@ -612,7 +571,7 @@ test.describe("An edit that would leave the grammar", () => {
     // Sent without waiting for each other. No chords: their keys would mix.
     await Promise.all([
       page.keyboard.press("x"),
-      pressOptionO(page),
+      pressForeign(page, "é"),
       ...[..."y-1"].map((key) => page.keyboard.press(key)),
     ]);
     await expect.poll(() => reportedLatex(mf)).toBe("xy-1");
@@ -856,7 +815,7 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    const cases: [pasted: string, expected: string, before?: string[]][] = [
+    const cases: [pasted: string, expected: string][] = [
       ["g(t) = 2*t", String.raw`g\left(t\right)=2\cdot t`],
       [
         String.raw`\sin(2(u + 1))`,
@@ -867,35 +826,15 @@ test.describe("Text pasted into a math field", () => {
       ["$$ h(v) $$", String.raw`h\left(v\right)`],
       [String.raw`\begin{equation*}2*t\end{equation*}`, String.raw`2\cdot t`],
       ["`a*b`", String.raw`a\cdot b`],
-      // Into text, where typing takes letters, digits and single spaces.
-      [
-        " if (t > 0)\n",
-        String.raw`\text{otherwise if t 0 }`,
-        [..."otherwise "],
-      ],
+      // MathLive keeps text pasted into an empty field as it came.
+      ["a + b", "a+b"],
     ];
-    await inTurn(cases, async ([pasted, expected, before = []]) => {
+    await inTurn(cases, async ([pasted, expected]) => {
       await reset(page, mf);
-      await pressAll(page, before);
       await paste(page, pasted);
       await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
       expect(isInGrammar(expected)).toBe(true);
     });
-  });
-
-  test("into text says when it leaves out more than spaces", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await pressAll(page, [..."otherwise"]);
-    await paste(page, " a\n");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`\text{otherwise a }`);
-    await expect(notices(page)).toHaveText("");
-    await paste(page, "b>0");
-    await expect(notices(page)).toHaveText(/^Text here can hold only/);
   });
 
   test("replaces a selection, leaves the caret after it, and is one undo step", async ({
@@ -919,6 +858,23 @@ test.describe("Text pasted into a math field", () => {
     await expect.poll(() => mf.evaluate(getLatex)).toBe("x+y");
   });
 
+  // MathLive undoes an `insert` together with the typing beside it.
+  test("is its own undo step, straight after typing", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await page.keyboard.press("x");
+    await paste(page, "2*t");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`x2\cdot t`);
+    const undos = ["+", "Control+z", "Control+z"];
+    expect(await valuesWhileTyping(page, mf, undos)).toEqual([
+      String.raw`x2\cdot t+`,
+      String.raw`x2\cdot t`,
+      "x",
+    ]);
+  });
+
   // Setting the field's whole value would close the open parenthesis around
   // everything after it.
   test("leaves a parenthesis typed before it open, for a ) typed after it", async ({
@@ -940,11 +896,12 @@ test.describe("Text pasted into a math field", () => {
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     await paste(page, "[1, 2, (3)]");
-    const rewritten = String.raw`[1,2,\left(3\right)]`;
+    const rewritten = String.raw`[1, 2, \left(3\right)]`;
     await expect.poll(() => mf.evaluate(getLatex)).toBe(rewritten);
     expect(isInGrammar(rewritten)).toBe(false);
     await page.keyboard.press("y");
-    expect(await reportedLatex(mf)).toBe(`${rewritten}y`);
+    // MathLive drops the idle spaces at the first edit.
+    expect(await reportedLatex(mf)).toBe(String.raw`[1,2,\left(3\right)]y`);
   });
 
   // Text the rewrites don't change is left to MathLive's own paste.

@@ -26,7 +26,7 @@ const mount = (loaded = "") => {
   reported = [];
   veto = keepInGrammar(field, (refusal) => refusals.push(refusal));
   field.addEventListener("input", () => {
-    if (!veto.undoIfRefused()) reported.push(field.getValue());
+    if (!veto.checkEdit()) reported.push(field.getValue());
   });
 };
 
@@ -94,6 +94,16 @@ test("undo steps past each part of a refused insert, to the edit before it", asy
   expect(reported.filter((value) => OUTSIDE.test(value))).toEqual([]);
 });
 
+test("an edit not reported when the field loses focus is undone, with no notice", async () => {
+  await type("a");
+  sink.textContent = "é";
+  sink.dispatchEvent(new InputEvent("input", { data: "é" }));
+  field.dispatchEvent(new FocusEvent("blur"));
+  expect(field.getValue()).toBe("a");
+  await reports();
+  expect(refusals).toEqual([]);
+});
+
 // "_" changes the value and keeps MathLive's redo steps.
 test("redo onto a refused value changes nothing, even after a _", async () => {
   await type("x+");
@@ -131,7 +141,7 @@ test.each([
     origin: "set by the app",
     open: () => {
       field.setValue("2é");
-      veto.settle();
+      veto.accept();
     },
   },
 ])(
