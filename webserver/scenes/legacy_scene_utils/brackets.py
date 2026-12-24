@@ -2,7 +2,8 @@
 
 MathLive pairs a retyped ``[`` with a ``\\right]`` but not with a plain ``]``,
 so deleting and retyping the ``[`` of a plain ``[…]`` leaves a stray ``]`` and an
-error in the field. The parser reads both forms alike.
+error in the field. The grammar for stored math (ADR 0014) refuses the plain
+form.
 
 Kept as written: a root's index, as in ``\\sqrt[3]{x}``; a row gap in a
 ``cases`` or ``array``, as in ``\\\\[4pt]``; a ``[`` closed by another bracket or
@@ -14,7 +15,7 @@ import re
 from scenes.legacy_scene_utils.definitions import map_math
 from scenes.legacy_scene_utils.latex_tokens import SPACE, Group, Node, fold, text
 
-# A row gap's dimension, as the parser's `casesRule` reads one.
+# A row gap's dimension: `[4pt]`.
 _ROW_GAP = re.compile(r"\[\s*-?[\d.]+\s*[a-z]{2}\s*\]")
 
 

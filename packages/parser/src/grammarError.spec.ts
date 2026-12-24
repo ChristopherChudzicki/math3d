@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { MAX_DEPTH, MAX_LENGTH } from "@math3d/math-grammar";
+import type { MathNode } from "@math3d/mathscope";
 import { GrammarError } from "./grammarError";
 import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
@@ -160,6 +161,68 @@ describe("what a user wrote is checked", () => {
   });
 });
 
-test("no text spells a name of the app's own, which starts with $$", () => {
-  expect(parser.parse(R`\$\$q`).dependencies).toEqual(new Set(["$", "$q"]));
+describe("in every role, the grammar keeps out what the rules can't take", () => {
+  type Parsed = Parameters<typeof parser.parse>[0];
+  const ROLES: Record<string, (text: string) => Parsed> = {
+    "an expression": (expr) => ({ type: "expr", expr }),
+    "an array's item": (item) => ({ type: "array", items: [item] }),
+    "a right side": (rhs) => ({ type: "assignment", lhs: "a", rhs }),
+    "a left side": (lhs) => ({ type: "assignment", lhs, rhs: "1" }),
+    "a parameter": (param) => ({
+      type: "assignment",
+      lhs: R`f\left(${param}\right)`,
+      rhs: "1",
+    }),
+    "an item function's body": (rhs) => ({ type: "function", params: [], rhs }),
+    "an item function's parameter": (param) => ({
+      type: "function",
+      params: [param],
+      rhs: "1",
+    }),
+  };
+  /** The names parsing `parseable` defines and reads, or "" if it is an error. */
+  const namesIn = (parseable: Parsed): string => {
+    try {
+      const { name, dependencies } = parser.parse(parseable) as MathNode;
+      return [name, ...dependencies].join(" ");
+    } catch {
+      return "";
+    }
+  };
+
+  // The app's own names start with `$$`. A `\$` becomes a `$` after a space,
+  // and an accent or a sign in a subscript writes one after a letter or `_`.
+  test.each(Object.entries(ROLES))("%s spells no $$ name", (_role, inRole) => {
+    const spellings = [
+      "$$q",
+      R`\$\$q`,
+      R`\$\$_{q}`,
+      R`\$\$\hat{q}`,
+      R`\$_{\$q}`,
+      R`\$\left(\$q\right)`,
+      R`\$_{+}`,
+    ];
+    spellings.forEach((text) => {
+      expect(namesIn(inRole(text)), text).not.toContain("$$");
+    });
+  });
+
+  // Its node doesn't show an item function's parameters.
+  test.each(["$$q", R`\$\$q`])("no parameter is named %s", (param) => {
+    expect(() =>
+      parser.parse({ type: "function", params: [param], rhs: "1" }),
+    ).toThrow();
+  });
+
+  // mathjs reads a `#` as the start of a comment: `a#b` would be `a`, and the
+  // left side `a=0#` would hide the right.
+  test.each(Object.entries(ROLES))("%s holds no # comment", (_role, inRole) => {
+    ["a#b", R`a\#b`, "a=0#", R`a=0\#`].forEach((text) => {
+      expect(() => parser.parse(inRole(text)), text).toThrow();
+    });
+  });
+
+  test("two escaped dollars are two names", () => {
+    expect(parser.parse(R`\$\$q`).dependencies).toEqual(new Set(["$", "$q"]));
+  });
 });
