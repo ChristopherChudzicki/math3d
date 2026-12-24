@@ -262,13 +262,13 @@ test("A key whose text the grammar refuses changes nothing", async ({
   expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
 });
 
-test("A foreign key's Greek letter lands, and a product sign is written as \\cdot", async ({
+test("A foreign key's Greek letter lands, and a * is written as \\cdot", async ({
   page,
   prepareScene,
 }) => {
   const mf = await focusEmptyCoords(page, prepareScene);
   // "x*y" comes from an input method all at once.
-  const keys = [foreign("γ"), foreign("×"), inserted("x*y")];
+  const keys = [foreign("γ"), "*", inserted("x*y")];
   const values = await valuesWhileTyping(page, mf, keys);
   expect(values.at(-1)).toBe(String.raw`\gamma\cdot x\cdot y`);
 });
@@ -294,7 +294,7 @@ test("A superscript character is one script, as a typed ^2 is", async ({
   expect(await failedRows(page, mf, rowsOf(cases))).toEqual([]);
 });
 
-test("A product sign with no keydown reaches the scene", async ({
+test("A * with no keydown reaches the scene", async ({
   page,
   prepareScene,
 }) => {
@@ -327,6 +327,10 @@ test.describe("The notice beside the field", () => {
       [["#"], "“#” can’t go here."],
       [[..."otherwise", "*"], IN_TEXT],
       [[..."x^2", foreign("²")], "“²” can’t go here."],
+      [
+        [foreign("×")],
+        "For a product, type *. For a cross product, type cross.",
+      ],
       [["'"], "Primes aren’t supported. For a derivative, type diff."],
       // A deletion, which would leave two exponents side by side.
       [

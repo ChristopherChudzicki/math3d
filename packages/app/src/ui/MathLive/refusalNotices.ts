@@ -19,6 +19,10 @@ const refusalMessage = (
   if (/^['’′″]$/.test(character)) {
     return "Primes aren’t supported. For a derivative, type diff.";
   }
+  // Written as `\cdot`, it would make a dot product of a cross product.
+  if (character === "×") {
+    return "For a product, type *. For a cross product, type cross.";
+  }
   return `“${character}” can’t go here.`;
 };
 

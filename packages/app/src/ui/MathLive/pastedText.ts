@@ -30,12 +30,12 @@ const fenceParens = (latex: string): string => {
 
 /**
  * `latex` with fenced parentheses, superscript characters as scripts, and
- * `\cdot` for `×`, `*` and mathjs's `.*`. Not for the star of
- * `\begin{equation*}`, nor of `a\*b`, which would become a line break and the
- * letters "cdot".
+ * `\cdot` for `*` and mathjs's `.*`. Not for the star of `\begin{equation*}`,
+ * nor of `a\*b`, which would become a line break and the letters "cdot"; nor
+ * for a "×", which between vectors means the cross product.
  */
 const toGrammarSpelling = (latex: string): string =>
-  fenceParens(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})|×/g, "\\cdot "));
+  fenceParens(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "));
 
 /**
  * A paste of `text`, in a new event, since a paste's own data can't be written.

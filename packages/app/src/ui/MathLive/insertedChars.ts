@@ -2,11 +2,11 @@ import type { MathfieldElement } from "mathlive";
 import { writeScripts } from "./scriptChars";
 
 /**
- * `character` in the grammar's spelling. MathLive writes "×" as `\times`, and a
- * `*` as itself; the grammar refuses both.
+ * `character` in the grammar's spelling, which has no `*`. A "×" is not made a
+ * `\cdot`: `[1,2,3]×[4,5,6]` would be 32, the dot product.
  */
 const respelled = (character: string): string =>
-  /^[*×]$/.test(character) ? "\\cdot" : writeScripts(character);
+  character === "*" ? "\\cdot" : writeScripts(character);
 
 /** What `text` is made of, if `writeScripts` makes it one script. */
 const asOneScript = (text: string) =>
