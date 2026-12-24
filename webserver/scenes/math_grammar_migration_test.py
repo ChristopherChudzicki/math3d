@@ -116,3 +116,14 @@ def test_forwards_changes_nothing_on_a_second_run():
 
     assert once == [_point("\\left(2\\cdot a,\\pi r\\right)")]
     assert Scene.objects.get(pk=scene.pk).items == once
+
+
+@pytest.mark.django_db
+def test_0031_rewrites_a_scene_saved_since_0030():
+    scene = _stored([_point("2*a")])
+
+    again = import_module("scenes.migrations.0031_math_grammar_again")
+    [operation] = again.Migration.operations
+    operation.code(apps, None)
+
+    assert Scene.objects.get(pk=scene.pk).items == [_point("2\\cdot a")]
