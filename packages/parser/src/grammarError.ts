@@ -164,7 +164,7 @@ const bracketMessage = (text: string): string | undefined => {
       const advice =
         bracket in PARTNERS
           ? "Type its closing bracket, or delete it."
-          : "Delete it, or delete both brackets and type them again.";
+          : "Delete it. If it was meant to close a bracket, delete both and type them again.";
       return `${unpaired(bracket, whereAfter(tokens.slice(0, i)))} ${advice}`;
     }
   }

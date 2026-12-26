@@ -105,7 +105,7 @@ describe("a bracket without its partner is an error, though the grammar takes it
     // [[1,2,3],[4,5,6]].
     [
       R`\sqrt{4)+(2}`,
-      R`The ")" after "\sqrt{4" isn't paired with an opening bracket. Delete it, or delete both brackets and type them again.`,
+      R`The ")" after "\sqrt{4" isn't paired with an opening bracket. Delete it. If it was meant to close a bracket, delete both and type them again.`,
     ],
     [
       R`(1+\sqrt{2)}`,
@@ -113,7 +113,7 @@ describe("a bracket without its partner is an error, though the grammar takes it
     ],
     [
       R`\left[\left[1,2,3],[4,5,6\right]\right]`,
-      R`The "]" after "…[\left[1,2,3" isn't paired with an opening bracket. Delete it, or delete both brackets and type them again.`,
+      R`The "]" after "…[\left[1,2,3" isn't paired with an opening bracket. Delete it. If it was meant to close a bracket, delete both and type them again.`,
     ],
     // The rules alone read both of these as 1+2 in parentheses.
     [
