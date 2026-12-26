@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import type { MathfieldElement } from "mathlive";
 
 /**
@@ -19,7 +20,11 @@ const mountRewriter = async (): Promise<(text: string) => string> => {
   Object.defineProperty(document, "fonts", {
     value: { ready: new Promise(() => {}) },
   });
-  const { MathfieldElement: Field } = await import("mathlive");
+  // `require`, not `import`: Node gives an import MathLive's `node` entry,
+  // which has no `MathfieldElement`.
+  const { MathfieldElement: Field } = createRequire(import.meta.url)(
+    "mathlive",
+  ) as typeof import("mathlive");
   Field.fontsDirectory = null;
   Field.soundsDirectory = null;
   const field: MathfieldElement = new Field();
