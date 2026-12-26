@@ -24,7 +24,9 @@ def _masked(excerpt: str, failure: int) -> str:
         text = token.group()
         if token.group(1) or token.start() == failure or text[1:] in GRAMMAR_WORDS:
             return text
-        return re.sub(r"[0-9]", "0", re.sub(r"[a-zA-Z]", "a", text))
+        return "".join(
+            "a" if c.isalpha() else "0" if c.isnumeric() else c for c in text
+        )
 
     return _TOKEN.sub(mask, excerpt)
 

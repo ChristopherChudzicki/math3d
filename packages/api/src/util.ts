@@ -69,19 +69,16 @@ export const isApiError = (
 /** A math text the API refused: its item's index in the items sent, and its property. */
 export type RefusedMath = { itemIndex: number; property: string };
 
-const REFUSED_MATH_TYPES = ["math_grammar", "non_ascii_math"];
-
 /**
- * The math texts a refused scene names, outside the grammar or not ASCII, in
- * the API's order. Read from each entry's `loc`, which both kinds have:
- * `[…, "items", 0, "POINT", "properties", "coords", …]`.
+ * The math texts a refused scene names, in the API's order. Read from each
+ * entry's `loc`: `[…, "items", 0, "POINT", "properties", "coords", …]`.
  */
 export const refusedMath = (error: unknown): RefusedMath[] => {
   if (!isApiError(error)) return [];
   const { detail } = (error.data ?? {}) as { detail?: unknown };
   if (!Array.isArray(detail)) return [];
   return detail.flatMap((entry: { type?: unknown; loc?: unknown }) => {
-    if (!REFUSED_MATH_TYPES.includes(entry?.type as string)) return [];
+    if (entry?.type !== "math_grammar") return [];
     const loc: unknown[] = Array.isArray(entry.loc) ? entry.loc : [];
     const itemIndex = loc[loc.indexOf("items") + 1];
     const property = loc[loc.indexOf("properties") + 1];

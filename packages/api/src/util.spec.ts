@@ -16,7 +16,7 @@ describe("refusedMath", () => {
         loc: ["body", "payload", "items", 3, "POINT", "properties", "size"],
       },
       {
-        type: "non_ascii_math",
+        type: "math_grammar",
         loc: [
           ...["body", "payload", "items", 4, "VARIABLE"],
           ...["properties", "value", "rhs"],

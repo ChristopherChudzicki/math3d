@@ -340,13 +340,14 @@ def test_post_rejects_malformed_item_with_422():
 
 
 @pytest.mark.django_db
-def test_post_rejects_non_ascii_math_with_422():
+def test_posted_non_ascii_math_is_refused_as_outside_the_grammar():
     data = default_scene()
     data["items"][0]["properties"]["expr"]["rhs"] = "2\\cdot θ"
     body = {"items": data["items"], "itemOrder": data["itemOrder"]}
     response = Client().post(SCENES_URL, data=body, content_type="application/json")
     assert response.status_code == 422
-    assert [e["type"] for e in response.json()["detail"]] == ["non_ascii_math"]
+    [error] = response.json()["detail"]
+    assert (error["type"], error["ctx"]["reason"]) == ("math_grammar", "non-ascii")
 
 
 def _body_with_formula(rhs: str) -> dict:
@@ -442,6 +443,11 @@ def test_each_refused_field_is_counted_in_sentry(sentry_envelopes):
             R"\begin{bmatrix}x\end{bmatrix}",
             R"\begin{bmatrix}a\end{bmatrix}",
             id="an environment's content, but not its name",
+        ),
+        pytest.param(
+            "é+Zoë",
+            "é+aaa",
+            id="letters outside ASCII, but not the character it stopped at",
         ),
         pytest.param(
             "1+" * 80 + R"\nabla" + "+1" * 80,

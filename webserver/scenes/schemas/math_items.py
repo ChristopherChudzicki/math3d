@@ -66,8 +66,10 @@ def _in_grammar_if_posted(text: str, info: ValidationInfo) -> str:
 
 # The parser reads `γ` and `\gamma` as different names, and MathLive rewrites
 # `γ` as `\gamma` when a field is edited, so math text is stored as ASCII.
+# The grammar check comes first: it refuses posted text that is not ASCII too,
+# and only its refusals are counted (`math_refusals.py`).
 MathText = Annotated[
-    str, AfterValidator(_ascii_only), AfterValidator(_in_grammar_if_posted)
+    str, AfterValidator(_in_grammar_if_posted), AfterValidator(_ascii_only)
 ]
 
 
