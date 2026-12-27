@@ -1,0 +1,26 @@
+{
+  "name": "@math3d/math-grammar",
+  "description": "The grammar for stored math (ADR-0014): which LaTeX text an expression may be.",
+  "exports": "./src/index.ts",
+  "main": "./src/index.ts",
+  "type": "module",
+  "devDependencies": {
+    "@math3d/eslint-config": "workspace:^",
+    "@math3d/tsconfig": "workspace:^",
+    "@types/node": "^26.6.11",
+    "eslint": "^8.57.1",
+    "jsdom": "^31.0.1",
+    "mathlive": "^0.111.4",
+    "peggy": "^5.1.1",
+    "peggy-tracks": "^3.2.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "test": "vitest --run",
+    "typecheck": "tsc --noEmit",
+    "test-watch": "vitest",
+    "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\"",
+    "generate": "node scripts/generate.ts"
+  }
+}

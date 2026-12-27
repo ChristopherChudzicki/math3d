@@ -14,6 +14,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
+    // Packages that Node runs directly import their own files by `.ts` path;
+    // a package that imports one of them has to allow that too.
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx"
   }
 }

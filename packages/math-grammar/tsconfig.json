@@ -1,0 +1,10 @@
+{
+  "extends": "@math3d/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // Node runs the scripts, and the sources for `packages/cli`, directly,
+    // stripping the types: imports name their `.ts` file, and syntax that
+    // needs compiling (enums, say) is an error.
+    "erasableSyntaxOnly": true
+  }
+}

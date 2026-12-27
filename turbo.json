@@ -10,6 +10,13 @@
         "$TURBO_ROOT$/webserver/scenes/seed_scenes/qa/**"
       ]
     },
+    "@math3d/math-grammar#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/adr/0014-grammar-for-stored-math.md",
+        "$TURBO_ROOT$/docs/adr/0014/**"
+      ]
+    },
     "typecheck": { "dependsOn": ["^typecheck"] }
   }
 }
