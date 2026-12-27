@@ -15,9 +15,11 @@ import {
   relationRule,
   logicWordRule,
   casesRule,
+  casesFactorRule,
   decoratedNameRule,
   primeRule,
   nullDelimiterRule,
+  numberExponentRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -39,8 +41,8 @@ const brackRule = new RegexpParserRule(/\\(?<side>[lr])brack/g, (match) => {
   throw new Error("Unexpected: Side not matched.");
 });
 
-const leftBraceRule = new RegexpParserRule(/\{/g, "(");
-const rightBraceRule = new RegexpParserRule(/\}/g, ")");
+const leftBraceRule = new RegexpParserRule(/\\lbrace|\{/g, "(");
+const rightBraceRule = new RegexpParserRule(/\\rbrace|\}/g, ")");
 
 const spaceRule = new RegexpParserRule(/[~\s]+/g, " ");
 
@@ -97,9 +99,14 @@ const parserRules: ParserRule[] = [
   spaceRule,
   validateParameters,
   zeroPrefixRule,
+  // Last of the text rules, so it reads the numbers and names mathjs will.
+  numberExponentRule,
   // MathJS rules
   pdiffRule,
   functionApplicationRule,
+  // After functionApplicationRule, which lets a call follow `\sin x`, as in
+  // `\sin x\sqrt{2}`, but no group in parentheses.
+  casesFactorRule,
   // simplifyRule,
 ];
 

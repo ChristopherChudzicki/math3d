@@ -11,7 +11,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
-import { GrammarError, grammarMessage } from "./grammarError";
+import { bracketMessage, GrammarError, grammarMessage } from "./grammarError";
 import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
 import { lowerCases, PieceError } from "./rules/casesRule";
 import { PRIME } from "./rules/primeRule";
@@ -140,32 +140,37 @@ class MathJsParser implements IMathJsParser {
   };
 
   /**
-   * Text a user wrote is in the grammar for stored math (ADR-0014). If a text
-   * rule rejects the text too, its error is thrown: for `f'` it suggests
-   * `diff`, where the grammar has only a position.
+   * Text a user wrote is in the grammar for stored math (ADR-0014), and each
+   * of its brackets has a partner. If a text rule rejects the text too, its
+   * error is thrown: for `f'` it suggests `diff`, where the grammar has only a
+   * position.
    */
   private assertGrammar = (text: string): void => {
     const check = checkGrammar(text);
-    if (check.ok) return;
+    const message = check.ok
+      ? bracketMessage(text)
+      : grammarMessage(text, check);
+    if (message === undefined) return;
     // At an environment the grammar's message is the one to show. A pasted
     // `\left\{\begin{array}…\right.` has a null delimiter too, whose message
     // says to delete a closing bracket that doesn't show.
-    const atEnvironment = text.startsWith("\\begin", check.offset);
+    const atEnvironment = !check.ok && text.startsWith("\\begin", check.offset);
     // The rules are slow on text past a limit, and can overflow the stack.
-    const isShort = check.reason === "grammar" || check.reason === "non-ascii";
+    const isShort =
+      check.ok || check.reason === "grammar" || check.reason === "non-ascii";
     if (isShort && !atEnvironment) {
       try {
         assertAscii(text);
         this.preprocess(text);
       } catch (err) {
-        // Any other error is a rule tripping over text outside the grammar,
-        // as fractionRule does on `\frac{1}+2`: its message would mislead.
+        // Any other error is a rule tripping over the text, as fractionRule
+        // does on `\frac{1}+2`: its message would mislead.
         if (err instanceof TextRuleError || err instanceof PieceError) {
           throw err;
         }
       }
     }
-    throw new GrammarError(grammarMessage(text, check));
+    throw new GrammarError(message);
   };
 
   private toTree = (text: string): mjs.MathNode => {

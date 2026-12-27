@@ -1,5 +1,6 @@
-import { ParserRuleType, TextParserRule } from "../interfaces";
-import { endsInName } from "./util";
+import type * as mjs from "mathjs";
+import math from "@math3d/custom-mathjs";
+import { MathJsRule, ParserRuleType, TextParserRule } from "../interfaces";
 
 /**
  * A problem with one cell of a `cases` environment, counted from 1. Not a
@@ -163,6 +164,13 @@ const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
   return `(${tail})`;
 };
 
+/**
+ * A conditional is written as a call of this, so that it multiplies as
+ * `\sqrt{9}` does. In parentheses alone, `x (…)` is a call of `x`; with a `*`,
+ * only the `x` divides in `1/x * (…)`. User text can't spell a `$$` name.
+ */
+const CASES = "$$cases";
+
 const BEGIN = /\\begin\{(?:cases|dcases|rcases)\}/;
 const ENVIRONMENT_EDGE = /\\(begin|end)\{[a-zA-Z*]+\}/g;
 
@@ -191,10 +199,9 @@ const lowerCases = (text: string, check?: CheckCell): string => {
     const start = begin.index ?? 0;
     const end = findEnd(rest, start);
     if (!end) break;
-    // Only `rest` can end in a name: `lowered` ends in `)`.
-    const times = endsInName(rest, start) ? " \\cdot " : "";
     const body = rest.slice(start + begin[0].length, end.body);
-    lowered += rest.slice(0, start) + times + lowerRows(splitRows(body), check);
+    const conditional = lowerRows(splitRows(body), check);
+    lowered += `${rest.slice(0, start)} ${CASES}(${conditional})`;
     rest = rest.slice(end.after);
   }
   return lowered + rest;
@@ -205,5 +212,22 @@ const casesRule: TextParserRule = {
   transform: (text) => lowerCases(text),
 };
 
+const unwrapCases = (node: mjs.MathNode): mjs.MathNode => {
+  if (!math.isFunctionNode(node) || node.fn.name !== CASES) {
+    return node.map(unwrapCases);
+  }
+  // mathjs reads `x. $$cases(…)` as a method of `x`.
+  if (!math.isSymbolNode(node.fn)) {
+    throw new Error('Remove the "." before the piecewise function.');
+  }
+  return unwrapCases(node.args[0]);
+};
+
+/** Each `$$cases(…)` becomes what it holds. */
+const casesFactorRule: MathJsRule = {
+  type: ParserRuleType.MathJs,
+  transform: unwrapCases,
+};
+
 export default casesRule;
-export { lowerCases, isOtherwiseCondition, PieceError };
+export { casesFactorRule, lowerCases, isOtherwiseCondition, PieceError };

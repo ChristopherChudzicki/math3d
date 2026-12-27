@@ -20,7 +20,7 @@ const refusalMessage = (
     return "Primes aren’t supported. For a derivative, type diff.";
   }
   if (character === "×") {
-    return "For a product, type *. For a cross product, type cross.";
+    return "For a product, type *. For a cross product, type cross(a,b).";
   }
   return `“${character}” can’t go here.`;
 };

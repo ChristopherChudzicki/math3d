@@ -1907,6 +1907,7 @@ __metadata:
     "@math3d/utils": "workspace:^"
     "@types/lodash-es": "npm:^4.17.12"
     eslint: "npm:^8.57.1"
+    jsdom: "npm:^31.0.1"
     lodash-es: "npm:4.18.1"
     mathjs: "npm:^15.2.0"
     tiny-invariant: "npm:^1.3.3"

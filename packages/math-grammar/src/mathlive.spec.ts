@@ -1,46 +1,31 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, test } from "vitest";
-import type { MathfieldElement } from "mathlive";
 import { checkGrammar } from "./checkGrammar.ts";
 import { ACCEPTED } from "./examples.ts";
+import generateTexts from "./test_util/generateTexts.ts";
+import mountRewriter from "./test_util/mountRewriter.ts";
 
 const R = String.raw;
 
-let field: MathfieldElement;
+/** What MathLive writes back for `text` when the whole field is its own. */
+let rewrite: (text: string) => string;
 
 beforeAll(async () => {
-  // What a field needs to mount and jsdom lacks.
-  const nothing = () => {};
-  globalThis.ResizeObserver = class {
-    observe = nothing;
-
-    unobserve = nothing;
-
-    disconnect = nothing;
-  };
-  window.matchMedia = () =>
-    ({ matches: false, addEventListener() {} }) as unknown as MediaQueryList;
-  Object.defineProperty(document, "fonts", {
-    value: { ready: new Promise(() => {}) },
-  });
-  const { MathfieldElement: Field } = await import("mathlive");
-  Field.fontsDirectory = null;
-  Field.soundsDirectory = null;
-  field = new Field();
-  document.body.append(field);
+  rewrite = await mountRewriter();
 });
-
-/** What MathLive writes back for `text` when the whole field is its own. */
-const rewrite = (text: string): string => {
-  field.setValue(text);
-  return field.getValue("latex-unstyled");
-};
 
 describe("MathLive's rewrite of text in the grammar stays in the grammar", () => {
   test.each(Object.values(ACCEPTED).flat())('"%s"', (text) => {
     const written = rewrite(text);
     expect(checkGrammar(written), written).toEqual({ ok: true });
     expect(rewrite(written)).toBe(written);
+  });
+
+  test("5,000 texts written by the grammar", { timeout: 30_000 }, () => {
+    const outside = generateTexts(5_000, 1)
+      .map((text) => ({ text, written: rewrite(text) }))
+      .filter(({ written }) => !checkGrammar(written).ok);
+    expect(outside.slice(0, 5)).toEqual([]);
   });
 });
 

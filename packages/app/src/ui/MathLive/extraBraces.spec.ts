@@ -6,7 +6,7 @@ const R = String.raw;
 
 test.each([
   // Dropped, the braces would leave `\sin t+1`, which is sin(t)+1, and `2e+1`,
-  // which is 20.
+  // which is an error.
   {
     name: "braces that hold no argument, as parentheses",
     latex: R`{t+1}^2+\sin{t+1}+1/{t+1}+2{e}+1`,
