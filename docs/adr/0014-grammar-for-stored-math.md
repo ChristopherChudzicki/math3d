@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Built so far:** the seven steps of [the rollout](#rolling-it-out), but for step 6's production report, which is the plan. Most results quoted under [Tests](#tests) come from prototypes.
+**Built so far:** the seven steps of [the rollout](#rolling-it-out). Most results quoted under [Tests](#tests) come from prototypes.
 
 ## Context
 
@@ -195,7 +195,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 2,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
 6. **Editing loaded text.** For each of the four kinds of bracket, `( )`, `[ ]`, `{ }` and `| |`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
 
-Beside the tests, the editor counts in Sentry each edit it refuses and each paste that takes a field out of the grammar, with the text around the failure. Letters and digits in that text are masked, except in the grammar's commands, in environments' names and in what the grammar stopped at. Production is also to report when a field that has lost focus holds text outside the grammar. The API counts each field it refuses: its item's type, the field, the reason, the position, the text around the failure masked in the same way, and whether the request had a bearer header, which tells the CLI's requests from the editor's.
+Beside the tests, the editor counts in Sentry each edit it refuses and each paste that takes a field out of the grammar, with the text around the failure. Letters and digits in that text are masked, except in the grammar's commands, in environments' names and in what the grammar stopped at. The API counts each field it refuses: its item's type, the field, the reason, the position, the text around the failure masked in the same way, and whether the request had a bearer header, which tells the CLI's requests from the editor's.
 
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 
@@ -210,7 +210,7 @@ Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured 
 3. The translator's three migrations and the data migration, with test 4. They write text the parser reads today, so they need nothing above.
 4. The editor: no key sequence ends outside the grammar, and what the app inserts is inside it, with tests 2, 3 and 6 and the two Sentry counters.
 5. The parser's check, a second data migration for scenes saved since the first, and the audit, with the Python reader and so the second half of test 5.
-6. The parser's four fixes, with the rest of test 1, and the production report of a field left outside.
+6. The parser's four fixes, with the rest of test 1.
 7. The API refuses text outside the grammar and counts each refusal in Sentry. The editor's message for a failed save names the item and the field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused.
 
 The steps ship in one release, and two costs of that are accepted, because few people use this app until math3d.org moves to it:
