@@ -1086,6 +1086,24 @@ test.describe("Text pasted into a math field", () => {
     expect(await reportedLatex(mf)).toBe(String.raw`\sin\left(x\right)y2`);
   });
 
+  // MathLive reads text between backticks as AsciiMath. Upstream (0.111.4) throws
+  // on this text, and then reports no edit again: the field shows what is typed
+  // and the scene keeps the old math. Our fork's fix must survive its updates.
+  test("reaches the scene when it is a Markdown code block, as do later edits", async ({
+    page,
+    prepareScene,
+  }) => {
+    const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
+    const mf = await focusCoords(page, prepareScene, coords);
+    await pressAll(page, ["End", "Shift+Home"]);
+    await expect(mf).toHaveAttribute("aria-invalid", "false");
+    await paste(page, "```latex\n\\sin{x}\n```");
+    // The field's error is read from the scene's copy of its value.
+    await expect(mf).toHaveAttribute("aria-invalid", "true");
+    await pressAll(page, ["End", "Shift+Home", ...[..."[4,5,6]"].map(chord)]);
+    await expect(mf).toHaveAttribute("aria-invalid", "false");
+  });
+
   // Compared with the text less its padding, `é` would count as not rewritten,
   // and go in with the padding.
   test("loses the space around it, outside the grammar too", async ({

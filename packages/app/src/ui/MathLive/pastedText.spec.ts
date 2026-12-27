@@ -57,11 +57,21 @@ test.each([
     latex: R`\begin{cases}1&t>2\\k t2 u&t<0\end{cases}`,
     expected: R`\begin{cases}1&t>2\\k\cdot t2\cdot u&t<0\end{cases}`,
   },
-  // `2e+3` would be 2000.
+  // `2e+3` would be a number.
   {
     name: "a space between a number and e",
     latex: R`2 e+3`,
     expected: R`2\cdot e+3`,
+  },
+  {
+    name: "a space before a division",
+    latex: R`k t+k u/2`,
+    expected: R`k\cdot t+k\cdot u/2`,
+  },
+  {
+    name: "a row that starts with spacing, and one that starts with a vector",
+    latex: R`\begin{cases}1&t>2\\[4pt]2&t>1\\[1,2]&t<0\end{cases}`,
+    expected: R`\begin{cases}1&t>2\\2&t>1\\\left[1,2\right]&t<0\end{cases}`,
   },
   {
     name: "a space beside functions with brackets",
@@ -99,7 +109,7 @@ test.each([
   { name: "half-open intervals", latex: R`(0,1]+[1,2)+(2,3]` },
   {
     name: "a space in a subscript, in text or after a command",
-    latex: R`t_{a b}\text{if so}\sin u`,
+    latex: R`t_{a b}\text{if so}\pi u`,
   },
   // With a `\cdot`, each would be an expression of another value.
   { name: "a space in text that divides", latex: "k/t u" },

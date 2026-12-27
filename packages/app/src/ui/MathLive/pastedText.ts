@@ -118,12 +118,14 @@ const SPACED_FACTOR =
   /(?:\\(?:text[a-z]*|mbox|operatorname)|_)\s*\{[^{}]*\}|\\(?:[a-zA-Z]+|.)|([a-zA-Z][a-zA-Z\d]*|\d(?=\s+[eE]\s*[-+\d]))\s+(?=[a-zA-Z\d])/g;
 
 /** `latex` with `x y` as `x\cdot y`: MathLive drops the space, for a name `xy`. */
-const dotSpacedFactors = (latex: string): string =>
-  REACHES_PAST_SPACE.test(latex)
-    ? latex
-    : latex.replace(SPACED_FACTOR, (match, factor?: string) =>
-        factor ? `${factor}\\cdot ` : match,
-      );
+const dotSpacedFactors = (latex: string): string => {
+  const end = latex.search(REACHES_PAST_SPACE);
+  return latex.replace(
+    SPACED_FACTOR,
+    (match, factor: string | undefined, at: number) =>
+      factor && (end < 0 || at < end) ? `${factor}\\cdot ` : match,
+  );
+};
 
 /**
  * `latex` with fenced brackets, superscript characters as scripts, no spacing
