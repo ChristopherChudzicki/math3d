@@ -22,9 +22,11 @@ const Root: React.FC<RootProps> = ({ onOpenChange, ...others }) => (
       if (
         (reason === "outside-press" &&
           (isVirtualKeyboardTarget(event.target) ||
-            // Not the press's target: a drag that starts on the notice and ends
-            // off it is a press on their common ancestor.
-            isInNotice(document.activeElement))) ||
+            isInNotice(event.target) ||
+            // A drag that starts on the notice and ends off it is a click on
+            // their common ancestor. Only for a click: a tap counts as a press
+            // before it moves focus, so one outside would be missed.
+            (event.type === "click" && isInNotice(document.activeElement)))) ||
         (reason === "focus-out" &&
           event instanceof FocusEvent &&
           isInNotice(event.relatedTarget))

@@ -134,6 +134,15 @@ test("A drag from a notice that ends off it leaves it and the popover open", asy
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
 
+  /**
+   * Waits for MathLive's keyboard. As it opens, the focused field loses focus
+   * for a moment, which would close a notice.
+   */
+  const waitForKeyboard = async (page: Page) => {
+    await expect(page.locator(".ML__keyboard")).toBeVisible();
+    await page.waitForTimeout(400);
+  };
+
   const messages = [
     { name: "an error tooltip", key: "q", role: "tooltip" },
     { name: "a notice", key: "'", role: "dialog" },
@@ -142,7 +151,7 @@ test.describe("on a touch screen", () => {
     test(`A tap on ${name} leaves it open`, async ({ page, prepareScene }) => {
       await focusEmptyCoords(page, prepareScene);
       // With its keyboard up, MathLive fires a blur of its own on the tap.
-      await expect(page.locator(".ML__keyboard")).toBeVisible();
+      await waitForKeyboard(page);
       await page.keyboard.press(key);
       const message = page.getByRole(role);
 
@@ -152,5 +161,26 @@ test.describe("on a touch screen", () => {
 
       await expect(message).toBeVisible();
     });
+  });
+
+  test("A tap on a notice leaves the settings popover open, and one outside then closes it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const { settings } = await focusZBias(page, prepareScene);
+    await waitForKeyboard(page);
+    await page.keyboard.press("'");
+
+    await getNotice(page)
+      .getByText(/^Primes/)
+      .tap();
+    // Longer than either takes to close.
+    await page.waitForTimeout(500);
+    await expect(getNotice(page)).toBeVisible();
+    await expect(settings.root).toBeVisible();
+
+    const { width, height } = page.viewportSize()!;
+    await page.touchscreen.tap(width - 60, height / 2);
+    await expect(settings.root).toBeHidden();
   });
 });
