@@ -17,26 +17,24 @@ jobs:
   e2e-tests:
     name: e2e-tests (${{ matrix.name }})
     timeout-minutes: 60
-    # WebKit needs system libraries from apt, whose mirrors fail at times; in a
-    # leg of its own, that can't block the Chromium tests. A Playwright project
-    # named in neither leg never runs in CI.
+    # A Playwright project named in neither leg never runs in CI.
     strategy:
       fail-fast: false
       matrix:
         include:
-          # No --with-deps: the runner image ships Chrome's system libraries.
+          # The runner image ships Chrome's system libraries.
           - name: chromium
-            install: chromium
+            browsers: install
             projects: --project=unit --project=chromium --project=chromium-3d
-          # Chromium too: the `setup` project, which both depend on, uses it.
+          # WebKit needs system libraries the runner lacks, so its browsers run
+          # in Playwright's image. `playwright install --with-deps` looks simpler,
+          # but it uses apt, which never leaves a slow mirror: about 1 run in 30
+          # takes over 5 minutes to install (2 of 60, December 2026).
+          # https://github.com/actions/runner-images/issues/14823
           - name: firefox, webkit
-            install: --with-deps chromium firefox webkit
+            browsers: image
             projects: --project=firefox --project=webkit
-    # Pinned to 24.04 (not 26.04 like the other jobs) because Playwright 1.57
-    # can't install browser deps on ubuntu-26.04-x64 yet. The backend under test
-    # runs in Docker, so this runner's OS has no Heroku-parity relevance. Bump to
-    # ubuntu-26.04 once a Playwright release supports it.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     environment: "ci"
     env:
       VITE_APP_VERSION: ci
@@ -63,6 +61,22 @@ jobs:
           API_HOST=$(echo "$TEST_API_URL" | sed -E 's|https?://||; s|:[0-9]+$||')
           echo "127.0.0.1 $APP_HOST $API_HOST" | sudo tee -a /etc/hosts
           echo "::1       $APP_HOST $API_HOST" | sudo tee -a /etc/hosts
+      # The version comes from yarn.lock, not node_modules, so that the pull can
+      # start before the Node steps. "Start browser server" joins it.
+      - name: Pull Playwright image in background
+        if: matrix.browsers == 'image'
+        run: |
+          version=$(sed -nE '/^"playwright-core@/{n;s/^  version: //p;}' yarn.lock)
+          [ -n "$version" ] || { echo "::error::No playwright-core version in yarn.lock"; exit 1; }
+          image="mcr.microsoft.com/playwright:v$version-noble"
+          echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
+          {
+            status=1
+            for _ in 1 2 3; do
+              if time timeout 120 docker pull --quiet "$image"; then status=0; break; fi
+            done
+            echo "$status" > "$RUNNER_TEMP/image.status"
+          } > "$RUNNER_TEMP/image.log" 2>&1 &
       # Before setup-node, so `cache: yarn` sees Yarn 4 rather than the runner's Yarn 1.
       - run: corepack enable
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -97,9 +111,26 @@ jobs:
       # The frontend is served by Playwright's webServer config (`yarn preview`
       # in CI), which waits for the URL to be ready before running tests.
       - name: Install Playwright Browsers
+        if: matrix.browsers == 'install'
         # A hung install would otherwise use up the job's whole hour.
         timeout-minutes: 5
-        run: yarn workspace app-tests-e2e playwright install ${{ matrix.install }}
+        run: yarn workspace app-tests-e2e playwright install chromium
+      # The tests run on the runner and drive the browsers in the container.
+      # Host networking lets the browsers reach the frontend and backend by the
+      # names in /etc/hosts.
+      - name: Start browser server
+        if: matrix.browsers == 'image'
+        run: |
+          timeout 400 bash -c "until [ -f '$RUNNER_TEMP/image.status' ]; do sleep 1; done"
+          cat "$RUNNER_TEMP/image.log"
+          [ "$(cat "$RUNNER_TEMP/image.status")" = 0 ]
+          docker run --detach --name browsers --init --network host --ipc host \
+            --user pwuser --volume "$PWD/node_modules:/work/node_modules:ro" --workdir /work \
+            "$PLAYWRIGHT_IMAGE" \
+            node node_modules/playwright-core/cli.js run-server --host 127.0.0.1 --port 9323
+          timeout 30 bash -c 'until curl --silent --output /dev/null http://127.0.0.1:9323; do sleep 0.5; done' \
+            || { docker logs browsers; exit 1; }
+          echo "PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:9323/" >> "$GITHUB_ENV"
       - name: Wait for backend
         run: |
           timeout 600 bash -c "until [ -f '$RUNNER_TEMP/backend.status' ]; do sleep 1; done"
