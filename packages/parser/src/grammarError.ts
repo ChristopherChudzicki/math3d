@@ -75,10 +75,15 @@ const unpaired = (bracket: string, where: string): string => {
 /**
  * What to tell a user about one side of a pair stored as two plain brackets,
  * `f(x)` or `|x|`. The field draws it as it draws a `\left…\right` pair, so
- * the message says how to make it one.
+ * the message says how to make it one. Not for bars: the parser reads none.
  */
-const unpairedMessage = (bracket: string, where: string): string =>
-  `${unpaired(bracket, where)} Delete the ${bracket === "|" ? "bars" : "brackets"} and type them again.`;
+const unpairedMessage = (bracket: string, where: string): string => {
+  const advice =
+    bracket === "|"
+      ? "For an absolute value, type abs(x)."
+      : "Delete the brackets and type them again.";
+  return `${unpaired(bracket, where)} ${advice}`;
+};
 
 /** What to tell a user about `text`, which `checkGrammar` refused. */
 const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
@@ -104,7 +109,7 @@ const grammarMessage = (text: string, { reason, offset }: Refusal): string => {
       return "Only square roots are supported. For another root, use a power, like x^(1/3).";
     }
     if (token === "\\times") {
-      return `Math can't contain "×" (${where}). For a product, type *. For a cross product, type cross.`;
+      return `Math can't contain "×" (${where}). For a product, type *. For a cross product, type cross(a,b).`;
     }
     if (token === "*") {
       return `Delete the "*" ${where} and type it again.`;

@@ -331,7 +331,7 @@ test.describe("The notice beside the field", () => {
       [[..."x^2", foreign("²")], "“²” can’t go here."],
       [
         [foreign("×")],
-        "For a product, type *. For a cross product, type cross.",
+        "For a product, type *. For a cross product, type cross(a,b).",
       ],
       [["'"], "Primes aren’t supported. For a derivative, type diff."],
       // A deletion, which would leave two exponents side by side.

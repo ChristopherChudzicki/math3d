@@ -59,12 +59,12 @@ describe("text outside the grammar is an error that says what and where", () => 
     ],
     [
       R`\sqrt{|x|}`,
-      R`The "|" after "\sqrt{" isn't paired with another bar. Delete the bars and type them again.`,
+      R`The "|" after "\sqrt{" isn't paired with another bar. For an absolute value, type abs(x).`,
     ],
     [R`2*x`, R`Delete the "*" after "2" and type it again.`],
     [
       R`x\times y`,
-      R`Math can't contain "×" (after "x"). For a product, type *. For a cross product, type cross.`,
+      R`Math can't contain "×" (after "x"). For a product, type *. For a cross product, type cross(a,b).`,
     ],
     [
       R`\sqrt[3]{x}`,
