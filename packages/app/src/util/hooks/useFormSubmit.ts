@@ -5,10 +5,14 @@ import { failureMessage } from "@/util/failureCopy";
 
 /**
  * Props for `Dialog.Form` that run an async submit. A rejection becomes
- * `error`, a message for the whole form, and is reported to Sentry unless it's
- * an API failure, which the mutation cache reports.
+ * `error`, a message for the whole form worded by `describeFailure`, and is
+ * reported to Sentry unless it's an API failure, which the mutation cache
+ * reports.
  */
-const useFormSubmit = <Values>(onSubmit: (values: Values) => Promise<void>) => {
+const useFormSubmit = <Values>(
+  onSubmit: (values: Values) => Promise<void>,
+  describeFailure: (error: unknown) => string = failureMessage,
+) => {
   const [error, setError] = useState<string | null>(null);
   // Set within the submit event, so a second click already sees it; a
   // mutation's isPending updates a tick later.
@@ -22,7 +26,7 @@ const useFormSubmit = <Values>(onSubmit: (values: Values) => Promise<void>) => {
       try {
         await onSubmit(values);
       } catch (err) {
-        setError(failureMessage(err));
+        setError(describeFailure(err));
         // Nothing awaits this handler, so rethrowing would reach Sentry only
         // as an unhandled rejection.
         if (!isApiFailure(err)) Sentry.captureException(err);

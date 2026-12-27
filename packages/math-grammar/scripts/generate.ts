@@ -4,7 +4,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import peggy from "peggy";
-import { checkGrammar, MAX_DEPTH, MAX_LENGTH } from "../src/checkGrammar.ts";
+import {
+  checkGrammar,
+  GRAMMAR_WORDS,
+  MAX_DEPTH,
+  MAX_LENGTH,
+} from "../src/checkGrammar.ts";
 import { ACCEPTED, REFUSED } from "../src/examples.ts";
 import { diagrams } from "./diagrams.ts";
 
@@ -50,7 +55,8 @@ const asJson = (grammar: string): string => {
 
 /**
  * What `checkGrammar` answers, for the Python reader's test: a text alone is
- * in the grammar, and a refused one has its reason and offset.
+ * in the grammar, and a refused one has its reason and offset. With them, the
+ * limit and the words that reader must share.
  */
 const checkCases = (): string => {
   const tooDeep = MAX_DEPTH + 1;
@@ -69,7 +75,8 @@ const checkCases = (): string => {
       check.ok ? [text] : [text, check.reason, check.offset],
     );
   });
-  return `{"maxLength":${MAX_LENGTH},"cases":[\n${cases.join(",\n")}\n]}\n`;
+  const words = JSON.stringify([...GRAMMAR_WORDS].sort());
+  return `{"maxLength":${MAX_LENGTH},"words":${words},"cases":[\n${cases.join(",\n")}\n]}\n`;
 };
 
 const WEBSERVER = "../../../webserver/scenes/math_grammar";

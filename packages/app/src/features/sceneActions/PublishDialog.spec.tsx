@@ -2,7 +2,8 @@ import { expect, onTestFinished, test } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
-import { seedDb, urls } from "@math3d/mock-api";
+import { makeItem, seedDb, urls } from "@math3d/mock-api";
+import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import type { Scene } from "@math3d/api";
 import { actions } from "@/store/scene/state/scene.slice";
 import { listDrafts } from "@/store/scene/drafts/storage";
@@ -10,6 +11,7 @@ import {
   act,
   fireEvent,
   countRequests,
+  refuseMath,
   renderTestApp,
   screen,
   user,
@@ -92,6 +94,45 @@ test("a failed publish offers the title step to retry, leaving the scene as it w
     key: scene.key,
     title: scene.title,
   });
+});
+
+test("a publish refused for its math names the item and field, again on a retry", async () => {
+  const me = await seedDb.withUser();
+  const point = makeItem(MIT.Point, { description: "Apex" });
+  const scene = await seedDb.withSceneFromItems([point], { author: me.id });
+  server.use(http.post(urls.scenes.create, refuseMath([point.id, "coords"])));
+  const posts = countRequests("POST", "/v1/scenes/");
+  await renderTestApp(`/${scene.key}`, { user: me });
+  const refused =
+    "Couldn’t save. The math for Coordinates in “Apex” has a critical error. Fix it, then save again.";
+
+  const dialog = await openDuplicate();
+  expect(await within(dialog).findByText(refused)).toBeVisible();
+
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(posts.count).toBe(2));
+  expect(await within(dialog).findByText(refused)).toBeVisible();
+});
+
+test("a share refused for its math is worded as a share", async () => {
+  const point = makeItem(MIT.Point, { description: "Apex" });
+  const scene = await seedDb.withSceneFromItems([point]);
+  server.use(http.post(urls.scenes.create, refuseMath([point.id, "coords"])));
+  const { store } = await renderTestApp(`/${scene.key}`);
+  await waitFor(() => expect(store.getState().scene.key).toBe(scene.key));
+  // An unedited scene would share its own link, posting nothing.
+  act(() => {
+    store.dispatch(actions.setTitle({ title: "Edited" }));
+  });
+
+  await user.click(await screen.findByRole("button", { name: "Share" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Share scene" });
+  expect(
+    await within(dialog).findByText(
+      "Couldn’t share. The math for Coordinates in “Apex” has a critical error. Fix it, then share again.",
+    ),
+  ).toBeVisible();
 });
 
 test("while the publish is in flight, the dialog can't be closed", async () => {

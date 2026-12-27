@@ -24,6 +24,13 @@ test.each([
     errMatcher: /Invalid left-hand side/,
   },
   {
+    getInput: () => screen.findByLabelText("Switch name"),
+    item: makeItem(MIT.BooleanVariable, {
+      value: { lhs: "a+", rhs: "true", type: "assignment" },
+    }),
+    errMatcher: /Invalid left-hand side/,
+  },
+  {
     getInput: () => screen.findByLabelText("Value (right-hand side)"),
     item: makeItem(MIT.Variable, {
       value: { lhs: "a", rhs: "1+", type: "assignment" },
@@ -71,6 +78,33 @@ test.each([
     act(() => theInput.blur());
     await waitFor(() => expect(tooltip).not.toBeInTheDocument());
     expect(theInput).not.toHaveAttribute("aria-describedby");
+  },
+);
+
+const halfTypedName = makeItem(MIT.Variable, {
+  value: { lhs: "a+", rhs: "2é+1", type: "assignment" },
+});
+
+test.each([
+  {
+    label: "Coordinates",
+    item: makeItem(MIT.Point, { coords: "2é+1" }),
+    isCritical: true,
+  },
+  { label: "Value (left-hand side)", item: halfTypedName, isCritical: false },
+  { label: "Value (right-hand side)", item: halfTypedName, isCritical: true },
+])(
+  "The tooltip says the scene cannot be saved only for math the API refuses: $label",
+  async ({ label, item, isCritical }) => {
+    const scene = await seedDb.withSceneFromItems([item]);
+    await renderTestApp(`/${scene.key}`);
+    const theInput = await screen.findByLabelText(label);
+    act(() => theInput.focus());
+
+    const tooltip = await findTooltip();
+    const critical =
+      "Critical error: The scene cannot be saved until this is fixed.";
+    expect(tooltip.textContent?.includes(critical)).toBe(isCritical);
   },
 );
 

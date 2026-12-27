@@ -10,9 +10,10 @@ const R = String.raw;
 /** What MathLive writes back for `text` when the whole field is its own. */
 let rewrite: (text: string) => string;
 
+// On CI, loading MathLive has taken longer than a hook's default 10 s.
 beforeAll(async () => {
   rewrite = await mountRewriter();
-});
+}, 120_000);
 
 describe("MathLive's rewrite of text in the grammar stays in the grammar", () => {
   test.each(Object.values(ACCEPTED).flat())('"%s"', (text) => {
@@ -21,7 +22,7 @@ describe("MathLive's rewrite of text in the grammar stays in the grammar", () =>
     expect(rewrite(written)).toBe(written);
   });
 
-  test("5,000 texts written by the grammar", { timeout: 30_000 }, () => {
+  test("5,000 texts written by the grammar", { timeout: 120_000 }, () => {
     const outside = generateTexts(5_000, 1)
       .map((text) => ({ text, written: rewrite(text) }))
       .filter(({ written }) => !checkGrammar(written).ok);

@@ -11,7 +11,7 @@ import {
   classifyFailure,
   isApiError,
 } from "@math3d/api";
-import { dismissToast, showToast } from "@/ui/Toast/toasts";
+import { showToast } from "@/ui/Toast/toasts";
 import { failureMessage } from "@/util/failureCopy";
 
 const RETRY_STATUS_CODES = [408, 429, 502, 503, 504];
@@ -87,13 +87,7 @@ const createMutationCache = (): MutationCache =>
   new MutationCache({
     onError: (error, _variables, _onMutateResult, mutation) => {
       reportFailure(error, { expectedErrors: mutation.meta?.expectedErrors });
-      const copy = mutation.meta?.errorToast;
-      if (copy !== false) showToast(copy ?? failureMessage(error));
-    },
-    onSuccess: (_data, _variables, _onMutateResult, mutation) => {
-      // Only a site's own copy identifies its failure; the default is shared.
-      const copy = mutation.meta?.errorToast;
-      if (typeof copy === "string") dismissToast(copy);
+      if (mutation.meta?.errorToast !== false) showToast(failureMessage(error));
     },
   });
 

@@ -17,8 +17,9 @@ export {
   isApiFailure,
   classifyFailure,
   recordEndpoint,
+  refusedMath,
   ApiError,
   NetworkError,
 } from "./util";
-export type { FailureClass } from "./util";
+export type { FailureClass, RefusedMath } from "./util";
 export type { MutationHookOptions, MutationMeta } from "./hooks/queryMeta";

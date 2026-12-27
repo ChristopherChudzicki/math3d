@@ -1,6 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import type { MathfieldElement } from "mathlive";
 import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
+import type { Scene } from "@math3d/api";
 import type { Fixtures } from "@/fixtures/users";
 import AppPage from "@/utils/pages/AppPage";
 
@@ -22,8 +24,44 @@ const focusCoords = async (
   return mf;
 };
 
+/**
+ * A Point's Coordinates field holding `coords` as a scene saved before the API
+ * checked its math can: the API stores no text outside the grammar, so the
+ * scene is changed on its way to the page.
+ */
+const focusStoredCoords = async (
+  page: Page,
+  prepareScene: Fixtures["prepareScene"],
+  coords: string,
+) => {
+  await page.route("**/v1/scenes/*/", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const scene: Scene = await response.json();
+    const stored = scene.items.map((item) =>
+      item.type === "POINT"
+        ? { ...item, properties: { ...item.properties, coords } }
+        : item,
+    );
+    return route.fulfill({ response, json: { ...scene, items: stored } });
+  });
+  return focusCoords(page, prepareScene, "");
+};
+
 /** An empty Point's Coordinates field, focused. */
 const focusEmptyCoords = (page: Page, prepareScene: Fixtures["prepareScene"]) =>
   focusCoords(page, prepareScene, "");
 
-export { focusCoords, focusEmptyCoords };
+/**
+ * The field's value once MathLive has reported the last key. It fires `input`
+ * from a timer, and the app rewrites some values there.
+ */
+const reportedLatex = (mf: Locator) =>
+  mf.evaluate(
+    (el: MathfieldElement) =>
+      new Promise<string>((resolve) => {
+        setTimeout(() => resolve(el.getValue()));
+      }),
+  );
+
+export { focusCoords, focusEmptyCoords, focusStoredCoords, reportedLatex };

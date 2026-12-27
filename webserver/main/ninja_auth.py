@@ -16,6 +16,13 @@ from authentication.oauth_server import (
 session_auth = SessionAuth(csrf=not settings.DISABLE_CSRF)
 
 
+def has_bearer_token(request: HttpRequest) -> bool:
+    # split(), as oauthlib reads the header. Answering only this keeps the
+    # token out of a caller's locals, which a crash report would carry.
+    scheme = request.headers.get("Authorization", "").lower().split()[:1]
+    return scheme == ["bearer"]
+
+
 class ApiTokenAuth(TokenAuth):
     """
     A bearer token from this app's OAuth server (ADR-0013); sets request.user.
@@ -29,10 +36,7 @@ class ApiTokenAuth(TokenAuth):
     openapi_scheme = "bearer"
 
     def __call__(self, request: HttpRequest):
-        # split(), as oauthlib reads the header. The token stays out of this
-        # frame's locals, which a crash report from below here would carry.
-        scheme = request.headers.get("Authorization", "").lower().split()[:1]
-        if scheme != ["bearer"]:
+        if not has_bearer_token(request):
             return None
         try:
             token = super().__call__(request)

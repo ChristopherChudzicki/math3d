@@ -15,8 +15,8 @@ import Alert from "@/ui/Alert";
 import { Spinner } from "@/ui/LoadingSpinner";
 import Button from "@/ui/Button";
 import { TextButton } from "@/ui/TextLink";
-import { failureMessage } from "@/util/failureCopy";
 import useTitleForm from "./useTitleForm";
+import saveFailureMessage from "./saveFailureMessage";
 import { LinkActions, LinkField, useLinkCopy } from "./LinkDialog";
 import styles from "./PublishDialog.module.css";
 
@@ -95,6 +95,11 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
   const headings = HEADINGS[mode];
   const copyRef = useRef<HTMLButtonElement>(null);
 
+  const describeFailure = (err: unknown) =>
+    saveFailureMessage(err, select.sceneInfo(store.getState()).items, {
+      action: mode === "share" ? "share" : "save",
+    });
+
   const publish = async (newTitle: string) => {
     const state = store.getState();
     const { revision, loadCount, draftId } = state.scene;
@@ -128,6 +133,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
       setAutoPublishError(null);
       return publish(newTitle);
     },
+    describeFailure,
   });
   const { copy, message } = useLinkCopy(publishedUrl ?? "");
   const autoPublishing = !publishedUrl && !asksTitle;
@@ -138,7 +144,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
     autoPublishStarted.current = true;
     publish(defaultTitle).catch((err) => {
       if (!isApiFailure(err)) Sentry.captureException(err);
-      setAutoPublishError(failureMessage(err));
+      setAutoPublishError(describeFailure(err));
       setAsksTitle(true);
     });
   });

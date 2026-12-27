@@ -1,0 +1,13 @@
+.critical {
+  display: flex;
+  gap: 0.375rem;
+  margin-block: 0.25rem;
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.1em;
+  font-size: 1.125rem;
+  /* Lightened to stand out on the tooltip's dark background. */
+  color: color-mix(in oklch, var(--color-warning) 70%, white);
+}

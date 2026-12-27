@@ -1,13 +1,7 @@
 import React from "react";
 import { expect, test } from "vitest";
 import * as Sentry from "@sentry/react";
-import {
-  act,
-  renderHook,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -19,14 +13,11 @@ import expectToast from "@/test_util/expectToast";
 import { DEFAULT_ERROR_COPY, UNREACHABLE_COPY } from "@/util/failureCopy";
 import { createMutationCache } from "./react-query";
 
-const COPY = "Couldn’t do the thing. Try again.";
-
 const renderMutation = (
   meta?: MutationMeta,
   error: Error = new Error("boom"),
 ) => {
   const client = new QueryClient({ mutationCache: createMutationCache() });
-  let fail = true;
   const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <QueryClientProvider client={client}>
       {children}
@@ -38,18 +29,15 @@ const renderMutation = (
       useMutation({
         meta,
         mutationFn: async () => {
-          if (fail) throw error;
+          throw error;
         },
       }),
     { wrapper },
   );
-  const succeedFromNowOn = () => {
-    fail = false;
-  };
-  return { result, succeedFromNowOn };
+  return { result };
 };
 
-test("a failure without copy toasts the default", async () => {
+test("a failure toasts the default", async () => {
   const { result } = renderMutation();
   await act(() => result.current.mutateAsync().catch(() => {}));
   await expectToast(DEFAULT_ERROR_COPY);
@@ -62,26 +50,6 @@ test("an unreachable failure toasts the network copy", async () => {
   );
   await act(() => result.current.mutateAsync().catch(() => {}));
   await expectToast(UNREACHABLE_COPY);
-});
-
-test("a site's copy wins over the network copy", async () => {
-  const { result } = renderMutation(
-    { errorToast: COPY },
-    new NetworkError("POST", "/v1/scenes/", new TypeError()),
-  );
-  await act(() => result.current.mutateAsync().catch(() => {}));
-  await expectToast(COPY);
-});
-
-test("a failure toasts the site's copy, and a later success dismisses it", async () => {
-  const { result, succeedFromNowOn } = renderMutation({ errorToast: COPY });
-  await act(() => result.current.mutateAsync().catch(() => {}));
-  await expectToast(COPY);
-
-  succeedFromNowOn();
-  await act(() => result.current.mutateAsync());
-  const region = screen.getByRole("region", { name: "Notifications" });
-  await waitFor(() => expect(within(region).queryByText(COPY)).toBeNull());
 });
 
 test("an opted-out failure shows no toast but still reaches Sentry", async () => {

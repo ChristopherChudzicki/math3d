@@ -9,17 +9,20 @@ from urllib.parse import parse_qs, urlsplit
 
 import pydantic
 import pytest
+import sentry_sdk
 from django.core.exceptions import ValidationError
 from django.test import Client
 
 from authentication.factories import CustomUserFactory, issue_access_token
 from authentication.oauth_server import SCENES_READ_SCOPE
+from main.api import MAX_ERRORS_LISTED
 from scenes.factories import ExampleSceneFactory, SceneFactory
 from scenes.legacy_scene_utils.migrate_scene import (
     UntranslatableScene,
     migrate_scene,
     translate_legacy_scene,
 )
+from scenes.math_refusals import REFUSED_METRIC
 from scenes.models import LegacyScene, Scene
 from scenes.schemas.math_items import MathText
 from scenes.tests.data import default_scene
@@ -337,13 +340,127 @@ def test_post_rejects_malformed_item_with_422():
 
 
 @pytest.mark.django_db
-def test_post_rejects_non_ascii_math_with_422():
+def test_posted_non_ascii_math_is_refused_as_outside_the_grammar():
     data = default_scene()
     data["items"][0]["properties"]["expr"]["rhs"] = "2\\cdot θ"
     body = {"items": data["items"], "itemOrder": data["itemOrder"]}
     response = Client().post(SCENES_URL, data=body, content_type="application/json")
     assert response.status_code == 422
-    assert [e["type"] for e in response.json()["detail"]] == ["non_ascii_math"]
+    [error] = response.json()["detail"]
+    assert (error["type"], error["ctx"]["reason"]) == ("math_grammar", "non-ascii")
+
+
+def _body_with_formula(rhs: str) -> dict:
+    """A scene whose first item, the explicit surface "1", has this formula."""
+    data = default_scene()
+    data["items"][0]["properties"]["expr"]["rhs"] = rhs
+    return {"items": data["items"], "itemOrder": data["itemOrder"]}
+
+
+@pytest.mark.django_db
+def test_post_refuses_math_outside_the_grammar_naming_item_field_and_position():
+    response = Client().post(
+        SCENES_URL, data=_body_with_formula("2*x"), content_type="application/json"
+    )
+    assert response.status_code == 422
+    # The editor and the CLI read this shape.
+    assert response.json()["detail"] == [
+        {
+            "type": "math_grammar",
+            "loc": [
+                *("body", "payload", "items", 0, "EXPLICIT_SURFACE"),
+                *("properties", "expr", "rhs"),
+            ],
+            "msg": "Math text refused at index 1 (grammar)",
+            "ctx": {"reason": "grammar", "offset": 1, "excerpt": "2*x"},
+        }
+    ]
+    assert not Scene.objects.exists()
+
+
+@pytest.mark.django_db
+def test_post_lists_and_counts_no_more_than_the_first_errors(sentry_envelopes):
+    body = _body_with_formula("2*x")
+    surface = body["items"][0]
+    body["items"] = [{**surface, "id": str(n)} for n in range(MAX_ERRORS_LISTED + 1)]
+    response = Client().post(SCENES_URL, data=body, content_type="application/json")
+    listed = [error["loc"][3] for error in response.json()["detail"]]
+    assert listed == list(range(MAX_ERRORS_LISTED))
+    assert len(_refusals_counted(sentry_envelopes)) == MAX_ERRORS_LISTED
+
+
+def _refusals_counted(envelopes) -> list[dict]:
+    """The attributes of each refusal counted, as they would leave for Sentry."""
+    sentry_sdk.flush()
+    return [
+        {name: value["value"] for name, value in metric["attributes"].items()}
+        for envelope in envelopes
+        for item in envelope.items
+        if item.type == "trace_metric"
+        for metric in item.payload.json["items"]
+        if metric["name"] == REFUSED_METRIC
+    ]
+
+
+@pytest.mark.django_db
+def test_each_refused_field_is_counted_in_sentry(sentry_envelopes):
+    body = _body_with_formula("2*x")
+    Client().post(SCENES_URL, data=body, content_type="application/json")
+    Client().post(
+        SCENES_URL,
+        data=body,
+        content_type="application/json",
+        headers=_bearer(issue_access_token(_cli_user())),
+    )
+    by_browser, by_token = _refusals_counted(sentry_envelopes)
+    refused = {
+        "item_type": "EXPLICIT_SURFACE",
+        "field": "expr.rhs",
+        "reason": "grammar",
+        "offset": 1,
+        "excerpt": "0*a",
+    }
+    assert by_browser.items() >= {**refused, "by_token": False}.items()
+    assert by_token.items() >= {**refused, "by_token": True}.items()
+
+
+# As the editor's counter masks, in countGrammarBreach.spec.ts.
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("text", "excerpt"),
+    [
+        pytest.param(
+            R"\frac{x_1}{2k}+\sin\left(t\right)*y",
+            R"\frac{a_0}{0a}+\sin\left(a\right)*a",
+            id="letters and digits, but not the grammar's commands",
+        ),
+        pytest.param(
+            R"C:\Users\sam\notes",
+            R"a:\Users\aaa\aaaaa",
+            id="a command the grammar lacks, but not the one it stopped at",
+        ),
+        pytest.param(
+            R"\begin{bmatrix}x\end{bmatrix}",
+            R"\begin{bmatrix}a\end{bmatrix}",
+            id="an environment's content, but not its name",
+        ),
+        pytest.param(
+            "é+Zoë",
+            "é+aaa",
+            id="letters outside ASCII, but not the character it stopped at",
+        ),
+        pytest.param(
+            "1+" * 80 + R"\nabla" + "+1" * 80,
+            "0+" * 50 + R"\nabla" + "+0" * 47,
+            id="no more than 100 characters each side of where it stopped",
+        ),
+    ],
+)
+def test_the_excerpt_counted_in_sentry_is_masked(sentry_envelopes, text, excerpt):
+    body = _body_with_formula(text)
+    Client().post(SCENES_URL, data=body, content_type="application/json")
+    [counted] = _refusals_counted(sentry_envelopes)
+    assert counted["excerpt"] == excerpt
 
 
 @pytest.mark.django_db
@@ -657,6 +774,41 @@ def test_patch_rejects_multiline_title_with_422():
     original_title = scene.title
     scene.refresh_from_db()
     assert scene.title == original_title
+
+
+@pytest.mark.django_db
+def test_patch_refuses_items_with_math_outside_the_grammar():
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me)
+    client = Client()
+    client.force_login(me)
+    response = client.patch(
+        _detail(scene.key),
+        data=_body_with_formula("2*x"),
+        content_type="application/json",
+    )
+    assert response.status_code == 422
+    assert [e["type"] for e in response.json()["detail"]] == ["math_grammar"]
+    original_items = scene.items
+    scene.refresh_from_db()
+    assert scene.items == original_items
+
+
+@pytest.mark.django_db
+def test_a_scene_saved_with_math_outside_the_grammar_can_be_renamed():
+    # Saving it and answering with it validate its math too, unrefused.
+    me = CustomUserFactory.create()
+    stored = _body_with_formula("2*x")
+    scene = SceneFactory.create(
+        author=me, items=stored["items"], item_order=stored["itemOrder"]
+    )
+    client = Client()
+    client.force_login(me)
+    response = client.patch(
+        _detail(scene.key), data={"title": "Renamed"}, content_type="application/json"
+    )
+    assert response.status_code == 200
+    assert response.json()["title"] == "Renamed"
 
 
 @pytest.mark.django_db

@@ -60,7 +60,7 @@ const ColorExprInput: React.FC<ColorExprProps> = (props) => {
   return (
     <div>
       <ReadonlyMathField value={lhs} />
-      <ErrorTooltip error={colorExpr}>
+      <ErrorTooltip error={colorExpr} text={item.properties.colorExpr.rhs}>
         <MathValue
           label="Color Expression"
           name="colorExpr"

@@ -35,7 +35,7 @@ const literalsOf = (node: Node): string[] => {
 
 /**
  * The names of the grammar's commands, without the backslash (`frac`, `sin`),
- * and of its environment (`cases`).
+ * and of its environments (`cases`).
  */
 const GRAMMAR_WORDS: ReadonlySet<string> = new Set(
   rules

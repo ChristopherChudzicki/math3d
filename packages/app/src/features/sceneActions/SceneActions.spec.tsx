@@ -18,6 +18,7 @@ import {
   countRequests,
   expectToast,
   matchMediaQueries,
+  refuseMath,
   renameScene,
   renderTestApp,
   screen,
@@ -246,6 +247,48 @@ test("a failed save frees the button and leaves the edit unsaved", async () => {
   );
   expect(store.getState().scene.dirty).toBe(true);
   await expectToast("Couldn’t save your changes. Try again.");
+});
+
+test("a save refused for its math names the item and field", async () => {
+  const me = await seedDb.withUser();
+  const point = makeItem(MIT.Point, { description: "Apex" });
+  const scene = await seedDb.withSceneFromItems([point], { author: me.id });
+  server.use(http.patch(urls.scenes.detail, refuseMath([point.id, "coords"])));
+  await renderTestApp(`/${scene.key}`, { user: me });
+  await renameScene(`${scene.title} edited`);
+
+  await user.click(await primary());
+
+  await expectToast(
+    "Couldn’t save. The math for Coordinates in “Apex” has a critical error. Fix it, then save again.",
+  );
+});
+
+test("saving again closes a failed save's toast", async () => {
+  server.use(
+    http.patch(urls.scenes.detail, () =>
+      HttpResponse.json({ detail: "boom" }, { status: 500 }),
+    ),
+  );
+  const { scene } = await renderOwnedScene();
+  await renameScene(`${scene.title} edited`);
+  await user.click(await primary());
+  await expectToast("Couldn’t save your changes. Try again.");
+  await waitFor(
+    () =>
+      expect(screen.getByTestId("scene-action")).toHaveTextContent(/^Save$/),
+    { timeout: 2000 },
+  );
+
+  server.use(http.patch(urls.scenes.detail, () => delay("infinite")));
+  await user.click(await primary());
+
+  const region = screen.getByRole("region", { name: "Notifications" });
+  await waitFor(() =>
+    expect(
+      within(region).queryByText("Couldn’t save your changes. Try again."),
+    ).toBeNull(),
+  );
 });
 
 test("a failed save's toast closes once another scene loads", async () => {
