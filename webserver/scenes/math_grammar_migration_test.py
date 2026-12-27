@@ -119,13 +119,25 @@ def test_forwards_changes_nothing_on_a_second_run():
 
 
 @pytest.mark.django_db
-def test_0031_applies_the_rewrites_of_both_0029_and_0030():
-    scene = _stored([_point("[1, 2*a, 3]")])
+def test_0031_applies_both_rewrites_and_drops_the_spaces_they_leave():
+    def items(coords, rhs):
+        properties = {
+            "description": "x ^ 2",
+            "coords": coords,
+            "expr": {"type": "function", "params": ["x"], "rhs": rhs},
+        }
+        return [{"id": "p", "type": "POINT", "properties": properties}]
+
+    # `x^10` would be x^1 followed by a 0, so that space stays.
+    pasted = items("[1, 2 * a, (a + 1) ^ 2 * 3]", "x ^ 2 + x ^ 10")
+    native = _stored(pasted)
+    legacy = _stored(pasted, is_legacy=True)
 
     again = import_module("scenes.migrations.0031_math_grammar_again")
     [operation] = again.Migration.operations
     operation.code(apps, None)
 
-    assert Scene.objects.get(pk=scene.pk).items == [
-        _point("\\left[1,2\\cdot a,3\\right]")
-    ]
+    assert Scene.objects.get(pk=native.pk).items == items(
+        "\\left[1,2\\cdot a,\\left(a+1\\right)^2\\cdot3\\right]", "x^2+x^ 10"
+    )
+    assert Scene.objects.get(pk=legacy.pk).items == pasted
