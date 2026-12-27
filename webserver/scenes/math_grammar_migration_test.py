@@ -119,11 +119,13 @@ def test_forwards_changes_nothing_on_a_second_run():
 
 
 @pytest.mark.django_db
-def test_0031_rewrites_a_scene_saved_since_0030():
-    scene = _stored([_point("2*a")])
+def test_0031_applies_the_rewrites_of_both_0029_and_0030():
+    scene = _stored([_point("[1, 2*a, 3]")])
 
     again = import_module("scenes.migrations.0031_math_grammar_again")
     [operation] = again.Migration.operations
     operation.code(apps, None)
 
-    assert Scene.objects.get(pk=scene.pk).items == [_point("2\\cdot a")]
+    assert Scene.objects.get(pk=scene.pk).items == [
+        _point("\\left[1,2\\cdot a,3\\right]")
+    ]
