@@ -23,6 +23,12 @@ const selectSome = async (page: Page, message: Locator) => {
   return page.evaluate(() => String(window.getSelection()));
 };
 
+/** Passes the time a notice stays open by itself, then waits out its fade. */
+const outlastTimers = async (page: Page) => {
+  await page.clock.fastForward(10_000);
+  await page.waitForTimeout(500);
+};
+
 test("A field's error tooltip can be selected, and closes once focus leaves it", async ({
   page,
   prepareScene,
@@ -55,6 +61,25 @@ test("An error tooltip doesn't stay behind when focus leaves by way of a notice"
   await page.getByLabel("Description").last().click();
 
   await expect(tooltip).toBeHidden();
+});
+
+test("A clicked notice outlasts its timer, and closes once focus leaves it", async ({
+  page,
+  prepareScene,
+}) => {
+  await page.clock.install();
+  await focusEmptyCoords(page, prepareScene);
+  await page.keyboard.press("'");
+  const notice = page.getByRole("dialog", { name: "Notice" });
+  await notice.getByText(/^Primes/).click();
+
+  // Hovering pauses the timer.
+  await page.mouse.move(0, 0);
+  await outlastTimers(page);
+  await expect(notice).toBeVisible();
+
+  await page.getByLabel("Description").last().click();
+  await expect(notice).toBeHidden();
 });
 
 test("A notice in a settings popover can be selected, and Escape closes only the notice", async ({
@@ -93,6 +118,7 @@ test.describe("on a touch screen", () => {
   ] as const;
   messages.forEach(({ name, key, role }) => {
     test(`A tap on ${name} leaves it open`, async ({ page, prepareScene }) => {
+      await page.clock.install();
       await focusEmptyCoords(page, prepareScene);
       // With its keyboard up, MathLive fires a blur of its own on the tap.
       await expect(page.locator(".ML__keyboard")).toBeVisible();
@@ -101,8 +127,7 @@ test.describe("on a touch screen", () => {
 
       await message.tap();
 
-      // Longer than it takes to fade out, were the tap to close it.
-      await page.waitForTimeout(500);
+      await outlastTimers(page);
       await expect(message).toBeVisible();
     });
   });

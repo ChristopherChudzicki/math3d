@@ -53,7 +53,7 @@ const Toaster: React.FC<{ toastManager: ToastManager }> = ({
 );
 
 const NoticeList: React.FC = () => {
-  const { toasts } = Toast.useToastManager();
+  const { toasts, update, close } = Toast.useToastManager();
   return toasts.map((toast) => (
     <Toast.Positioner
       key={toast.id}
@@ -65,7 +65,19 @@ const NoticeList: React.FC = () => {
       collisionAvoidance={{ fallbackAxisSide: "start" }}
       className={styles.positioner}
     >
-      <Toast.Root toast={toast} className={styles.notice} aria-label="Notice">
+      <Toast.Root
+        toast={toast}
+        className={styles.notice}
+        aria-label="Notice"
+        // A click focuses the notice. Without this, its timer would close it once
+        // the pointer moved off, even with its text selected.
+        onFocus={() => update(toast.id, { timeout: 0 })}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            close(toast.id);
+          }
+        }}
+      >
         <Toast.Content className={styles.noticeContent}>
           <Toast.Description className={styles.description} />
           {toast.actionProps ? (
