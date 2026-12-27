@@ -10,7 +10,7 @@ test("an error tooltip typesets the names in its message", async ({
   const scene = new SceneBuilder();
   scene.folder().point({
     description: "P",
-    coords: String.raw`[\hat{e}_{r}, v_{\theta}, 0]`,
+    coords: String.raw`\left[\hat{e}_{r},v_{\theta},0\right]`,
   });
   const key = await prepareScene(scene.json());
   await page.goto(`/${key}`);

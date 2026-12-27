@@ -35,6 +35,7 @@ describe("wrapsAtOne", () => {
   });
 
   test("is true of a function evaluated from mod(g, 1)", () => {
-    expect(wrapsAtOne(evaluate("mod(2 x, 1)", ["x"]))).toBe(true);
+    const rhs = String.raw`\operatorname{mod}\left(2x,1\right)`;
+    expect(wrapsAtOne(evaluate(rhs, ["x"]))).toBe(true);
   });
 });

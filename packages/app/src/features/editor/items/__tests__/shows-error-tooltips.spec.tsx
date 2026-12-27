@@ -19,14 +19,14 @@ test.each([
   {
     getInput: () => screen.findByLabelText("Value (left-hand side)"),
     item: makeItem(MIT.Variable, {
-      value: { lhs: "a + ", rhs: "1", type: "assignment" },
+      value: { lhs: "a+", rhs: "1", type: "assignment" },
     }),
     errMatcher: /Invalid left-hand side/,
   },
   {
     getInput: () => screen.findByLabelText("Value (right-hand side)"),
     item: makeItem(MIT.Variable, {
-      value: { lhs: "a", rhs: "1 + ", type: "assignment" },
+      value: { lhs: "a", rhs: "1+", type: "assignment" },
     }),
     errMatcher: /Unexpected end of expression/,
   },
@@ -37,12 +37,12 @@ test.each([
       );
       return screen.findByLabelText("Math Expression for: Label Visible");
     },
-    item: makeItem(MIT.Point, { labelVisible: "true +" }),
+    item: makeItem(MIT.Point, { labelVisible: "true+" }),
     errMatcher: /Unexpected end of expression/,
   },
   {
     getInput: () => screen.findByLabelText("Min"),
-    item: makeItem(MIT.Axis, { min: "1 + " }),
+    item: makeItem(MIT.Axis, { min: "1+" }),
     errMatcher: /Unexpected end of expression/,
   },
   // {
@@ -75,7 +75,9 @@ test.each([
 );
 
 test("Widget does not show a tooltip when focused if no error", async () => {
-  const item = makeItem(MIT.Point, { coords: "[1,2,3] + 1" });
+  const item = makeItem(MIT.Point, {
+    coords: String.raw`\left[1,2,3\right]+1`,
+  });
   const scene = await seedDb.withSceneFromItems([item]);
   await renderTestApp(`/${scene.key}`);
 

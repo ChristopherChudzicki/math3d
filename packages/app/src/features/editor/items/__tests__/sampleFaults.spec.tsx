@@ -49,18 +49,18 @@ const expectDescribedBy = async (input: HTMLElement, text: string) => {
 const fields = {
   expression: async () => {
     const { item, form, store } = await setupItemTest(MIT.ParametricCurve, {
-      expr: func(["t"], "t > 0 ? 1 : [t, t, t]"),
+      expr: func(["t"], String.raw`t>0?1:\left[t,t,t\right]`),
     });
     const expr = result(store, item, "expr") as (t: number) => unknown;
     await sample(() => expr(0.5));
     return {
       input: within(form).getByLabelText("Expression"),
-      mistype: () => patch(store, item, "/expr", func(["t"], "t +")),
+      mistype: () => patch(store, item, "/expr", func(["t"], "t+")),
     };
   },
   implicitSide: async () => {
     const { item, form, store } = await setupItemTest(MIT.ImplicitSurface, {
-      lhs: func(["x", "y", "z"], "[x, y]"),
+      lhs: func(["x", "y", "z"], String.raw`\left[x,y\right]`),
     });
     const lhs = result(store, item, "lhs") as (...xyz: number[]) => unknown;
     await sample(() => lhs(1, 2, 3));
@@ -71,7 +71,7 @@ const fields = {
   range: async () => {
     const ranges = (second: string) => ({
       type: "array",
-      items: [func(["v"], "[0, 1]"), func(["u"], second)],
+      items: [func(["v"], String.raw`\left[0,1\right]`), func(["u"], second)],
     });
     const { item, form, store } = await setupItemTest(MIT.ParametricSurface, {
       domain: ranges("u") as never,
@@ -82,14 +82,14 @@ const fields = {
     await sample(() => domain.value[1](0.5));
     return {
       input: within(form).getByLabelText("Domain for 2nd parameter"),
-      mistype: () => patch(store, item, "/domain", ranges("u +")),
+      mistype: () => patch(store, item, "/domain", ranges("u+")),
     };
   },
   colorExpression: async () => {
     const user = userEvent.setup();
     const params = ["\\$x", "\\$y", "z", "u", "v"];
     const { item, store } = await setupItemTest(MIT.ParametricSurface, {
-      colorExpr: func(params, "[z, u]"),
+      colorExpr: func(params, String.raw`\left[z,u\right]`),
     });
     const colorExpr = result(store, item, "colorExpr") as (
       ...args: number[]
@@ -103,7 +103,7 @@ const fields = {
     await user.click(within(dialog).getByRole("tab", { name: "Color Map" }));
     return {
       input: within(dialog).getByRole("math", { name: "Color Expression" }),
-      mistype: () => patch(store, item, "/colorExpr", func(params, "z +")),
+      mistype: () => patch(store, item, "/colorExpr", func(params, "z+")),
     };
   },
 };
@@ -160,7 +160,7 @@ test("a range that the other parameter doesn't change shows its fault without na
   const { item, form, store } = await setupItemTest(MIT.ParametricSurface, {
     domain: {
       type: "array",
-      items: [func(["v"], "5"), func(["u"], "[0, 1]")],
+      items: [func(["v"], "5"), func(["u"], String.raw`\left[0,1\right]`)],
     },
   });
   const domain = result(store, item, "domain") as {

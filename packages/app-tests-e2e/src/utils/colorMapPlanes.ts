@@ -17,7 +17,7 @@ const plane = (color: string, xRange: string, value: string) => ({
   expr: fn(["x", "y"], "0"),
   domain: {
     type: "array" as const,
-    items: [fn(["y"], xRange), fn(["x"], "[-2, 2]")],
+    items: [fn(["y"], xRange), fn(["x"], String.raw`\left[-2,2\right]`)],
   },
   samples1: "2",
   color,
@@ -33,12 +33,25 @@ const plane = (color: string, xRange: string, value: string) => ({
  */
 export const colorMapPlanes = () => {
   const scene = new SceneBuilder();
-  scene.camera({ position: "[1, 2, 8]", target: "[0, 0, 0]" });
+  scene.camera({
+    position: String.raw`\left[1,2,8\right]`,
+    target: String.raw`\left[0,0,0\right]`,
+  });
   const folder = scene.folder();
   folder.explicitSurface(
-    plane("bluered", "[-2, 0]", "mod(0.9 + 0.1(x + 2), 1)"),
+    plane(
+      "bluered",
+      String.raw`\left[-2,0\right]`,
+      String.raw`mod\left(0.9+0.1\left(x+2\right),1\right)`,
+    ),
   );
-  folder.explicitSurface(plane("temperature", "[0, 2]", "mod(0.5, 1)"));
+  folder.explicitSurface(
+    plane(
+      "temperature",
+      String.raw`\left[0,2\right]`,
+      String.raw`mod\left(0.5,1\right)`,
+    ),
+  );
   return scene;
 };
 
@@ -72,10 +85,25 @@ export const expectColorMapPlanes = async (page: Page) => {
  */
 export const colorMapPlanesNoMod = () => {
   const scene = new SceneBuilder();
-  scene.camera({ position: "[1, 2, 8]", target: "[0, 0, 0]" });
+  scene.camera({
+    position: String.raw`\left[1,2,8\right]`,
+    target: String.raw`\left[0,0,0\right]`,
+  });
   const folder = scene.folder();
-  folder.explicitSurface(plane("rainbow", "[-2, 0]", "0.64 + 0.03(x + 2)"));
-  folder.explicitSurface(plane("rainbow", "[0, 2]", "floor(x/2 + 1/2)"));
+  folder.explicitSurface(
+    plane(
+      "rainbow",
+      String.raw`\left[-2,0\right]`,
+      String.raw`0.64+0.03\left(x+2\right)`,
+    ),
+  );
+  folder.explicitSurface(
+    plane(
+      "rainbow",
+      String.raw`\left[0,2\right]`,
+      String.raw`floor\left(x/2+1/2\right)`,
+    ),
+  );
   return scene;
 };
 

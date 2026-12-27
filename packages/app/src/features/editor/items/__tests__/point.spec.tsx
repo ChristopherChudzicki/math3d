@@ -17,19 +17,19 @@ import {
 
 test.each([
   {
-    coordsString: "[1, 2, 3]",
+    coordsString: String.raw`\left[1,2,3\right]`,
     coords: [[1, 2, 3]],
     numParseErrors: 0,
     numEvalErrors: 0,
   },
   {
-    coordsString: "[1, 2, 3",
+    coordsString: "[1,2,3",
     coords: undefined,
     numParseErrors: 1,
     numEvalErrors: 0,
   },
   {
-    coordsString: "2^[1, 2, 3]",
+    coordsString: String.raw`2^{\left[1,2,3\right]}`,
     coords: undefined,
     numParseErrors: 0,
     numEvalErrors: 1,
@@ -54,19 +54,19 @@ test.each([
 
 test.each([
   {
-    coordsString: "[1, 2, 3]",
+    coordsString: String.raw`\left[1,2,3\right]`,
     coords: [[1, 2, 3]],
     numParseErrors: 0,
     numEvalErrors: 0,
   },
   {
-    coordsString: "[1, 2, 3",
+    coordsString: "[1,2,3",
     coords: undefined,
     numParseErrors: 1,
     numEvalErrors: 0,
   },
   {
-    coordsString: "2^[1, 2, 3]",
+    coordsString: String.raw`2^{\left[1,2,3\right]}`,
     coords: undefined,
     numParseErrors: 0,
     numEvalErrors: 1,
@@ -117,9 +117,9 @@ test("Deleting items removes them from mathScope", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const point = makeItem(MIT.Point, {
     label: "Point 123",
-    coords: "[1, 2, 3]",
-    size: "1 + ",
-    opacity: "2^[1,2,3]",
+    coords: String.raw`\left[1,2,3\right]`,
+    size: "1+",
+    opacity: String.raw`2^{\left[1,2,3\right]}`,
   });
   const scene = await seedDb.withSceneFromItems([point]);
   const { store } = await renderTestApp(`/${scene.key}`);

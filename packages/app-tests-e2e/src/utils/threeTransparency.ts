@@ -68,7 +68,10 @@ export const translucentPair = (first: "blue" | "red"): SceneBuilder => {
 };
 
 const square = (half: number) => {
-  const side = { type: "function" as const, rhs: `[-${half}, ${half}]` };
+  const side = {
+    type: "function" as const,
+    rhs: String.raw`\left[-${half},${half}\right]`,
+  };
   return {
     type: "array" as const,
     items: [
@@ -83,7 +86,9 @@ const square = (half: number) => {
  * antialiased edges, with `more` items, seen from above.
  */
 export const opaqueAmongAxes = (...more: ReturnType<typeof plane>[]) => {
-  const scene = new SceneBuilder().camera({ position: "[2, -4, 8]" });
+  const scene = new SceneBuilder().camera({
+    position: String.raw`\left[2,-4,8\right]`,
+  });
   const folder = scene
     .folder()
     .explicitSurface(plane(1, RED, "1", { domain: square(3) }));
@@ -162,7 +167,10 @@ export const frontOverBackFarAway = () =>
   planesOnly(
     plane(200, BLUE, "0.5", { domain: square(400) }),
     plane(160, RED, "0.8", { domain: square(400) }),
-  ).camera({ position: "[0, -40, 600]", target: "[0, 0, 180]" });
+  ).camera({
+    position: String.raw`\left[0,-40,600\right]`,
+    target: String.raw`\left[0,0,180\right]`,
+  });
 
 /**
  * `frontOverBack` seen orthographically from under both planes, looking down
@@ -172,8 +180,8 @@ export const frontOverBackFarAway = () =>
 export const frontOverBackBehindOrthographic = () =>
   frontOverBack().camera({
     isOrthographic: "true",
-    position: "[0, -0.00001, -3]",
-    target: "[0, 0, -3.001]",
+    position: String.raw`\left[0,-0.00001,-3\right]`,
+    target: String.raw`\left[0,0,-3.001\right]`,
   });
 
 /**
@@ -186,7 +194,10 @@ export const frontOverBackBehindOrthographic = () =>
 const NEAR = 0.0015;
 
 /** Straight above the near layers, so their gap lies along the view axis. */
-const aboveNear = { position: "[0, -0.01, 3]", target: "[0, 0, 0]" };
+const aboveNear = {
+  position: String.raw`\left[0,-0.01,3\right]`,
+  target: String.raw`\left[0,0,0\right]`,
+};
 
 /** `frontOverBack`'s planes, `NEAR` above and below z = 0. */
 export const frontOverBackNear = () =>
@@ -346,14 +357,22 @@ export const frontHalfOverBack = () => {
   const halfDomain = {
     type: "array" as const,
     items: [
-      { type: "function" as const, params: ["y"], rhs: "[-5, 5]" },
-      { type: "function" as const, params: ["x"], rhs: "[-5, 0]" },
+      {
+        type: "function" as const,
+        params: ["y"],
+        rhs: String.raw`\left[-5,5\right]`,
+      },
+      {
+        type: "function" as const,
+        params: ["x"],
+        rhs: String.raw`\left[-5,0\right]`,
+      },
     ],
   };
   return planesOnly(
     plane(1, BLUE, "0.5", { domain: halfDomain }),
     plane(-1, RED, "0.8"),
-  ).camera({ position: "[0, -2, 10]" });
+  ).camera({ position: String.raw`\left[0,-2,10\right]` });
 };
 
 /**

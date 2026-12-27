@@ -82,8 +82,8 @@ describe("a graphic sampled as it renders", () => {
         folder.parametricCurve(
           {
             ...shownWhileV,
-            expr: itemFunction(["t"], "t > 0 ? 1 : [t, t, t]"),
-            domain: ranges("[-1, a]"),
+            expr: itemFunction(["t"], String.raw`t>0?1:\left[t,t,t\right]`),
+            domain: ranges(String.raw`\left[-1,a\right]`),
           },
           "g",
         ),
@@ -94,8 +94,15 @@ describe("a graphic sampled as it renders", () => {
         folder.vectorField(
           {
             ...shownWhileV,
-            expr: itemFunction(["x", "y", "z"], "x > 0 ? 1 : [x, y, z]"),
-            domain: ranges("[-1, a]", "[-1, 1]", "[-1, 1]"),
+            expr: itemFunction(
+              ["x", "y", "z"],
+              String.raw`x>0?1:\left[x,y,z\right]`,
+            ),
+            domain: ranges(
+              String.raw`\left[-1,a\right]`,
+              String.raw`\left[-1,1\right]`,
+              String.raw`\left[-1,1\right]`,
+            ),
           },
           "g",
         ),
@@ -129,16 +136,16 @@ describe("a surface, which a renderer samples", () => {
         color: "rainbow",
         opacity: "b",
         samples1: "n",
-        expr: itemFunction(["u", "v"], "u > 0 ? 1 : [u, v, 0]"),
+        expr: itemFunction(["u", "v"], String.raw`u>0?1:\left[u,v,0\right]`),
         colorExpr: itemFunction(
           ["X", "Y", "Z", "u", "v"],
-          "u > 0 ? [1, 2] : 0.5",
+          String.raw`u>0?\left[1,2\right]:0.5`,
         ),
         domain: {
           type: "array",
           items: [
-            itemFunction(["v"], "[-1, a]"),
-            itemFunction(["u"], "u > 0 ? 1 : [0, 1]"),
+            itemFunction(["v"], String.raw`\left[-1,a\right]`),
+            itemFunction(["u"], String.raw`u>0?1:\left[0,1\right]`),
           ],
         },
       },
@@ -207,9 +214,13 @@ describe("an implicit surface, which a renderer samples", () => {
         ...shownWhileV,
         opacity: "b",
         samples: "n",
-        lhs: itemFunction(["x", "y", "z"], "x > 0 ? [1, 2] : x"),
-        rhs: itemFunction(["x", "y", "z"], "x > 0 ? [1, 2] : 0"),
-        domain: ranges("[-1, a]", "[-1, 1]", "[-1, 1]"),
+        lhs: itemFunction(["x", "y", "z"], String.raw`x>0?\left[1,2\right]:x`),
+        rhs: itemFunction(["x", "y", "z"], String.raw`x>0?\left[1,2\right]:0`),
+        domain: ranges(
+          String.raw`\left[-1,a\right]`,
+          String.raw`\left[-1,1\right]`,
+          String.raw`\left[-1,1\right]`,
+        ),
       },
       "s",
     );
@@ -257,8 +268,8 @@ test("a fault recorded while a graphic renders reaches a reader that is already 
   const { scene, folder } = sceneWithVariables();
   folder.parametricCurve(
     {
-      expr: itemFunction(["t"], "t > 0 ? 1 : [t, t, t]"),
-      domain: ranges("[-1, a]"),
+      expr: itemFunction(["t"], String.raw`t>0?1:\left[t,t,t\right]`),
+      domain: ranges(String.raw`\left[-1,a\right]`),
     },
     "c",
   );

@@ -46,6 +46,13 @@ const ParameterForm: React.FC<ParameterFormProps> = (props) => {
   );
 };
 
+/**
+ * Stands in for a parameter with no name yet, so that a surface's ranges keep
+ * their argument count and still evaluate. The `$` keeps it from matching a
+ * name the user gives; a bare `_` is outside the grammar for stored math.
+ */
+const UNNAMED_PARAM = String.raw`\$unnamed`;
+
 type HasDomain = {
   properties: {
     domain: ParseableArray<ParseableObjs["function"] | ParseableObjs["expr"]>;
@@ -230,9 +237,7 @@ const useExpressionsAndParameters = (
                   type: "function",
                   params: newParameters
                     .filter((p, k) => k !== i)
-                    // if a param is missing, we still want the function to have
-                    // correct number of mathjs-recognized symbol arguments
-                    .map((p) => (p.trim() === "" ? "_" : p)),
+                    .map((p) => (p.trim() === "" ? UNNAMED_PARAM : p)),
                   rhs: pd.rhs,
                 };
           }),

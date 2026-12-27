@@ -44,7 +44,7 @@ const setup = (rhs: string, addItems: (folder: Folder) => void = () => {}) => {
 };
 
 test("rescale_z maps a value across the z axis's range", () => {
-  const { scope } = setup("\\operatorname{rescale}_z(0)");
+  const { scope } = setup(String.raw`\operatorname{rescale}_z\left(0\right)`);
   expect(scope().results.get("r-value")).toBe(0.5);
 });
 
@@ -54,7 +54,9 @@ test("z_min is the z axis's lower bound", () => {
 });
 
 test("rescale_z follows an axis bound that depends on a variable", () => {
-  const { scope, setAxisZ, setA } = setup("\\operatorname{rescale}_z(4)");
+  const { scope, setAxisZ, setA } = setup(
+    String.raw`\operatorname{rescale}_z\left(4\right)`,
+  );
   setAxisZ({ max: "a" });
   expect(scope().results.get("r-value")).toBeGreaterThan(1);
   setA("4");
@@ -65,7 +67,9 @@ test.each([
   { max: "5+", failure: "doesn't parse" },
   { max: "q", failure: "doesn't evaluate" },
 ])("rescale_z is undefined while an axis bound $failure", ({ max }) => {
-  const { scope, setAxisZ } = setup("\\operatorname{rescale}_z(0)");
+  const { scope, setAxisZ } = setup(
+    String.raw`\operatorname{rescale}_z\left(0\right)`,
+  );
   setAxisZ({ max });
   expect(scope().results.has("r-value")).toBe(false);
   expect(scope().errors.has("r-value")).toBe(true);
@@ -80,11 +84,13 @@ test("an axis bound defined through its own name is a cycle", () => {
 });
 
 test("a user's x_min wins, while rescale_x still follows the axis", () => {
-  const { scope } = setup("\\operatorname{rescale}_x(0)", (folder) =>
-    folder.variable(
-      { value: assignment("x_{\\operatorname{min}}", "100") },
-      "user",
-    ),
+  const { scope } = setup(
+    String.raw`\operatorname{rescale}_x\left(0\right)`,
+    (folder) =>
+      folder.variable(
+        { value: assignment("x_{\\operatorname{min}}", "100") },
+        "user",
+      ),
   );
   expect(scope().evalScope.get("x_min")).toBe(100);
   expect(scope().results.get("r-value")).toBe(0.5);
@@ -109,7 +115,7 @@ test("a user's z_min ignores the axis until it is deleted", () => {
 test("no user text can read an axis bound by the name the axis defines", () => {
   const { scope } = setup(axisBoundName("z", "min"));
   expect(scope().errors.get("r-value")).toMatchObject({
-    rhs: { message: expect.stringMatching(/reserved/) },
+    rhs: { message: expect.stringMatching(/can't start with "\$"/) },
   });
 });
 
@@ -117,7 +123,7 @@ test("an axis bound's own field is user text", () => {
   const { scope, setAxisZ } = setup("1");
   setAxisZ({ min: axisBoundName("z", "max") });
   expect(scope().errors.get("axis-z-min")).toMatchObject({
-    rhs: { message: expect.stringMatching(/reserved/) },
+    rhs: { message: expect.stringMatching(/can't start with "\$"/) },
   });
 });
 

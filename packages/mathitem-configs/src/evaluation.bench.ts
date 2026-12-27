@@ -20,7 +20,7 @@ const define = (scope: Scope, name: string, params: string[], rhs: string) => {
 
 const makeScope = (): Scope => {
   const scope: Scope = new Map([["a", 2.5]]);
-  define(scope, "g", ["x", "y"], "\\sqrt{x^2 + y^2}");
+  define(scope, "g", ["x", "y"], String.raw`\sqrt{x^2+y^2}`);
   return scope;
 };
 
@@ -91,16 +91,28 @@ const options = { iterations: 10, time: 0, warmupIterations: 3, warmupTime: 0 };
 
 test(`implicit surface, ${CELLS} cells per axis`, async ({ bench }) => {
   await bench.compare(
-    bench("sphere", implicit("x^2 + y^2 + z^2", "a")),
-    bench("torus", implicit("(\\sqrt{x^2 + y^2} - a)^2 + z^2", "1")),
+    bench("sphere", implicit("x^2+y^2+z^2", "a")),
+    bench(
+      "torus",
+      implicit(String.raw`\left(\sqrt{x^2+y^2}-a\right)^2+z^2`, "1"),
+    ),
     bench(
       "gyroid",
-      implicit("\\sin(a x)\\cos(y) + \\sin(y)\\cos(z) + \\sin(z)\\cos(x)", "0"),
+      implicit(
+        String.raw`\sin\left(a\cdot x\right)\cos\left(y\right)+\sin\left(y\right)\cos\left(z\right)+\sin\left(z\right)\cos\left(x\right)`,
+        "0",
+      ),
     ),
-    bench("torus via user function", implicit("(g(x, y) - a)^2 + z^2", "1")),
+    bench(
+      "torus via user function",
+      implicit(String.raw`\left(g\left(x,y\right)-a\right)^2+z^2`, "1"),
+    ),
     bench(
       "constant subexpression",
-      implicit("x^2 + y^2 + z^2", "\\frac{\\sqrt{a^2 + 1}}{2 a} + \\sin(a)"),
+      implicit(
+        "x^2+y^2+z^2",
+        String.raw`\frac{\sqrt{a^2+1}}{2a}+\sin\left(a\right)`,
+      ),
     ),
     options,
   );
@@ -110,10 +122,17 @@ test(`parametric surface, ${SURFACE_SAMPLES}×${SURFACE_SAMPLES}`, async ({
   bench,
 }) => {
   await bench.compare(
-    bench("helicoid", surface("\\left[v \\cos(u), v \\sin(u), a u\\right]")),
+    bench(
+      "helicoid",
+      surface(
+        String.raw`\left[v\cos\left(u\right),v\sin\left(u\right),a\cdot u\right]`,
+      ),
+    ),
     bench(
       "graph with a derivative",
-      surface("\\left[u, v, diff(g, u, v) \\cdot [1, 1]\\right]"),
+      surface(
+        String.raw`\left[u,v,diff\left(g,u,v\right)\cdot\left[1,1\right]\right]`,
+      ),
     ),
     options,
   );

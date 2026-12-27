@@ -217,7 +217,13 @@ describe("what a function reads once per evaluation", () => {
     const scope = new MathScope({ parse: latexParser.parse });
     scope.setExpressions([
       { id: "a", parseable: assignment("a", "2") },
-      { id: "f", parseable: assignment("f(x)", "a x") },
+      {
+        id: "f",
+        parseable: assignment(
+          String.raw`f\left(x\right)`,
+          String.raw`a\cdot x`,
+        ),
+      },
     ]);
     scope.setExpressions([{ id: "a", parseable: assignment("a", "100") }]);
     expect((scope.results.get("f") as Fn)(3)).toBe(300);

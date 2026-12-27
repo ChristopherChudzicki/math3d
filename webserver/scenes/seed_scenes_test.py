@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from scenes.factories import ExampleSceneFactory, SceneFactory
+from scenes.math_grammar import check_grammar, math_texts
 from scenes.models import ExampleScene, Scene
 from scenes.seed_scenes import (
     SEED_DIR,
@@ -124,6 +125,17 @@ def test_every_committed_file_round_trips(path):
     dumped, stored = dump_seed_scene(scene), json.loads(path.read_text())
     assert dumped == stored
     assert list(dumped) == list(stored)
+
+
+@pytest.mark.parametrize("path", seed_scene_paths(), ids=lambda p: p.stem)
+def test_every_math_text_of_a_committed_file_is_in_the_grammar(path):
+    refused = [
+        (item["id"], field, text)
+        for item in json.loads(path.read_text())["items"]
+        for field, text in math_texts(item["properties"])
+        if check_grammar(text)
+    ]
+    assert refused == []
 
 
 @pytest.mark.parametrize("path", seed_scene_paths(), ids=lambda p: p.stem)

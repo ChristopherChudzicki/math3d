@@ -166,7 +166,7 @@ test.each([
     name: "the stored camera",
     id: "camera",
     path: "/target",
-    value: "[1,0,0]",
+    value: String.raw`\left[1,0,0\right]`,
   },
   { name: "the axes' range", id: "axis-x", path: "/max", value: "10" },
   { name: "the axes' scale", id: "axis-y", path: "/scale", value: "2" },
@@ -189,6 +189,6 @@ test("an unrelated edit keeps the revision", () => {
   const scene = new SceneBuilder();
   scene.folder().point({}, "p");
   const { revision, patch } = setup(scene);
-  patch("p", "/coords", "[1,2,3]");
+  patch("p", "/coords", String.raw`\left[1,2,3\right]`);
   expect(revision()).toBe(0);
 });

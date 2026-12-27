@@ -1,7 +1,7 @@
 import { describe, test, expect, it } from "vitest";
 import invariant from "tiny-invariant";
 import math from "@math3d/custom-mathjs";
-import { Parseable, UNNAMED_FUNCTION } from "./interfaces";
+import { Parseable } from "./interfaces";
 import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
 import { ParameterErrors } from "./rules";
@@ -13,7 +13,7 @@ const itemFunction = (params: string[], rhs: string) => ({
   rhs,
 });
 
-/** `"f(x) = x^2"` as a stored definition. */
+/** `"f\left(x\right)=x^2"` as a stored definition. */
 const definition = (text: string) => {
   const [lhs, ...rhs] = text.split("=");
   return { type: "assignment" as const, lhs, rhs: rhs.join("=") };
@@ -78,7 +78,7 @@ describe("a name next to a fraction or an upright name multiplies it", () => {
     ["x\\operatorname{vel}", { x: 2, vel: 3 }, 6],
     ["\\operatorname{vel}x", { x: 2, vel: 3 }, 6],
     ["x_{12}\\operatorname{vel}", { x_12: 2, vel: 3 }, 6],
-    ["\\mathrm{v}\\operatorname{w}", { v: 2, w: 3 }, 6],
+    ["v\\operatorname{w}", { v: 2, w: 3 }, 6],
   ])("%s at %o", (latex, scope, expected) => {
     expect(
       parser.parse(latex).evaluate(new Map(Object.entries(scope))),
@@ -91,10 +91,6 @@ describe("a name next to a fraction or an upright name multiplies it", () => {
       parser.parse("1/x\\pi").evaluate(scope),
     );
   });
-});
-
-test("an unbraced fraction exponent", () => {
-  expect(parser.parse("e^\\frac{1}{2}").evaluate()).toBeCloseTo(Math.exp(0.5));
 });
 
 test("Unbraced single-digit square roots", () => {
@@ -138,12 +134,10 @@ describe("subscript conversion", () => {
   test.each([
     ["v_{\\theta}", "v_theta"],
     ["v_{theta}", "v_theta"],
-    ["v_\\theta", "v_theta"],
     ["v_{\\theta x}", "v_thetax"],
     ["v_{\\theta\\operatorname{max}}", "v_thetamax"],
     ["t_{\\operatorname{\\mathrm{max}}}", "t_max"],
     ["v_{\\alpha_{\\beta}}", "v_alpha_beta"],
-    ["v_{\\alpha_\\beta}", "v_alpha_beta"],
     ["v_{x_{1}\\ }", "v_x_1"],
     ["v_{\\hat{e}}", "v_e$hat"],
     ["\\hat{e}_{\\theta}", "e$hat_theta"],
@@ -152,7 +146,6 @@ describe("subscript conversion", () => {
     ["c_{\\cos t}", "c_cost"],
     ["v_{x\\ }", "v_x"],
     ["v_{+}", "v_$plus"],
-    ["v_+", "v_$plus"],
     ["v_{-}", "v_$minus"],
   ])("a subscript joins the name: %s is %s", (latex, name) => {
     expect(parser.parse(latex).dependencies).toEqual(new Set([name]));
@@ -212,7 +205,7 @@ describe("subscript conversion", () => {
   test.each([
     ["a_12x", { a_1: 2, x: 3 }, 12],
     ["x_{12}y", { x_12: 2, y: 3 }, 6],
-    ["v_\\theta2", { v_theta: 2 }, 4],
+    ["v_{\\theta}2", { v_theta: 2 }, 4],
     ["v_theta", { v_t: 2, heta: 3 }, 6],
   ])(
     "a letter or digit after a subscript multiplies: %s",
@@ -261,7 +254,7 @@ describe("Parsing assignments and function assignments", () => {
   it("parses { lhs, rhs } variable assignments", () => {
     const node = parser.parse({
       lhs: "a",
-      rhs: "1 + 2",
+      rhs: "1+2",
       type: "assignment",
     });
     const evaluated = node.evaluate();
@@ -270,8 +263,8 @@ describe("Parsing assignments and function assignments", () => {
 
   it("parses { lhs, rhs } function assignments", () => {
     const node = parser.parse({
-      lhs: "f(x, y,z)",
-      rhs: "x*y*z",
+      lhs: String.raw`f\left(x,y,z\right)`,
+      rhs: String.raw`x\cdot y\cdot z`,
       type: "assignment",
     });
     const evaluated = node.evaluate();
@@ -281,7 +274,9 @@ describe("Parsing assignments and function assignments", () => {
   });
 
   it("parses an item function", () => {
-    const node = parser.parse(itemFunction(["x", "y", "z"], "x * y * z"));
+    const node = parser.parse(
+      itemFunction(["x", "y", "z"], String.raw`x\cdot y\cdot z`),
+    );
     expect(node).not.toHaveProperty("name");
     const evaluated = node.evaluate();
     invariant(typeof evaluated === "function");
@@ -292,7 +287,7 @@ describe("Parsing assignments and function assignments", () => {
 
   it.each([
     {
-      lhs: "f(x+)",
+      lhs: String.raw`f\left(x+\right)`,
       rhs: "1",
       expected: {
         lhsErr: /Some parameter names are invalid/,
@@ -300,7 +295,7 @@ describe("Parsing assignments and function assignments", () => {
       },
     },
     {
-      lhs: "f(x+)",
+      lhs: String.raw`f\left(x+\right)`,
       rhs: "1+",
       expected: {
         lhsErr: /Some parameter names are in/,
@@ -308,7 +303,7 @@ describe("Parsing assignments and function assignments", () => {
       },
     },
     {
-      lhs: "f(x)",
+      lhs: String.raw`f\left(x\right)`,
       rhs: "1+",
       expected: {
         lhsErr: undefined,
@@ -316,7 +311,7 @@ describe("Parsing assignments and function assignments", () => {
       },
     },
     {
-      lhs: "f+(x)",
+      lhs: String.raw`f+\left(x\right)`,
       rhs: "1",
       expected: {
         lhsErr: /Invalid left-hand side./,
@@ -324,7 +319,7 @@ describe("Parsing assignments and function assignments", () => {
       },
     },
     {
-      lhs: "f(x,x,y)",
+      lhs: String.raw`f\left(x,x,y\right)`,
       rhs: "1",
       expected: {
         lhsErr: /Parameter names must be unique/,
@@ -335,7 +330,7 @@ describe("Parsing assignments and function assignments", () => {
       /**
        * Duplicate parameter detection should be whitespace-insensitive
        */
-      lhs: "f(x,x ,y)",
+      lhs: String.raw`f\left(x,x\ ,y\right)`,
       rhs: "1",
       expected: {
         lhsErr: /Parameter names must be unique/,
@@ -362,7 +357,7 @@ describe("Parsing assignments and function assignments", () => {
     {
       // An error from a tree rule, not from mathjs's parse.
       lhs: "q",
-      rhs: "\\sin^2 x",
+      rhs: "\\sin^2x",
       expected: {
         lhsErr: undefined,
         rhsErr: /Write sin\^2/,
@@ -393,14 +388,13 @@ describe("Parsing assignments and function assignments", () => {
   describe("text a user wrote", () => {
     const DEFINITION = /this field can't define a name/;
     const NOT_DEFINABLE = /Variable names may not start with \$/;
-    const APP_NAME = /Names starting with \$\$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
     const BUILTIN = /is a built-in function/;
 
     it.each([
-      { expr: "v[1] = 5", remove: "\\(v[1]\\) =" },
-      { expr: "g(x) = x^2", remove: "\\(g(x)\\) =" },
-      { expr: "f(t = 0)", remove: "\\(t\\) =" },
+      { expr: String.raw`v\left[1\right]=5`, remove: "\\(v[1]\\) =" },
+      { expr: String.raw`g\left(x\right)=x^2`, remove: "\\(g(x)\\) =" },
+      { expr: String.raw`f\left(t=0\right)`, remove: "\\(t\\) =" },
     ])(
       "rejects the definition in the value $expr, naming $remove",
       ({ expr, remove }) => {
@@ -411,19 +405,19 @@ describe("Parsing assignments and function assignments", () => {
     );
 
     it("accepts a comparison", () => {
-      expect(parser.parse("a == b").dependencies).toEqual(new Set(["a", "b"]));
+      expect(parser.parse("a==b").dependencies).toEqual(new Set(["a", "b"]));
     });
 
     it("rejects a definition in an item function's body", () => {
-      const err = getParseError(itemFunction(["x"], "z = x^2"));
+      const err = getParseError(itemFunction(["x"], "z=x^2"));
       assertErrorMatches(err.rhs, DEFINITION);
     });
 
     it("rejects a definition on either side of a definition", () => {
       const err = getParseError({
         type: "assignment",
-        lhs: "a = c",
-        rhs: "b = 3",
+        lhs: "a=c",
+        rhs: "b=3",
       });
       assertErrorMatches(err.lhs, INVALID_LHS);
       assertErrorMatches(err.rhs, DEFINITION);
@@ -431,8 +425,7 @@ describe("Parsing assignments and function assignments", () => {
 
     it.each([
       { lhs: "a.b", why: "names a property" },
-      { lhs: "c ? b : q", why: "puts the name in a branch" },
-      { lhs: "a = 0 #", why: "comments out the right side" },
+      { lhs: "c?b:q", why: "puts the name in a branch" },
     ])("rejects the left side $lhs, which $why", ({ lhs }) => {
       const err = getParseError({ type: "assignment", lhs, rhs: "1" });
       assertErrorMatches(err.lhs, INVALID_LHS);
@@ -446,29 +439,25 @@ describe("Parsing assignments and function assignments", () => {
 
     it("names the non-ASCII character in a parameter, not a generic left-side error", () => {
       const err = getParseError(itemFunction(["θ"], "0"));
-      assertErrorMatches(err.lhs, /Math can't contain "θ"/);
+      invariant(err.lhs instanceof ParameterErrors);
+      assertErrorMatches(err.lhs.paramErrors[0], /Math can't contain "θ"/);
     });
 
     it("rejects a right side that is more than one expression", () => {
-      const err = getParseError({ type: "assignment", lhs: "q", rhs: "1; 2" });
+      const err = getParseError({ type: "assignment", lhs: "q", rhs: "1;2" });
       assertErrorMatches(err.rhs, /Invalid right-hand side/);
     });
 
     it("rejects item function parameters that spill into the body", () => {
-      const err = getParseError(itemFunction(["x", "y) = h(y"], "0"));
+      const err = getParseError(itemFunction(["x", "y)=h(y"], "0"));
       assertErrorMatches(err.lhs, INVALID_LHS);
-    });
-
-    it("rejects an item function's body that reads the function's own name", () => {
-      const err = getParseError(itemFunction(["x"], `${UNNAMED_FUNCTION}(x)`));
-      assertErrorMatches(err.rhs, APP_NAME);
     });
 
     it("rejects a definition as an array's item", () => {
       const parse = () =>
         parser.parse({
           type: "array",
-          items: [{ type: "assignment", lhs: "a", rhs: "1" }, "a + 1"],
+          items: [{ type: "assignment", lhs: "a", rhs: "1" }, "a+1"],
         });
       expect(parse).toThrow(
         expect.objectContaining({
@@ -482,25 +471,7 @@ describe("Parsing assignments and function assignments", () => {
       );
     });
 
-    it("rejects a $$ name in a value", () => {
-      expect(() => parser.parse("2$$q")).toThrow(APP_NAME);
-    });
-
-    it("rejects a $$ name in an array's item", () => {
-      const parse = () => parser.parse({ type: "array", items: ["$$q", "5"] });
-      expect(parse).toThrow(
-        expect.objectContaining({
-          errors: [
-            expect.objectContaining({
-              message: expect.stringMatching(APP_NAME),
-            }),
-            undefined,
-          ],
-        }),
-      );
-    });
-
-    it.each(["\\$z", "g(\\$x)"])(
+    it.each(["\\$z", "g\\left(\\$x\\right)"])(
       "rejects a definition whose left side is %s",
       (lhs) => {
         const err = getParseError({ type: "assignment", lhs, rhs: "3" });
@@ -510,7 +481,7 @@ describe("Parsing assignments and function assignments", () => {
 
     it.each([
       { lhs: "\\sin", name: "sin" },
-      { lhs: "\\operatorname{unitT}(t)", name: "unitT" },
+      { lhs: "\\operatorname{unitT}\\left(t\\right)", name: "unitT" },
     ])("rejects a definition of the built-in $name", ({ lhs, name }) => {
       const err = getParseError({ type: "assignment", lhs, rhs: "1" });
       expect(err.lhs?.message).toBe(
@@ -521,7 +492,7 @@ describe("Parsing assignments and function assignments", () => {
     it("rejects a parameter named after a built-in", () => {
       const err = getParseError({
         type: "assignment",
-        lhs: "f(x, \\min)",
+        lhs: "f\\left(x,\\min\\right)",
         rhs: "x",
       });
       assertErrorMatches(err.lhs, BUILTIN);
@@ -554,7 +525,7 @@ describe("Parsing assignments and function assignments", () => {
       expect(parser.parse({ ...bound, rhs: "5" }).name).toBe("$$z");
       const err = getParseError({ ...bound, rhs: "$$q" });
       assertErrorMatches(err.lhs, undefined);
-      assertErrorMatches(err.rhs, APP_NAME);
+      assertErrorMatches(err.rhs, /Math can't start with "\$"/);
     });
 
     it("accepts $$ names in a definition the app wrote", () => {
@@ -570,7 +541,7 @@ describe("Parsing assignments and function assignments", () => {
 
   it("Associates bad parameters with their indexes", () => {
     const err = getParseError({
-      lhs: "f(x,y,w+,z,z)",
+      lhs: String.raw`f\left(x,y,w+,z,z\right)`,
       rhs: "1",
       type: "assignment",
     });
@@ -609,7 +580,7 @@ describe("Parsing arrays", () => {
         "1+2",
         {
           type: "expr",
-          expr: "[1,2,3]",
+          expr: String.raw`\left[1,2,3\right]`,
         },
         itemFunction(["x"], "x^3"),
       ],
@@ -681,7 +652,7 @@ describe("Parsing arrays", () => {
   it("puts each undefined name on the items that use it", () => {
     const node = parser.parse({
       type: "array",
-      items: ["a + b", "1", "b + c"],
+      items: ["a+b", "1", "b+c"],
     });
     const error = node.unmetError?.(["a", "b"]);
     invariant(error instanceof AggregateError);
@@ -697,19 +668,21 @@ describe("returned node's MathNode.evaluate", () => {
   const { parse } = parser;
 
   it("includes arity (f.length) on results that are functions", () => {
-    const f = parse(definition("f(x, y, z) = x + y + z")).evaluate();
-    const g = parse(definition("g(w, x, y, z) = x")).evaluate();
-    const h = parse(definition("h = g")).evaluate(
-      new Map(Object.entries({ g })),
-    );
+    const f = parse(
+      definition(String.raw`f\left(x,y,z\right)=x+y+z`),
+    ).evaluate();
+    const g = parse(definition(String.raw`g\left(w,x,y,z\right)=x`)).evaluate();
+    const h = parse(definition("h=g")).evaluate(new Map(Object.entries({ g })));
     expect(f).toHaveLength(3);
     expect(g).toHaveLength(4);
     expect(h).toHaveLength(4);
   });
 
   it("Evaluates vectors/matrices to arrays", () => {
-    const a = parse("[1,2,3, 4]").evaluate();
-    const b = parse("[[1,2],[3,4]]").evaluate();
+    const a = parse(String.raw`\left[1,2,3,4\right]`).evaluate();
+    const b = parse(
+      String.raw`\left[\left[1,2\right],\left[3,4\right]\right]`,
+    ).evaluate();
     expect(a).toStrictEqual([1, 2, 3, 4]);
     expect(b).toStrictEqual([
       [1, 2],
@@ -719,10 +692,12 @@ describe("returned node's MathNode.evaluate", () => {
 
   it("Evaluates functions returning vectors/matrices to funcs returning arrays", () => {
     const f = parse(
-      definition("f() = [1,2,3, 4]"),
+      definition(String.raw`f\left(\right)=\left[1,2,3,4\right]`),
     ).evaluate() as CallableFunction;
     const g = parse(
-      definition("g() = [[1,2],[3,4]]"),
+      definition(
+        String.raw`g\left(\right)=\left[\left[1,2\right],\left[3,4\right]\right]`,
+      ),
     ).evaluate() as CallableFunction;
     expect(f()).toStrictEqual([1, 2, 3, 4]);
     expect(g()).toStrictEqual([
@@ -732,14 +707,16 @@ describe("returned node's MathNode.evaluate", () => {
   });
 
   it("Simplifies each entry of a vector", () => {
-    expect(parse("[e^{I\\pi}, 2]").evaluate()).toStrictEqual([-1, 2]);
+    expect(parse(String.raw`\left[e^{I\pi},2\right]`).evaluate()).toStrictEqual(
+      [-1, 2],
+    );
   });
 
   it.each([
     { from: "an array", v: [1, 2, 3] },
     { from: "a matrix", v: math.matrix([1, 2, 3]) },
   ])("Gives a function's vector result from $from as a new array", ({ v }) => {
-    const f = parse(definition("f() = v")).evaluate(
+    const f = parse(definition(String.raw`f\left(\right)=v`)).evaluate(
       new Map([["v", v]]),
     ) as CallableFunction;
     expect(f()).toStrictEqual([1, 2, 3]);
@@ -774,12 +751,14 @@ describe("returned node's MathNode.evaluate", () => {
   });
 
   it("Divides by the ÷ sign", () => {
-    expect(parse("6\\div 3").evaluate()).toBe(2);
+    expect(parse("6\\div3").evaluate()).toBe(2);
   });
 
   it("Calls functions spelled as LaTeX operators", () => {
     expect(parse("\\max\\left(1,5\\right)").evaluate()).toBe(5);
-    const F = parse(definition("F(x,y,z) = \\left[-y,x,0\\right]")).evaluate();
+    const F = parse(
+      definition(String.raw`F\left(x,y,z\right)=\left[-y,x,0\right]`),
+    ).evaluate();
     const curl = parse("\\operatorname{curl}\\left(F,1,2,3\\right)").evaluate(
       new Map([["F", F]]),
     ) as number[];
@@ -787,13 +766,15 @@ describe("returned node's MathNode.evaluate", () => {
   });
 
   it("Functions that throw errors hint at their origin", () => {
-    const nodeF = parse(definition("f(x) = 2^[1,2,3]"));
+    const nodeF = parse(
+      definition(String.raw`f\left(x\right)=2^{\left[1,2,3\right]}`),
+    );
     const f = nodeF.evaluate() as (x: number) => unknown;
     expect(() => f(1)).toThrowError(
       /Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
 
-    const nodeG = parse(definition("g = f"));
+    const nodeG = parse(definition("g=f"));
     const g = nodeG.evaluate(new Map([["f", f]])) as (x: number) => unknown;
     expect(() => g(1)).toThrowError(
       /Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
@@ -801,17 +782,19 @@ describe("returned node's MathNode.evaluate", () => {
   });
 
   it("An item function's error names the function that failed, if it has a name", () => {
-    const f = parse(definition("f(x) = 2^[1,2,3]")).evaluate();
-    const calls = parse(itemFunction(["t"], "f(t)")).evaluate(
-      new Map([["f", f]]),
-    ) as (t: number) => unknown;
+    const f = parse(
+      definition(String.raw`f\left(x\right)=2^{\left[1,2,3\right]}`),
+    ).evaluate();
+    const calls = parse(
+      itemFunction(["t"], String.raw`f\left(t\right)`),
+    ).evaluate(new Map([["f", f]])) as (t: number) => unknown;
     expect(() => calls(1)).toThrow(
       /^Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
 
-    const own = parse(itemFunction(["t"], "2^[1,2,t]")).evaluate() as (
-      t: number,
-    ) => unknown;
+    const own = parse(
+      itemFunction(["t"], String.raw`2^{\left[1,2,t\right]}`),
+    ).evaluate() as (t: number) => unknown;
     expect(() => own(1)).toThrow(
       /^Unexpected type of argument in function pow/,
     );
@@ -829,7 +812,9 @@ describe("parsing derivatives", () => {
   });
 
   test("top with parens", () => {
-    const node = parse("\\frac{\\differentialD(x^3)}{\\differentialD x}");
+    const node = parse(
+      String.raw`\frac{\differentialD\left(x^3\right)}{\differentialD x}`,
+    );
     expect(node.toString()).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
   });
 
@@ -851,16 +836,16 @@ describe("parsing derivatives", () => {
     },
   ])("partial derivatives", ({ varname, expected, expectedDeps }) => {
     const node = parse(
-      `\\frac{\\differentialD f(x + y, 3x + z)}{\\differentialD ${varname}}`,
+      String.raw`\frac{\differentialD f\left(x+y,3x+z\right)}{\differentialD ${varname}}`,
     );
     expect(node.toString()).toBe(expected);
     expect(node.dependencies).toEqual(expectedDeps);
   });
 
   test("nested derivatives", () => {
-    const nested = "\\frac{\\differentialD x^3}{\\differentialD x} + 2x^2";
+    const nested = String.raw`\frac{\differentialD x^3}{\differentialD x}+2x^2`;
     const node = parse(
-      `\\frac{\\differentialD (${nested})}{\\differentialD x}`,
+      String.raw`\frac{\differentialD\left(${nested}\right)}{\differentialD x}`,
     );
     expect(node.toString()).toBe(
       "diff($$f(x$0) = diff($$f(x$1) = x$1 ^ (3), x$0) + 2 x$0 ^ (2), x)",
@@ -870,7 +855,7 @@ describe("parsing derivatives", () => {
 
   test("Expressions with bad differentialD throw error", () => {
     expect(() => {
-      parse("differentialD + x");
+      parse("differentialD+x");
     }).toThrow("Could not parse derivative");
   });
 });
@@ -885,13 +870,13 @@ describe("calling a user function with a point", () => {
   const { parse } = parser;
   const scope = new Map<string, unknown>([["P", [1, 2, 3]]]);
   [
-    "T(x,y,z) = [x, y, z^2]",
-    "g(P) = P[1] + P[2]",
-    "F(x,y,z) = [-y, x, z]",
-    "k(t) = T([t, 2t, 3t])",
-    "A = T",
-    "B = arctan",
-    "J = diff(T)",
+    String.raw`T\left(x,y,z\right)=\left[x,y,z^2\right]`,
+    String.raw`g\left(P\right)=P\left[1\right]+P\left[2\right]`,
+    String.raw`F\left(x,y,z\right)=\left[-y,x,z\right]`,
+    String.raw`k\left(t\right)=T\left(\left[t,2t,3t\right]\right)`,
+    "A=T",
+    "B=arctan",
+    String.raw`J=diff\left(T\right)`,
   ].forEach((expr) => {
     const node = parse(definition(expr));
     invariant(node.name !== undefined);
@@ -900,40 +885,46 @@ describe("calling a user function with a point", () => {
   const evaluate = (expr: string) => parse(expr).evaluate(scope);
 
   it.each([
-    { from: "an array", expr: "T(P)" },
-    { from: "a Matrix literal", expr: "T([1,2,3])" },
-    { from: "a function body", expr: "k(1)" },
-    { from: "an alias", expr: "A(P)" },
+    { from: "an array", expr: String.raw`T\left(P\right)` },
+    {
+      from: "a Matrix literal",
+      expr: String.raw`T\left(\left[1,2,3\right]\right)`,
+    },
+    { from: "a function body", expr: String.raw`k\left(1\right)` },
+    { from: "an alias", expr: String.raw`A\left(P\right)` },
   ])("spreads a point into T's parameters from $from", ({ expr }) => {
     expect(evaluate(expr)).toEqual([1, 2, 9]);
   });
 
   it("passes the point whole to a one-parameter function", () => {
-    expect(evaluate("g(P)")).toBe(3);
+    expect(evaluate(String.raw`g\left(P\right)`)).toBe(3);
   });
 
   it.each([
-    ["B([1, 1])", "Function 'atan' doesn't apply to matrices"],
-    ["atan2(P)", "Too few arguments in function atan2"],
+    [
+      String.raw`B\left(\left[1,1\right]\right)`,
+      "Function 'atan' doesn't apply to matrices",
+    ],
+    [String.raw`atan2\left(P\right)`, "Too few arguments in function atan2"],
   ])("leaves builtins and their aliases alone: %s", (expr, message) => {
     expect(() => evaluate(expr)).toThrow(message);
   });
 
   it.each([
     [
-      "T([1,2])",
+      String.raw`T\left(\left[1,2\right]\right)`,
       "Error evaluating \\(T\\): \\(T(x, y, z)\\) needs 3 inputs, but got a vector with 2 components.",
     ],
     [
-      "T([[1,2,3],[4,5,6]])",
+      String.raw`T\left(\left[\left[1,2,3\right],\left[4,5,6\right]\right]\right)`,
       "Error evaluating \\(T\\): \\(T(x, y, z)\\) needs 3 inputs, but got a 2×3 matrix.",
     ],
     [
-      "T(1,2)",
+      String.raw`T\left(1,2\right)`,
       "Error evaluating \\(T\\): \\(T(x, y, z)\\) needs 3 inputs, or one point \\([x, y, z]\\), but got 2.",
     ],
     [
-      "g(1, 2, 3)",
+      String.raw`g\left(1,2,3\right)`,
       "Error evaluating \\(g\\): \\(g(P)\\) needs 1 input, but got 3.",
     ],
   ])("%s says what the function needs", (expr, message) => {
@@ -941,29 +932,37 @@ describe("calling a user function with a point", () => {
   });
 
   it.each([
-    ["diff(T, P)", "diff(T, 1, 2, 3)"],
-    ["J(P)", "diff(T, 1, 2, 3)"],
-    ["diff(diff(T), P)", "diff(diff(T), 1, 2, 3)"],
-    ["div(F, P)", "div(F, 1, 2, 3)"],
-    ["curl(F, P)", "curl(F, 1, 2, 3)"],
+    [String.raw`diff\left(T,P\right)`, String.raw`diff\left(T,1,2,3\right)`],
+    [String.raw`J\left(P\right)`, String.raw`diff\left(T,1,2,3\right)`],
+    [
+      String.raw`diff\left(diff\left(T\right),P\right)`,
+      String.raw`diff\left(diff\left(T\right),1,2,3\right)`,
+    ],
+    [String.raw`div\left(F,P\right)`, String.raw`div\left(F,1,2,3\right)`],
+    [String.raw`curl\left(F,P\right)`, String.raw`curl\left(F,1,2,3\right)`],
   ])("%s equals %s", (pointForm, coordinateForm) => {
     expect(evaluate(pointForm)).toEqual(evaluate(coordinateForm));
   });
 
   it.each([
     [
-      "diff(T, [1, 2])",
+      String.raw`diff\left(T,\left[1,2\right]\right)`,
       "\\(T(x, y, z)\\) needs 3 inputs, but got a vector with 2 components",
     ],
-    ["curl(F, [1, 2])", "curl(F, x, y, z) needs 3 coordinates"],
+    [
+      String.raw`curl\left(F,\left[1,2\right]\right)`,
+      "curl(F, x, y, z) needs 3 coordinates",
+    ],
   ])("%s rejects a point of the wrong length", (expr, message) => {
     expect(() => evaluate(expr)).toThrow(message);
   });
 
   it("leaves diff alone when it takes no user function", () => {
-    expect(evaluate("diff(norm, [3, 4])")).toBeCloseTo(1.4);
+    expect(
+      evaluate(String.raw`diff\left(norm,\left[3,4\right]\right)`),
+    ).toBeCloseTo(1.4);
     const leibniz = parser
-      .parse("\\frac{\\partial (2x)}{\\partial x}")
+      .parse(String.raw`\frac{\partial\left(2x\right)}{\partial x}`)
       .evaluate(new Map([["x", [1, 2]]])) as number[];
     expect(leibniz).toHaveLength(2);
     leibniz.forEach((v) => expect(v).toBeCloseTo(2));
@@ -974,12 +973,12 @@ describe("map with a user function", () => {
   const { parse } = parser;
   const scope = new Map<string, unknown>([["P", [1, 2, 3]]]);
   [
-    "d(x) = 2x",
-    "s(a, b) = a + b",
-    "w(v, j) = j",
-    "t(a, b, j) = j",
-    "u(v, j, A) = A",
-    "p(k) = [k, 0]",
+    String.raw`d\left(x\right)=2x`,
+    String.raw`s\left(a,b\right)=a+b`,
+    String.raw`w\left(v,j\right)=j`,
+    String.raw`t\left(a,b,j\right)=j`,
+    String.raw`u\left(v,j,A\right)=A`,
+    String.raw`p\left(k\right)=\left[k,0\right]`,
   ].forEach((expr) => {
     const node = parse(definition(expr));
     invariant(node.name !== undefined);
@@ -988,8 +987,8 @@ describe("map with a user function", () => {
   const evaluate = (expr: string) => parse(expr).evaluate(scope);
 
   it.each([
-    { expr: "map(1:3, d)", expected: [2, 4, 6] },
-    { expr: "map(1:2, 3:4, s)", expected: [4, 6] },
+    { expr: String.raw`map\left(1:3,d\right)`, expected: [2, 4, 6] },
+    { expr: String.raw`map\left(1:2,3:4,s\right)`, expected: [4, 6] },
   ])(
     "passes a function with one parameter per collection only the values: $expr",
     ({ expr, expected }) => {
@@ -997,30 +996,30 @@ describe("map with a user function", () => {
     },
   );
 
-  it.each(["map(1:2, w)", "map(1:2, 3:4, t)"])(
-    "passes the index after the values, counting from 1: %s",
-    (expr) => {
-      expect(evaluate(expr)).toEqual([[1], [2]]);
-    },
-  );
+  it.each([
+    String.raw`map\left(1:2,w\right)`,
+    String.raw`map\left(1:2,3:4,t\right)`,
+  ])("passes the index after the values, counting from 1: %s", (expr) => {
+    expect(evaluate(expr)).toEqual([[1], [2]]);
+  });
 
   it("passes the collection after the index", () => {
-    expect(evaluate("map(1:2, u)")).toEqual([
+    expect(evaluate(String.raw`map\left(1:2,u\right)`)).toEqual([
       [1, 2],
       [1, 2],
     ]);
   });
 
   it("rejects a function with fewer parameters than collections", () => {
-    expect(() => evaluate("map(1:2, 3:4, d)")).toThrow(
+    expect(() => evaluate(String.raw`map\left(1:2,3:4,d\right)`)).toThrow(
       "\\(d(x)\\) needs 1 input, but got 2",
     );
   });
 
-  it.each(["map(1:3, p)", "map(P, p)"])(
+  it.each([String.raw`map\left(1:3,p\right)`, String.raw`map\left(P,p\right)`])(
     "sizes a list of points as points × coordinates: %s",
     (expr) => {
-      expect(evaluate(`size(${expr})`)).toEqual([3, 2]);
+      expect(evaluate(String.raw`size\left(${expr}\right)`)).toEqual([3, 2]);
     },
   );
 });
@@ -1039,7 +1038,7 @@ describe("a function call in place of a variable keeps its meaning", () => {
   it.each([
     { expr: "5\\operatorname{r}_z\\left(z\\right)", expected: 5 * 10 },
     {
-      expr: "\\pi \\operatorname{r}_z\\left(z\\right)",
+      expr: "\\pi\\operatorname{r}_z\\left(z\\right)",
       expected: Math.PI * 10,
     },
     {
@@ -1064,7 +1063,10 @@ describe("a power of a negative number", () => {
   it.each([
     { expr: "x^{\\frac{1}{3}}", expected: "-2" },
     { expr: "x^{-\\frac{1}{3}}", expected: "-0.5" },
-    { expr: "\\operatorname{pow}(x, \\frac{1}{3})", expected: "-2" },
+    {
+      expr: "\\operatorname{pow}\\left(x,\\frac{1}{3}\\right)",
+      expected: "-2",
+    },
     { expr: "x^{a}", expected: "-2" },
     { expr: "x^{\\frac{1}{n}}", expected: "-2" },
   ])(
@@ -1124,13 +1126,13 @@ describe("relation and logic commands", () => {
     ["a\\lor b", { a: false, b: true }, true],
     ["x\\lt1", { x: 0.5 }, true],
     ["\\neg\\left(x\\gt1\\right)", { x: 0 }, true],
-    ["x\\le0 ? 1 : 2", { x: 0 }, 1],
+    ["x\\le0?1:2", { x: 0 }, 1],
     ["x\\le\\frac{1}{2}", { x: 0.5 }, true],
     ["x>0\\land\\frac{x}{2}<1", { x: 1 }, true],
-    ["x\\le\\operatorname{abs}(x)", { x: -1 }, true],
+    ["x\\le\\operatorname{abs}\\left(x\\right)", { x: -1 }, true],
     ["x^2==4", { x: 2 }, true],
-    ["(x+1)==2", { x: 1 }, true],
-    ["(x+1)!=2", { x: 1 }, false],
+    ["\\left(x+1\\right)==2", { x: 1 }, true],
+    ["\\left(x+1\\right)!=2", { x: 1 }, false],
     // Upright words: MathLive writes \operatorname{or} or
     // \operatorname{\mathrm{or}}.
     ["x>y\\operatorname{or}y<1", { x: 0, y: 0 }, true],
@@ -1172,22 +1174,10 @@ describe("cases", () => {
     ],
     [String.raw`\begin{cases}1 & x<0\end{cases}`, { x: 1 }, NaN],
     [String.raw`\begin{cases}1 & x<0\\ 2 & \end{cases}`, { x: 1 }, 2],
-    [String.raw`\begin{cases}1 & x<0\\ 2\end{cases}`, { x: 1 }, 2],
+    [ONE_TWO("dcases", String.raw`\text{if }x<0`), { x: -1 }, 1],
+    [ONE_TWO("rcases", String.raw`\text{for }x<0`), { x: 1 }, 2],
     [
-      String.raw`\begin{cases}1 & x<0\\ 2 & \text{otherwise}\\\end{cases}`,
-      { x: 1 },
-      2,
-    ],
-    [ONE_TWO("dcases", String.raw`\text{if } x<0`), { x: -1 }, 1],
-    [ONE_TWO("rcases", String.raw`\text{for } x<0`), { x: 1 }, 2],
-    [ONE_TWO("cases", String.raw`\textrm{If } x<0`), { x: -1 }, 1],
-    [
-      String.raw`\begin{cases}1 & x<0\\ 2 & \text{Otherwise.}\end{cases}`,
-      { x: 1 },
-      2,
-    ],
-    [
-      String.raw`\begin{cases}1 & x<0\\ 2 & \mbox{otherwise}\end{cases}`,
+      String.raw`\begin{cases}1 & x<0\\ 2 & \text{Otherwise}\end{cases}`,
       { x: 1 },
       2,
     ],
@@ -1234,23 +1224,16 @@ describe("cases", () => {
   });
 
   test.each([
-    String.raw`\left\{\begin{array}{ll}1, & x<0 \\[4pt] 2, & \text{otherwise}.\end{array}\right.`,
-    String.raw`\begin{cases}1, & \quad x<0\\ 2. & \text{otherwise}\end{cases}`,
+    String.raw`\begin{cases}1, & x<0\\ 2. & \text{otherwise}\end{cases}`,
     String.raw`\begin{cases}1 & x<0;\\ 2 & \text{otherwise}\end{cases}`,
-    String.raw`\left\lbrace\begin{array}{ll}1 & x<0\\ 2 & \text{otherwise}\end{array}\right.`,
-  ])("pasted %s reads as cases", (latex) => {
+  ])("punctuation after a cell is ignored: %s", (latex) => {
     expect(evaluate(latex, { x: -1 })).toBe(1);
     expect(evaluate(latex, { x: 1 })).toBe(2);
   });
 
-  test("a row can start with a bracketed vector", () => {
-    const latex = String.raw`\begin{cases}1 & x<0\\ [2,3] & \text{otherwise}\end{cases}`;
-    expect(evaluate(latex, { x: 1 })).toEqual([2, 3]);
-  });
-
   test("defines a function", () => {
     const f = parser
-      .parse(definition(`f(x)=${SEC_CSC}`))
+      .parse(definition(String.raw`f\left(x\right)=${SEC_CSC}`))
       .evaluate(new Map()) as (x: number) => number;
     expect(f(0)).toBe(Math.sqrt(3));
   });
@@ -1326,7 +1309,7 @@ describe("cases", () => {
     const f = parser
       .parse(
         definition(
-          String.raw`f(x)=\begin{cases}1 & \left[x,1\right]<3\\ 2 & \text{otherwise}\end{cases}`,
+          String.raw`f\left(x\right)=\begin{cases}1 & \left[x,1\right]<3\\ 2 & \text{otherwise}\end{cases}`,
         ),
       )
       .evaluate(new Map()) as (x: number) => number;
@@ -1346,7 +1329,7 @@ describe("cases", () => {
     try {
       parser.parse(
         definition(
-          String.raw`f(x)=\begin{cases}1+ & x<0\\ 2 & \text{otherwise}\end{cases}`,
+          String.raw`f\left(x\right)=\begin{cases}1+ & x<0\\ 2 & \text{otherwise}\end{cases}`,
         ),
       );
     } catch (err) {
@@ -1361,7 +1344,8 @@ describe("cases", () => {
 describe("names in messages", () => {
   const { parse } = parser;
   it("a definition in a value writes its target with names as labels", () => {
-    expect(getError(() => parse("v_{\\theta}[\\hat{e}] = 5")).message).toBe(
+    const value = String.raw`v_{\theta}\left[\hat{e}\right]=5`;
+    expect(getError(() => parse(value)).message).toBe(
       'Remove "\\(v_{\\theta}[\\hat{e}]\\) =": this field can\'t define a name.',
     );
   });
@@ -1384,16 +1368,17 @@ describe("names in messages", () => {
 
   it("a call to a name that isn't a function", () => {
     const scope = new Map([["v_theta", 1]]);
-    const err = getError(() => parse("v_{\\theta}(2)").evaluate(scope));
+    const call = String.raw`v_{\theta}\left(2\right)`;
+    const err = getError(() => parse(call).evaluate(scope));
     expect(err.message).toBe(
       "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
     );
   });
 
   it("a call to a name that isn't a function, inside a function", () => {
-    const f = parse(definition("f_{1}(x) = v_{\\theta}(x)")).evaluate(
-      new Map([["v_theta", 1]]),
-    );
+    const f = parse(
+      definition(String.raw`f_{1}\left(x\right)=v_{\theta}\left(x\right)`),
+    ).evaluate(new Map([["v_theta", 1]]));
     invariant(typeof f === "function");
     expect(getError(() => f(2)).message).toBe(
       "Error evaluating \\(f_{1}\\): '\\(v_{\\theta}\\)' is not a function; its value is:\n  1.",
@@ -1401,7 +1386,9 @@ describe("names in messages", () => {
   });
 
   it("a call to a parameter that isn't a function", () => {
-    const f = parse(definition("f(v_{\\theta}) = v_{\\theta}(2)")).evaluate();
+    const f = parse(
+      definition(String.raw`f\left(v_{\theta}\right)=v_{\theta}\left(2\right)`),
+    ).evaluate();
     invariant(typeof f === "function");
     expect(getError(() => f(1)).message).toBe(
       "Error evaluating \\(f\\): Argument '\\(v_{\\theta}\\)' was not a function; received: 1.",

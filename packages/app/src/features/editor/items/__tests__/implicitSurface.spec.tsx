@@ -24,24 +24,24 @@ test("Updating parameter names updates the lhs and rhs appropriately", async () 
     initial: {
       type: "function" as const,
       params: ["x", "y", "z"],
-      rhs: "x + y + z",
+      rhs: "x+y+z",
     },
     final: {
       type: "function" as const,
       params: ["a1", "y", "z"],
-      rhs: "x + y + z",
+      rhs: "x+y+z",
     },
   };
   const rhs = {
     initial: {
       type: "function" as const,
       params: ["x", "y", "z"],
-      rhs: "x * y * z",
+      rhs: String.raw`x\cdot y\cdot z`,
     },
     final: {
       type: "function" as const,
       params: ["a1", "y", "z"],
-      rhs: "x * y * z",
+      rhs: String.raw`x\cdot y\cdot z`,
     },
   };
   const item = makeItem(MIT.ImplicitSurface, {
@@ -85,15 +85,15 @@ test.each([{ name: "lhs" as const }, { name: "rhs" as const }])(
     const initial = {
       type: "function" as const,
       params: ["x", "y", "z"],
-      rhs: "x + y + z",
+      rhs: "x+y+z",
     };
-    const initialDisplay = "x + y + z";
+    const initialDisplay = "x+y+z";
     const final = {
       type: "function" as const,
       params: ["x", "y", "z"],
-      rhs: "x + y + z^2",
+      rhs: "x+y+z^2",
     };
-    const finalDisplay = "x + y + z^2";
+    const finalDisplay = "x+y+z^2";
 
     const item = makeItem(MIT.ImplicitSurface, {
       [name]: initial,

@@ -87,9 +87,12 @@ test("a line keeps its pixel width when an axis is rescaled", async ({
   // is scaled with the axis.
   const shareAt = async (xScale: string) => {
     const scene = new SceneBuilder()
-      .camera({ position: "[0, -6, 2]" })
+      .camera({ position: String.raw`\left[0,-6,2\right]` })
       .axis("x", { scale: xScale });
-    scene.folder().line({ coords: "[[0, 0, -3], [0, 0, 3]]", width: "20" });
+    scene.folder().line({
+      coords: String.raw`\left[\left[0,0,-3\right],\left[0,0,3\right]\right]`,
+      width: "20",
+    });
     const key = await prepareScene(scene.json());
     await page.goto(`/${key}?renderer=threejs&controls=0`);
     await expectThreeViewport(page);
@@ -113,7 +116,7 @@ test("an axis's ticks keep their pixel length when the axis they run along is re
   // rescaling y changes the drawing only if it stretches the ticks.
   const shareAt = async (yScale: string, ticksVisible: string) => {
     const scene = new SceneBuilder()
-      .camera({ position: "[-3, 0, 0]" })
+      .camera({ position: String.raw`\left[-3,0,0\right]` })
       .axis("y", { scale: yScale })
       .axis("z", {
         color: "#ff0000",
@@ -149,12 +152,14 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
     // No axes or grid: the y axis points at the camera and the xy grid is
     // edge-on, so both would cross the disc.
     const scene = new SceneBuilder()
-      .camera({ position: "[0, -5, 0]" })
+      .camera({ position: String.raw`\left[0,-5,0\right]` })
       .axis("x", { scale: xScale, visible: false })
       .axis("y", { visible: false })
       .axis("z", { visible: false })
       .grid("xy", { visible: false });
-    scene.folder().point({ coords: "[0, 0, 0]", size: String(size) });
+    scene
+      .folder()
+      .point({ coords: String.raw`\left[0,0,0\right]`, size: String(size) });
     const key = await prepareScene(scene.json());
     await page.goto(`/${key}?renderer=threejs&controls=0`);
     await expectThreeViewport(page);
@@ -182,11 +187,13 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
 [
   {
     farEnd: "behind",
-    coords: (far: string) => `[[0, 0, 0], [0, 0, ${far}]]`,
+    coords: (far: string) =>
+      String.raw`\left[\left[0,0,0\right],\left[0,0,${far}\right]\right]`,
   },
   {
     farEnd: "in front of",
-    coords: (far: string) => `[[0, 0, 100], [0, 0, -${far}]]`,
+    coords: (far: string) =>
+      String.raw`\left[\left[0,0,100\right],\left[0,0,-${far}\right]\right]`,
   },
 ].forEach(({ farEnd, coords }) => {
   test(`a line crossing the near plane draws its visible part when its end ${farEnd} the plane is very far away`, async ({
@@ -196,7 +203,7 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
     const errors = collectPageErrors(page);
     const shareAt = async (far: string) => {
       const scene = new SceneBuilder()
-        .camera({ position: "[0, -6, 2]" })
+        .camera({ position: String.raw`\left[0,-6,2\right]` })
         .axis("z", { visible: false });
       scene.folder().line({ coords: coords(far), width: "10" });
       const key = await prepareScene(scene.json());

@@ -195,12 +195,12 @@ test("Setting colorExpr for surfaces", async () => {
     colorExpr: {
       type: "function",
       params: ["a", "b", "z"],
-      rhs: "mod(a, 2)",
+      rhs: String.raw`\operatorname{mod}\left(a,2\right)`,
     },
     expr: {
       type: "function",
       params: ["a", "b"],
-      rhs: "a^2 + b^2",
+      rhs: "a^2+b^2",
     },
     domain: {
       type: "array",
@@ -208,12 +208,12 @@ test("Setting colorExpr for surfaces", async () => {
         {
           type: "function",
           params: ["b"],
-          rhs: "[-2, 2]",
+          rhs: String.raw`\left[-2,2\right]`,
         },
         {
           type: "function",
           params: ["a"],
-          rhs: "[-2, 2]",
+          rhs: String.raw`\left[-2,2\right]`,
         },
       ],
     },
@@ -235,13 +235,17 @@ test("Setting colorExpr for surfaces", async () => {
   });
 
   // Shows correct text
-  expect(exprInput).toHaveValue("mod(a, 2)");
+  expect(exprInput).toHaveValue(String.raw`\operatorname{mod}\left(a,2\right)`);
   await user.click(exprInput);
-  await user.paste(" + 0.1");
+  await user.paste("+0.1");
   // updates UI
-  expect(exprInput).toHaveValue("mod(a, 2) + 0.1");
+  expect(exprInput).toHaveValue(
+    String.raw`\operatorname{mod}\left(a,2\right)+0.1`,
+  );
   // updates store
-  expect(getItem().properties.colorExpr.rhs).toBe("mod(a, 2) + 0.1");
+  expect(getItem().properties.colorExpr.rhs).toBe(
+    String.raw`\operatorname{mod}\left(a,2\right)+0.1`,
+  );
 });
 
 const surface = makeItem(MIT.ExplicitSurface).properties;
@@ -250,7 +254,7 @@ test.each([
   {
     side: "its own text, when its parameters have one too",
     props: {
-      colorExpr: { ...surface.colorExpr, rhs: "z = 1" },
+      colorExpr: { ...surface.colorExpr, rhs: "z=1" },
       expr: { ...surface.expr, params: ["x", "x"] },
     },
     message: /Remove "z ="/,

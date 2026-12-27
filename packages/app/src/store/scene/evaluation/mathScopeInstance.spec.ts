@@ -8,8 +8,8 @@ describe("makeMathScope", () => {
   test("sin and cos are builtin", () => {
     const mathScope = makeMathScope();
     mathScope.setExpressions([
-      { id: "a", parseable: "sin(pi/6)" },
-      { id: "b", parseable: "cos(pi/3)" },
+      { id: "a", parseable: String.raw`\sin\left(\pi/6\right)` },
+      { id: "b", parseable: String.raw`\cos\left(\pi/3\right)` },
     ]);
     expect(mathScope.results.get("a")).toBeCloseTo(0.5);
     expect(mathScope.results.get("b")).toBeCloseTo(0.5);
@@ -30,11 +30,11 @@ describe("makeMathScope", () => {
         id: "f",
         parseable: {
           type: "assignment",
-          lhs: "f(t)",
+          lhs: String.raw`f\left(t\right)`,
           rhs: "a\\left[\\operatorname{end}\\right]+t",
         },
       },
-      { id: "b", parseable: "f(1)" },
+      { id: "b", parseable: String.raw`f\left(1\right)` },
     ]);
     expect(itemEntries(mathScope.errors)).toEqual(new Map());
     expect(mathScope.results.get("b")).toBe(31);
@@ -51,7 +51,7 @@ describe("makeMathScope", () => {
     mathScope.setExpressions([
       { id: "s1", parseable: itemFunction("x+y") },
       { id: "s2", parseable: itemFunction("x-y") },
-      { id: "p", parseable: "_f(1,1)" },
+      { id: "p", parseable: String.raw`_f\left(1,1\right)` },
     ]);
     expect(itemEntries(mathScope.errors)).toEqual(
       new Map([["p", new UnmetDependencyError(["_f"], displayName)]]),
@@ -61,8 +61,15 @@ describe("makeMathScope", () => {
   test("an item function can call a user's function named _f", () => {
     const mathScope = makeMathScope();
     mathScope.setExpressions([
-      { id: "u", parseable: { type: "assignment", lhs: "_f(t)", rhs: "t^2" } },
-      { id: "s", parseable: itemFunction("x+_f(y)") },
+      {
+        id: "u",
+        parseable: {
+          type: "assignment",
+          lhs: String.raw`_f\left(t\right)`,
+          rhs: "t^2",
+        },
+      },
+      { id: "s", parseable: itemFunction(String.raw`x+_f\left(y\right)`) },
     ]);
     const f = mathScope.results.get("s") as (x: number, y: number) => number;
     expect(f(1, 3)).toBe(10);
@@ -76,7 +83,7 @@ describe("makeMathScope", () => {
         parseable: {
           type: "assignment",
           lhs: "a",
-          rhs: "\\operatorname{rescale}_x(0)",
+          rhs: String.raw`\operatorname{rescale}_x\left(0\right)`,
         },
       },
     ]);

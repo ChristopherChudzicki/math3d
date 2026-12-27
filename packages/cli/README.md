@@ -21,7 +21,7 @@ Node runs the TypeScript source directly, from any directory. The rest of this p
 - `<file>` is JSON, or `-` for standard input. The shapes are `SceneCreateSchema` and `ScenePatchSchema` in `webserver/openapi.v1.yaml`.
 - `<key>` is the last part of a scene's link.
 - `scene create` and `scene update` print `{ "key", "url" }` to standard output, and `scene get` and `scene list` print what they fetched. Their messages go to standard error.
-- **Posted math is not checked or rewritten.** Some LaTeX that renders correctly edits badly in the app's math fields; `webserver/scenes/seed_scenes/` has example scenes.
+- **Posted math is not checked or rewritten.** Text outside [the grammar for stored math](../math-grammar/README.md), such as `\sin(x)` for `\sin\left(x\right)`, is saved, and the app shows it as an error. `webserver/scenes/seed_scenes/` has example scenes.
 
 ## Signing in
 

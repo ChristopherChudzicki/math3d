@@ -26,17 +26,17 @@ const near = (a: unknown, b: unknown): boolean => {
   return a === b;
 };
 
-// `f(x)=g(y,z)=…` holds an inner definition, which user text may not, so
-// that case alone is parsed as app-written text.
+// The definitions are in math3d-react's form (`f(x)=…`, and one that holds
+// an inner definition), which user text here may not be, so each is parsed
+// as app-written text.
 const parseable = (latex: string) => {
   const at = latex.indexOf("=");
   if (at < 0) return latex;
-  const rhs = latex.slice(at + 1);
   return {
     type: "assignment" as const,
     lhs: latex.slice(0, at),
-    rhs,
-    ...(rhs.includes("=") && { appWritten: "all" as const }),
+    rhs: latex.slice(at + 1),
+    appWritten: "all" as const,
   };
 };
 

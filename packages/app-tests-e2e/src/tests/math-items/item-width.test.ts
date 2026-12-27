@@ -80,7 +80,10 @@ test("The settings button of a widened item opens its settings", async ({
   const scene = new SceneBuilder();
   scene
     .folder()
-    .point({ coords: `[${Array(40).fill(1).join("+")}, 0, 0]` }, "point");
+    .point(
+      { coords: String.raw`\left[${Array(40).fill(1).join("+")},0,0\right]` },
+      "point",
+    );
   const key = await prepareScene(scene);
   await page.goto(`/${key}`);
   const item = await new AppPage(page).getUniqueItemSettings({ id: "point" });

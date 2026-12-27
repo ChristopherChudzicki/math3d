@@ -185,10 +185,10 @@ describe("Variable Slider", () => {
       props: {
         speedMultiplier: "1",
         // simple check that these are parsed as math
-        duration: "0.48 + 0",
-        fps: "12.5 + 0",
-        range: range("-10 + 0", "11 + 0"),
-        value: valueObj("X=6 + 0"),
+        duration: "0.48+0",
+        fps: "12.5+0",
+        range: range("-10+0", "11+0"),
+        value: valueObj("X=6+0"),
       },
     },
   ])(

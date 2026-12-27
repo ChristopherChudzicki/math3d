@@ -12,7 +12,7 @@ import { expectThreeViewport } from "@/utils/threeViewport";
  */
 const redPlane = (camera: string) => {
   const scene = new SceneBuilder();
-  scene.camera({ position: camera, target: "[0, 0, 0]" });
+  scene.camera({ position: camera, target: String.raw`\left[0,0,0\right]` });
   scene.folder().explicitSurface({
     expr: {
       type: "function",
@@ -41,8 +41,8 @@ const medianRed = async (page: Page) => {
   return reds[Math.floor(reds.length / 2)];
 };
 
-const BELOW = "[1, 2, -8]";
-const ABOVE = "[1, 2, 8]";
+const BELOW = String.raw`\left[1,2,-8\right]`;
+const ABOVE = String.raw`\left[1,2,8\right]`;
 
 [
   // Ambient only: 0.6 of the color glossy, about 0.25 matte.

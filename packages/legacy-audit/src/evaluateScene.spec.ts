@@ -34,13 +34,13 @@ describe("evaluateScene", () => {
           value: { type: "assignment", lhs: "a", rhs: "1" },
         }),
         make(MathItemType.Variable, "f", {
-          value: { type: "assignment", lhs: "f(x)", rhs: "x^2+" },
+          value: { type: "assignment", lhs: "f\\left(x\\right)", rhs: "x^2+" },
         }),
         make(MathItemType.Variable, "h", {
-          value: { type: "assignment", lhs: "h(x)", rhs: "x^2" },
+          value: { type: "assignment", lhs: "h\\left(x\\right)", rhs: "x^2" },
         }),
         make(MathItemType.Variable, "y", {
-          value: { type: "assignment", lhs: "y", rhs: "f(2)" },
+          value: { type: "assignment", lhs: "y", rhs: "f\\left(2\\right)" },
         }),
         make(MathItemType.Point, "p", {
           coords: "\\left[a,qq,0\\right]",
@@ -49,7 +49,7 @@ describe("evaluateScene", () => {
           expr: {
             type: "function",
             params: ["t"],
-            rhs: "\\left[t,\\operatorname{diff}(h)(t),0\\right]",
+            rhs: "\\left[t,\\operatorname{diff}\\left(h\\right)\\left(t\\right),0\\right]",
           },
         }),
         make(MathItemType.VariableSlider, "s", {
@@ -196,8 +196,9 @@ describe("evaluateScene's surface colors", () => {
 
   it("samples a color at every point after one where it throws", () => {
     // The sum throws where u < 0: first at the third point's u = -2.
-    const { at: values } = parametric("u < 0 ? [1, 2] + [1, 2, 3] : u")
-      .value as { at: unknown[] };
+    const { at: values } = parametric(
+      String.raw`u<0?\left[1,2\right]+\left[1,2,3\right]:u`,
+    ).value as { at: unknown[] };
     expect(values[2]).toEqual({ nonfinite: "NaN" });
     expect(points[5][3]).toBe(0.5);
     expect(values[5]).toBe(0.5);
@@ -219,7 +220,7 @@ describe("evaluateScene's surface colors", () => {
           }),
         ],
       }).s.colorExpr.value;
-    expect(rainbow(`\\operatorname{mod}\\left(${body}, 1\\right)`)).toEqual(
+    expect(rainbow(`\\operatorname{mod}\\left(${body},1\\right)`)).toEqual(
       rainbow(body),
     );
   });

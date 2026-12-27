@@ -14,7 +14,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/docs/adr/0014-grammar-for-stored-math.md",
-        "$TURBO_ROOT$/docs/adr/0014/**"
+        "$TURBO_ROOT$/docs/adr/0014/**",
+        "$TURBO_ROOT$/webserver/scenes/math_grammar/*.json"
       ]
     },
     "typecheck": { "dependsOn": ["^typecheck"] }

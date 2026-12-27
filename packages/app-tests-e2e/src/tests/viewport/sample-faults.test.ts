@@ -13,7 +13,13 @@ test("graphs with no value on part of their domain draw the rest and say where",
   const scene = new SceneBuilder();
   const folder = scene.folder();
   folder.variable(
-    { value: { type: "assignment", lhs: "f(x)", rhs: "[1, 2] + [1, 2, 3]" } },
+    {
+      value: {
+        type: "assignment",
+        lhs: String.raw`f\left(x\right)`,
+        rhs: String.raw`\left[1,2\right]+\left[1,2,3\right]`,
+      },
+    },
     "f",
   );
   // The wrong shape for x > 0.
@@ -22,7 +28,7 @@ test("graphs with no value on part of their domain draw the rest and say where",
       expr: {
         type: "function",
         params: ["x", "y"],
-        rhs: "x > 0 ? [1, 2] : x + y",
+        rhs: String.raw`x>0?\left[1,2\right]:x+y`,
       },
     },
     "surface",
@@ -33,7 +39,7 @@ test("graphs with no value on part of their domain draw the rest and say where",
       expr: {
         type: "function",
         params: ["t"],
-        rhs: "t > 0 ? f(t) : [t, t, t]",
+        rhs: String.raw`t>0?f\left(t\right):\left[t,t,t\right]`,
       },
     },
     "curve",
