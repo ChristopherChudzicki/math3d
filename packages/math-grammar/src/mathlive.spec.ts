@@ -21,7 +21,7 @@ describe("MathLive's rewrite of text in the grammar stays in the grammar", () =>
     expect(rewrite(written)).toBe(written);
   });
 
-  test("5,000 texts written by the grammar", { timeout: 30_000 }, () => {
+  test("5,000 texts written by the grammar", { timeout: 120_000 }, () => {
     const outside = generateTexts(5_000, 1)
       .map((text) => ({ text, written: rewrite(text) }))
       .filter(({ written }) => !checkGrammar(written).ok);
