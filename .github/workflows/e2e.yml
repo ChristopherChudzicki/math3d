@@ -34,11 +34,7 @@ jobs:
           - name: firefox, webkit
             browsers: image
             projects: --project=firefox --project=webkit
-    # Pinned to 24.04 (not 26.04 like the other jobs) because Playwright 1.57
-    # can't install browser deps on ubuntu-26.04-x64 yet. The backend under test
-    # runs in Docker, so this runner's OS has no Heroku-parity relevance. Bump to
-    # ubuntu-26.04 once a Playwright release supports it.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     environment: "ci"
     env:
       VITE_APP_VERSION: ci
