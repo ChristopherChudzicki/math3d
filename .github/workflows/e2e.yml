@@ -2,7 +2,7 @@ name: CI/ End-to-end Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/e2e-playwright-image]
   # No `branches` filter: a stacked PR targets its parent feature branch, and
   # these checks must run there too.
   pull_request:
@@ -32,6 +32,30 @@ jobs:
           # (https://github.com/actions/runner-images/issues/14823).
           - name: firefox, webkit
             browsers: image
+            projects: --project=firefox --project=webkit
+          - name: image 2
+            browsers: image
+            projects: --project=firefox --project=webkit
+          - name: image 3
+            browsers: image
+            projects: --project=firefox --project=webkit
+          - name: image 4
+            browsers: image
+            projects: --project=firefox --project=webkit
+          - name: image 5
+            browsers: image
+            projects: --project=firefox --project=webkit
+          - name: image 6
+            browsers: image
+            projects: --project=firefox --project=webkit
+          - name: apt 1
+            browsers: apt
+            projects: --project=firefox --project=webkit
+          - name: apt 2
+            browsers: apt
+            projects: --project=firefox --project=webkit
+          - name: apt 3
+            browsers: apt
             projects: --project=firefox --project=webkit
     # Pinned to 24.04 (not 26.04 like the other jobs) because Playwright 1.57
     # can't install browser deps on ubuntu-26.04-x64 yet. The backend under test
@@ -117,6 +141,10 @@ jobs:
         # A hung install would otherwise use up the job's whole hour.
         timeout-minutes: 5
         run: yarn workspace app-tests-e2e playwright install chromium
+      - name: Install Playwright Browsers (apt)
+        if: matrix.browsers == 'apt'
+        timeout-minutes: 5
+        run: yarn workspace app-tests-e2e playwright install --with-deps chromium firefox webkit
       # The tests run on the runner and drive the browsers in the container.
       # Host networking lets those reach the frontend and backend by the names
       # in /etc/hosts.
