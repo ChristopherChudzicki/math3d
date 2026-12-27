@@ -30,22 +30,20 @@ const ToastList: React.FC = () => {
   ));
 };
 
-/**
- * An open dialog, drawer or popover closes on Escape at `document`. For a
- * viewport's `onKeyDown`, so that with focus on a toast only the toast closes.
- */
-const keepEscape = (event: React.KeyboardEvent) => {
-  if (event.key === "Escape") event.stopPropagation();
-};
-
 /** The app's stack of toasts that wait to be dismissed, fed by `toastManager`. */
 const Toaster: React.FC<{ toastManager: ToastManager }> = ({
   toastManager,
 }) => (
   <Toast.Provider toastManager={toastManager}>
     <Toast.Portal>
-      {/* F6 focuses the viewport itself, so stop it here, not on each toast. */}
-      <Toast.Viewport className={styles.viewport} onKeyDown={keepEscape}>
+      <Toast.Viewport
+        className={styles.viewport}
+        // An open dialog or drawer closes on Escape at `document`; F6 focuses
+        // this viewport, so stop it here rather than on each toast.
+        onKeyDown={(event) => {
+          if (event.key === "Escape") event.stopPropagation();
+        }}
+      >
         <ToastList />
       </Toast.Viewport>
     </Toast.Portal>
@@ -53,7 +51,7 @@ const Toaster: React.FC<{ toastManager: ToastManager }> = ({
 );
 
 const NoticeList: React.FC = () => {
-  const { toasts, update, close } = Toast.useToastManager();
+  const { toasts, close } = Toast.useToastManager();
   return toasts.map((toast) => (
     <Toast.Positioner
       key={toast.id}
@@ -69,13 +67,16 @@ const NoticeList: React.FC = () => {
         toast={toast}
         className={styles.notice}
         aria-label="Notice"
-        // A click focuses the notice. Without this, its timer would close it once
-        // the pointer moved off, even with its text selected.
-        onFocus={() => update(toast.id, { timeout: 0 })}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) {
-            close(toast.id);
-          }
+        // Escape closes only the notice, not a popover around its anchor too, and
+        // goes back to the anchor. The blur comes first because a math field's
+        // `focus` gives up if focus moves again soon, as when the notice unmounts.
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          (event.target as HTMLElement).blur();
+          close(toast.id);
+          const anchor = toast.positionerProps?.anchor;
+          if (anchor instanceof HTMLElement) anchor.focus();
         }}
       >
         <Toast.Content className={styles.noticeContent}>
@@ -104,11 +105,7 @@ const NoticeToaster: React.FC<{ toastManager: ToastManager }> = ({
 }) => (
   <Toast.Provider toastManager={toastManager}>
     <Toast.Portal>
-      <Toast.Viewport
-        aria-label="Notices"
-        data-anchored-message
-        onKeyDown={keepEscape}
-      >
+      <Toast.Viewport aria-label="Notices" data-notices>
         <NoticeList />
       </Toast.Viewport>
     </Toast.Portal>

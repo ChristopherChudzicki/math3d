@@ -1,9 +1,11 @@
 import "./mathlive";
 
 import { convertLatexToMarkup, convertLatexToSpeakableText } from "mathlive";
+import classNames from "classnames";
 import React from "react";
 import { isTypesettable, LATEX_SPAN } from "@math3d/parser";
 import * as u from "@/util/styles/utils.module.css";
+import * as styles from "./MathText.module.css";
 
 /** MathLive's spoken form of `latex`, without the SSML breaks it adds. */
 const spoken = (latex: string): string =>
@@ -38,12 +40,15 @@ const MathText: React.FC<{ text: string }> = ({ text }) => {
       <React.Fragment key={i}>
         <span
           aria-hidden="true"
+          className={styles.typeset}
           // MathLive escapes text; `markup` refuses the commands that write
           // attributes.
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: html }}
         />
-        <span className={u.visuallyHidden}>{spoken(piece)}</span>
+        <span className={classNames(u.visuallyHidden, styles.spoken)}>
+          {spoken(piece)}
+        </span>
       </React.Fragment>
     );
   });

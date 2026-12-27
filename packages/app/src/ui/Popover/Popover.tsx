@@ -2,36 +2,33 @@ import React from "react";
 import classNames from "classnames";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { isVirtualKeyboardTarget } from "@/ui/MathLive/virtualKeyboard";
-import { isAnchoredMessageTarget } from "@/ui/anchoredMessage";
+import isInNotice from "@/ui/Toast/isInNotice";
 import * as styles from "./Popover.module.css";
 
 const { Trigger, Close, Description } = BasePopover;
 
 type RootProps = BasePopover.Root.Props;
 
-/** Where the press or focus that is closing the popover went, if one is. */
-const getOutsideTarget = ({
-  reason,
-  event,
-}: BasePopover.Root.ChangeEventDetails): EventTarget | null => {
-  if (reason === "outside-press") return event.target;
-  if (reason === "focus-out" && event instanceof FocusEvent) {
-    return event.relatedTarget;
-  }
-  return null;
-};
-
 /**
- * Groups the popover's parts. MathLive's virtual keyboard and messages shown
- * beside a control don't count as outside the popover: its math fields can be
- * typed into with the keyboard, and their messages' text can be selected.
+ * Groups the popover's parts. MathLive's virtual keyboard and notices don't
+ * count as outside the popover: its math fields can be typed into with the
+ * keyboard, and the text of their notices can be selected.
  */
 const Root: React.FC<RootProps> = ({ onOpenChange, ...others }) => (
   <BasePopover.Root
     {...others}
     onOpenChange={(open, eventDetails) => {
-      const target = getOutsideTarget(eventDetails);
-      if (isVirtualKeyboardTarget(target) || isAnchoredMessageTarget(target)) {
+      const { reason, event } = eventDetails;
+      if (
+        (reason === "outside-press" &&
+          (isVirtualKeyboardTarget(event.target) ||
+            // Not the press's target: a drag that starts on the notice and ends
+            // off it is a press on their common ancestor.
+            isInNotice(document.activeElement))) ||
+        (reason === "focus-out" &&
+          event instanceof FocusEvent &&
+          isInNotice(event.relatedTarget))
+      ) {
         eventDetails.cancel();
         return;
       }

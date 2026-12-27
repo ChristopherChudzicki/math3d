@@ -28,7 +28,7 @@ const TestPopover = () => (
       </button>
     </div>
     {/* Focusable, as a notice is. */}
-    <div role="dialog" aria-label="Notice" tabIndex={-1} data-anchored-message>
+    <div role="dialog" aria-label="Notice" tabIndex={-1} data-notices>
       Primes aren’t supported.
     </div>
   </>

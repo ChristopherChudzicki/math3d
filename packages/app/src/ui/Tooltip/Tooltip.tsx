@@ -103,9 +103,6 @@ const Popup: React.FC<PopupProps> = ({
         <BaseTooltip.Popup
           id={popupId}
           role="tooltip"
-          // React passes a press here on to the sortable item the tooltip is
-          // rendered in, which would start dragging as the user selects text.
-          data-dndkit-no-drag
           {...others}
           className={classNames(styles.popup, className)}
         >
