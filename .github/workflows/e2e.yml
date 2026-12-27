@@ -26,10 +26,11 @@ jobs:
           - name: chromium
             browsers: install
             projects: --project=unit --project=chromium --project=chromium-3d
-          # WebKit needs system libraries the runner lacks. They come with
-          # Playwright's image rather than from apt, which stays on a slow
-          # mirror until the job times out
-          # (https://github.com/actions/runner-images/issues/14823).
+          # WebKit needs system libraries the runner lacks, so its browsers run
+          # in Playwright's image. `playwright install --with-deps` looks simpler,
+          # but it uses apt, which never leaves a slow mirror: about 1 run in 30
+          # takes over 5 minutes to install (2 of 60, December 2026).
+          # https://github.com/actions/runner-images/issues/14823
           - name: firefox, webkit
             browsers: image
             projects: --project=firefox --project=webkit
