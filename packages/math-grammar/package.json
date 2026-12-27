@@ -21,6 +21,6 @@
     "typecheck": "tsc --noEmit",
     "test-watch": "vitest",
     "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\"",
-    "generate": "node scripts/generate.ts"
+    "generate": "node scripts/generate.ts && node scripts/generate.ts"
   }
 }

@@ -1,4 +1,6 @@
-// Writes every file derived from grammar.peggy: `yarn workspace @math3d/math-grammar generate`.
+// Writes every file derived from grammar.peggy: `yarn workspace @math3d/math-grammar generate`,
+// which runs this twice: `checkGrammar` loads grammar.json at import, so after an
+// edit the first run writes check_cases.json with the unedited grammar's answers.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import peggy from "peggy";
