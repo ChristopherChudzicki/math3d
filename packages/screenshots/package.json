@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
-    "@cloudflare/workers-types": "^5.20261019.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@math3d/eslint-config": "workspace:^",
     "@math3d/tsconfig": "workspace:*",
     "eslint": "^8.57.1",
