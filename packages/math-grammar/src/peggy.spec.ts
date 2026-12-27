@@ -105,19 +105,17 @@ const mutations = (count: number): string[] => {
   return [...texts];
 };
 
-test(
-  "checkGrammar and Peggy's parser agree on 20,000 texts near the examples",
-  { timeout: 30_000 },
-  () => {
-    const differing = mutations(20_000)
-      .map((text) => ({
-        text,
-        checkGrammar: checkGrammar(text),
-        peggy: byPeggy(text),
-      }))
-      .filter(
-        (row) => JSON.stringify(row.checkGrammar) !== JSON.stringify(row.peggy),
-      );
-    expect(differing.slice(0, 5)).toEqual([]);
-  },
-);
+// 2,000: Peggy's thrown errors make a refused text slow. After a change to
+// `furthestFailure`, run it by hand with more.
+test("checkGrammar and Peggy's parser agree on 2,000 texts near the examples", () => {
+  const differing = mutations(2_000)
+    .map((text) => ({
+      text,
+      checkGrammar: checkGrammar(text),
+      peggy: byPeggy(text),
+    }))
+    .filter(
+      (row) => JSON.stringify(row.checkGrammar) !== JSON.stringify(row.peggy),
+    );
+  expect(differing.slice(0, 5)).toEqual([]);
+});

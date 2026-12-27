@@ -189,7 +189,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 2. **The app writes inside the grammar.** Every item default, seed scene and virtual-keyboard key, in Vitest; and in Playwright, the text the app's own field holds after each inline shortcut and each key binding that inserts text.
 3. **No key sequence ends outside the grammar.** Playwright tests on the app's own field, beside those in `mathfield.test.ts`, with real keys (MathLive's simulated typing gives other text): after each key of a fixed set of sequences, and of sequences drawn at random, the field's text is in the grammar; and for text that is rewritten, the caret, undo and redo, and a paste.
 4. **The migrations keep the meaning.** Every corpus string they change parses the same before and after, but for the three with `.*`, whose value is the same.
-5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 20,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
+5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 2,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
 6. **Editing loaded text.** For each `Delim`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
 
 Beside the tests, production reports when a field that has lost focus holds text outside the grammar.

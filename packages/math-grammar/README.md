@@ -30,5 +30,5 @@ Peggy is a development dependency only. It reads the notation and checks the gra
 ## Tests
 
 - `src/examples.ts` lists text inside and outside the grammar, with a row for each alternative and character class. After a change to the grammar, add the case there.
-- `src/peggy.spec.ts` builds Peggy's own parser for the grammar and holds `checkGrammar` to its answers, and to the offset as Peggy would give it, on the examples and 20,000 texts made by changing them a little.
+- `src/peggy.spec.ts` builds Peggy's own parser for the grammar and holds `checkGrammar` to its answers, and to the offset as Peggy would give it, on the examples and 2,000 texts made by changing them a little.
 - `src/mathlive.spec.ts` puts each accepted example through a MathLive field (in jsdom) and checks that what MathLive writes back is still in the grammar. It is the test to read when a MathLive upgrade turns this package red.
