@@ -1,5 +1,6 @@
 import type { MathfieldElement } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import { replaceExtraBraces } from "./extraBraces";
 import { writeScripts } from "./scriptChars";
 
 /*
@@ -140,7 +141,8 @@ const pasteEvent = (text: string): ClipboardEvent | null => {
 
 /**
  * `pasted` as it goes into a field: in the grammar's spelling, or as MathLive
- * spells it if that leaves it outside the grammar.
+ * spells it if that leaves it outside the grammar. Extra braces go last: before
+ * MathLive drops a space or a `\displaystyle`, the grammar stops at those.
  */
 const inFieldSpelling = (pasted: string): string => {
   // MathLive strips "$$" and the like itself, but reads text in backticks as
@@ -150,7 +152,9 @@ const inFieldSpelling = (pasted: string): string => {
   const rewritten = checkGrammar(unquoted).ok
     ? unquoted
     : toGrammarSpelling(unquoted);
-  return checkGrammar(rewritten).ok ? rewritten : asMathLiveSpells(rewritten);
+  return checkGrammar(rewritten).ok
+    ? rewritten
+    : replaceExtraBraces(asMathLiveSpells(rewritten));
 };
 
 /**

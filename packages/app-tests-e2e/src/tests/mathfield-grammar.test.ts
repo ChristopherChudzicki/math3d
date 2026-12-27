@@ -962,6 +962,16 @@ test.describe("Text pasted into a math field", () => {
         String.raw`\begin{cases}(1&t>0)\end{cases}`,
         String.raw`\begin{cases}(1&t>0)\end{cases}`,
       ],
+      // As SymPy writes it.
+      [
+        String.raw`e^{2} \cos{\left(t \right)}`,
+        String.raw`e^2\cos\left(t\right)`,
+      ],
+      // As Wikipedia's formulas are copied.
+      [
+        String.raw`{\displaystyle {\frac {t+1}{2}}+1}`,
+        String.raw`\left(\frac{t+1}{2}\right)+1`,
+      ],
       // MathLive would keep text pasted into an empty field as it came.
       ["a + b", "a+b"],
     ];
