@@ -19,6 +19,7 @@ import {
   decoratedNameRule,
   primeRule,
   nullDelimiterRule,
+  numberExponentRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -98,6 +99,8 @@ const parserRules: ParserRule[] = [
   spaceRule,
   validateParameters,
   zeroPrefixRule,
+  // Last of the text rules, so it reads the numbers and names mathjs will.
+  numberExponentRule,
   // MathJS rules
   pdiffRule,
   functionApplicationRule,
