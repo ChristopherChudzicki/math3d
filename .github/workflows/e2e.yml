@@ -70,7 +70,8 @@ jobs:
       - name: Pull Playwright image in background
         if: matrix.browsers == 'image'
         run: |
-          version=$(sed -nE 's/^"playwright-core@npm:([0-9.]+)":$/\1/p' yarn.lock)
+          version=$(sed -nE '/^"playwright-core@/{n;s/^  version: //p;}' yarn.lock)
+          [ -n "$version" ] || { echo "::error::No playwright-core version in yarn.lock"; exit 1; }
           image="mcr.microsoft.com/playwright:v$version-noble"
           echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
           {
@@ -119,8 +120,8 @@ jobs:
         timeout-minutes: 5
         run: yarn workspace app-tests-e2e playwright install chromium
       # The tests run on the runner and drive the browsers in the container.
-      # Host networking lets those reach the frontend and backend by the names
-      # in /etc/hosts.
+      # Host networking lets the browsers reach the frontend and backend by the
+      # names in /etc/hosts.
       - name: Start browser server
         if: matrix.browsers == 'image'
         run: |
