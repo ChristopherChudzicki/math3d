@@ -181,7 +181,9 @@ const MathField = (props: MathfieldProps) => {
       } else {
         const { position } = field;
         field.setValue(commands);
-        field.position = position; // the same symbols, so the same position
+        // The same symbols, so the same position. A limit: it is too far
+        // if a pair of braces before it was dropped (extraBraces.ts).
+        field.position = position;
         vetoRef.current?.accept();
       }
     }

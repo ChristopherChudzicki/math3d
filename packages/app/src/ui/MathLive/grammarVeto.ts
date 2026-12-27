@@ -1,5 +1,6 @@
 import type { MathfieldElement, Selection } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import { replaceExtraBraces } from "./extraBraces";
 import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 /*
@@ -47,13 +48,14 @@ type GrammarVeto = {
 /**
  * The field's value, or MathLive's own spelling of it if only that is in the
  * grammar: text put into an empty field stays as it came (`γ`, `a + b`) until
- * the next edit. If neither is, the value as it is: rewriting it at each edit
- * would add undo steps.
+ * the next edit. The spelling is without extra braces, since the field doesn't
+ * show the ones left by a paste such as `\sin{x}×2` once its "×" is deleted. If
+ * neither is, the value as it is: rewriting it at each edit would add undo steps.
  */
 const asCommands = (mf: MathfieldElement): string => {
   const value = mf.getValue();
   if (checkGrammar(value).ok) return value;
-  const respelled = mf.getValue("latex-unstyled");
+  const respelled = replaceExtraBraces(mf.getValue("latex-unstyled"));
   return checkGrammar(respelled).ok ? respelled : value;
 };
 

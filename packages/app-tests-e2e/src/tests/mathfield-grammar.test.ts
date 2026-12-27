@@ -972,6 +972,12 @@ test.describe("Text pasted into a math field", () => {
         String.raw`{\displaystyle {\frac {t+1}{2}}+1}`,
         String.raw`\left(\frac{t+1}{2}\right)+1`,
       ],
+      // As SymPy writes a product, and a row's spacing from a document.
+      ["2 x y + z 3", String.raw`2x\cdot y+z\cdot3`],
+      [
+        String.raw`\begin{cases} t & t > 0 \\[4pt] 1 & t < 0 \end{cases}`,
+        String.raw`\begin{cases}t & t>0\\ 1 & t<0\end{cases}`,
+      ],
       // MathLive would keep text pasted into an empty field as it came.
       ["a + b", "a+b"],
     ];
@@ -1062,6 +1068,22 @@ test.describe("Text pasted into a math field", () => {
     expect(isInGrammar(rewritten)).toBe(false);
     await page.keyboard.press("y");
     expect(await reportedLatex(mf)).toBe(`${rewritten}y`);
+  });
+
+  // The field shows no braces, so an error about them could not be acted on.
+  test("loses its extra braces once an edit removes what kept it outside the grammar", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await paste(page, String.raw`\sin{x}×2`);
+    await expect.poll(() => reportedLatex(mf)).toBe(String.raw`\sin{x}\times2`);
+    await pressAll(page, ["ArrowLeft", "Backspace"]);
+    await expect
+      .poll(() => reportedLatex(mf))
+      .toBe(String.raw`\sin\left(x\right)2`);
+    await page.keyboard.press("y");
+    expect(await reportedLatex(mf)).toBe(String.raw`\sin\left(x\right)y2`);
   });
 
   // Compared with the text less its padding, `é` would count as not rewritten,

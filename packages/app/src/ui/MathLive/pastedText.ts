@@ -1,5 +1,6 @@
 import type { MathfieldElement } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import { FUNCTION_ARITY } from "@math3d/parser";
 import { replaceExtraBraces } from "./extraBraces";
 import { writeScripts } from "./scriptChars";
 
@@ -62,18 +63,15 @@ const fencePairs = (latex: string): string => {
   // A stand-in already there would come out as LaTeX: U+E005 as a "[".
   if (/[\uE000-\uE006]/.test(latex)) return latex;
   // Stand-ins for what is not to be matched: fences, and the brackets of a
-  // row's spacing (`\\[2pt]`) and a root's index (`\sqrt[3]{x}`). Also for a row
-  // break, whose backslash would seem to escape a bracket after it.
+  // root's index (`\sqrt[3]{x}`). Also for a row break, whose backslash would
+  // seem to escape a bracket after it.
   let text = latex
     .replaceAll("\\\\", ROW_BREAK)
     .replace(/\\left\s*\(/g, ROUND_OPEN)
     .replace(/\\right\s*\)/g, ROUND_CLOSE)
     .replace(/\\left\s*\[/g, SQUARE_OPEN)
     .replace(/\\right\s*\]/g, SQUARE_CLOSE)
-    .replace(
-      new RegExp(String.raw`(${ROW_BREAK}|\\sqrt\s*)\[([^[\]]*)\]`, "g"),
-      `$1${OPTION_OPEN}$2${OPTION_CLOSE}`,
-    );
+    .replace(/(\\sqrt\s*)\[([^[\]]*)\]/g, `$1${OPTION_OPEN}$2${OPTION_CLOSE}`);
   let before: string;
   do {
     before = text;
@@ -94,14 +92,52 @@ const fencePairs = (latex: string): string => {
   return text.replace(/[\uE000-\uE006]/g, (standIn) => STANDS_FOR[standIn]);
 };
 
+/** The space after a row break, as in `\\[4pt]`: the grammar has none. */
+const ROW_SPACING = /(?<=\\\\)\s*\[-?[\d.]+\s*[a-z]{2}\]/g;
+
 /**
- * `latex` with fenced brackets, superscript characters as scripts, and `\cdot`
- * for `*` and mathjs's `.*`. Left alone: the star of `\begin{equation*}`; that
- * of `a\*b`, which would become a line break and the letters "cdot"; and "×",
- * which between vectors means the cross product.
+ * What a `\cdot` later in the text could change: a division, a function with no
+ * brackets, or a `\frac` with no braces. `k/t u` is k/(t u), and `k/t\cdot u`
+ * would be ku/t; `\sin x\cdot y` would be sin(x) y.
  */
-const toGrammarSpelling = (latex: string): string =>
-  fencePairs(writeScripts(latex).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "));
+const REACHES_PAST_SPACE = new RegExp(
+  [
+    String.raw`[/÷]|\\div|\\[dt]?frac\s*[a-zA-Z\d]`,
+    String.raw`(?:\\(?:${Object.keys(FUNCTION_ARITY).join("|")})(?![a-zA-Z])|\\operatorname\s*\{[^{}]*\})`,
+  ].join("|") +
+    // A power may come before the brackets: `\sin^{2}(x)`.
+    String.raw`(?!\s*(?:\^\s*(?:\{[^{}]*\}|\w)\s*)?(?:[({[]|\\left|\\[bB]ig))`,
+);
+
+/**
+ * A name, and the space after it if a name or number is next: `x y`. Or the
+ * number of `2 e+1`, which would be `2e+1`. The other alternatives match what is
+ * to be left alone, such as `x_{a b}`, one name.
+ */
+const SPACED_FACTOR =
+  /(?:\\(?:text[a-z]*|mbox|operatorname)|_)\s*\{[^{}]*\}|\\(?:[a-zA-Z]+|.)|([a-zA-Z][a-zA-Z\d]*|\d(?=\s+[eE]\s*[-+\d]))\s+(?=[a-zA-Z\d])/g;
+
+/** `latex` with `x y` as `x\cdot y`: MathLive drops the space, for a name `xy`. */
+const dotSpacedFactors = (latex: string): string =>
+  REACHES_PAST_SPACE.test(latex)
+    ? latex
+    : latex.replace(SPACED_FACTOR, (match, factor?: string) =>
+        factor ? `${factor}\\cdot ` : match,
+      );
+
+/**
+ * `latex` with fenced brackets, superscript characters as scripts, no spacing
+ * between rows, and `\cdot` for `*`, mathjs's `.*` and the space of `x y`. Left
+ * alone: the star of `\begin{equation*}`; that of `a\*b`, which would become a
+ * line break and the letters "cdot"; and "×", which between vectors means the
+ * cross product.
+ */
+const toGrammarSpelling = (latex: string): string => {
+  const unspaced = dotSpacedFactors(latex.replace(ROW_SPACING, ""));
+  return fencePairs(
+    writeScripts(unspaced).replace(/(?<!\\)\.?\*(?!\})/g, "\\cdot "),
+  );
+};
 
 /**
  * `latex` as MathLive writes it, without the spaces it ignores: `2 é + 1` as

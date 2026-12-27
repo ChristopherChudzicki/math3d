@@ -53,6 +53,22 @@ test.each([
     expected: R`3\cdot k`,
   },
   {
+    name: "a space between two names, one after a row break",
+    latex: R`\begin{cases}1&t>2\\k t2 u&t<0\end{cases}`,
+    expected: R`\begin{cases}1&t>2\\k\cdot t2\cdot u&t<0\end{cases}`,
+  },
+  // `2e+3` would be 2000.
+  {
+    name: "a space between a number and e",
+    latex: R`2 e+3`,
+    expected: R`2\cdot e+3`,
+  },
+  {
+    name: "a space beside functions with brackets",
+    latex: R`k t\sin^{2}(u)+k t\cos(u)`,
+    expected: R`k\cdot t\sin^{2}\left(u\right)+k\cdot t\cos\left(u\right)`,
+  },
+  {
     name: "mathjs's elementwise product",
     latex: R`u.*v`,
     expected: R`u\cdot v`,
@@ -81,7 +97,19 @@ test.each([
   { name: "escaped parentheses, which mark math", latex: R`\(x+1\)` },
   { name: "a times sign, which may mean a cross product", latex: "u×v" },
   { name: "half-open intervals", latex: R`(0,1]+[1,2)+(2,3]` },
-  { name: "a row's spacing", latex: R`a\\[2pt]b` },
+  {
+    name: "a space in a subscript, in text or after a command",
+    latex: R`t_{a b}\text{if so}\sin u`,
+  },
+  // With a `\cdot`, each would be an expression of another value.
+  { name: "a space in text that divides", latex: "k/t u" },
+  { name: "a space in text that divides with ÷", latex: "k÷t u" },
+  { name: "a space after a function with no brackets", latex: R`\sin k t` },
+  {
+    name: "a space after an operator with no brackets",
+    latex: R`\operatorname{abs} k t`,
+  },
+  { name: "the space in a fraction with no braces", latex: R`\frac k t` },
   // Without its size, the "[0,1" would be read as the row's spacing.
   {
     name: "sizes on brackets it doesn't fence",
