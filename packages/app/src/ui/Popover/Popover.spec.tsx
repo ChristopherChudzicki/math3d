@@ -27,6 +27,10 @@ const TestPopover = () => (
         Toggle keyboard
       </button>
     </div>
+    {/* Focusable, as a notice is. */}
+    <div role="dialog" aria-label="Notice" tabIndex={-1} data-anchored-message>
+      Primes aren’t supported.
+    </div>
   </>
 );
 
@@ -60,5 +64,15 @@ test("pressing the virtual keyboard or its controls leaves it open", async () =>
   await user.click(screen.getByRole("button", { name: "7" }));
   await user.click(screen.getByRole("button", { name: "Toggle keyboard" }));
 
+  expect(popover).toBeInTheDocument();
+});
+
+test("pressing a message shown beside a field, which takes focus, leaves it open", async () => {
+  const popover = await openPopover();
+  const message = screen.getByRole("dialog", { name: "Notice" });
+
+  await user.click(message);
+
+  expect(message).toHaveFocus();
   expect(popover).toBeInTheDocument();
 });

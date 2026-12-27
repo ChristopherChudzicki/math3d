@@ -1,5 +1,6 @@
 import type { MathfieldElement } from "mathlive";
 import { showNotice } from "@/ui/Toast/toasts";
+import { isAnchoredMessageTarget } from "@/ui/anchoredMessage";
 import type { Refusal } from "./grammarVeto";
 
 /** What to say of a refusal in a field in `mode`, or null for nothing. */
@@ -31,11 +32,17 @@ type RefusalNotices = {
   stop: () => void;
 };
 
-/** Says beside `mf` why an edit of it was refused, until the field loses focus. */
+/**
+ * Says beside `mf` why an edit of it was refused. The notice closes when focus
+ * leaves the field, unless it goes to the notice.
+ */
 const refusalNotices = (mf: MathfieldElement): RefusalNotices => {
   let close: (() => void) | undefined;
   const stop = () => close?.();
-  mf.addEventListener("blur", stop);
+  const handleBlur = (event: FocusEvent) => {
+    if (!isAnchoredMessageTarget(event.relatedTarget)) stop();
+  };
+  mf.addEventListener("blur", handleBlur);
   return {
     show: (refusal) => {
       const description = refusalMessage(mf.mode, refusal);
@@ -43,7 +50,7 @@ const refusalNotices = (mf: MathfieldElement): RefusalNotices => {
     },
     stop: () => {
       stop();
-      mf.removeEventListener("blur", stop);
+      mf.removeEventListener("blur", handleBlur);
     },
   };
 };

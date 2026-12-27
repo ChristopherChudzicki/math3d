@@ -2,24 +2,36 @@ import React from "react";
 import classNames from "classnames";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { isVirtualKeyboardTarget } from "@/ui/MathLive/virtualKeyboard";
+import { isAnchoredMessageTarget } from "@/ui/anchoredMessage";
 import * as styles from "./Popover.module.css";
 
 const { Trigger, Close, Description } = BasePopover;
 
 type RootProps = BasePopover.Root.Props;
 
+/** Where the press or focus that is closing the popover went, if one is. */
+const getOutsideTarget = ({
+  reason,
+  event,
+}: BasePopover.Root.ChangeEventDetails): EventTarget | null => {
+  if (reason === "outside-press") return event.target;
+  if (reason === "focus-out" && event instanceof FocusEvent) {
+    return event.relatedTarget;
+  }
+  return null;
+};
+
 /**
- * Groups the popover's parts. Presses on MathLive's virtual keyboard don't
- * count as outside the popover, so its math fields can be typed into with it.
+ * Groups the popover's parts. MathLive's virtual keyboard and messages shown
+ * beside a control don't count as outside the popover: its math fields can be
+ * typed into with the keyboard, and their messages' text can be selected.
  */
 const Root: React.FC<RootProps> = ({ onOpenChange, ...others }) => (
   <BasePopover.Root
     {...others}
     onOpenChange={(open, eventDetails) => {
-      if (
-        eventDetails.reason === "outside-press" &&
-        isVirtualKeyboardTarget(eventDetails.event.target)
-      ) {
+      const target = getOutsideTarget(eventDetails);
+      if (isVirtualKeyboardTarget(target) || isAnchoredMessageTarget(target)) {
         eventDetails.cancel();
         return;
       }

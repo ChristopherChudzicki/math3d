@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { Icon } from "@iconify/react/offline";
 import triangleAlert from "@iconify-icons/lucide/triangle-alert";
 import { checkGrammar } from "@math3d/math-grammar";
@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * Shows `error` beside its field while the field has focus, and makes the
- * message the field's accessible description meanwhile.
+ * Shows `error` beside its field while focus is in the field or in the message,
+ * and makes the message the field's accessible description meanwhile.
  */
 const ErrorTooltip: React.FC<Props> = ({
   error,
@@ -30,10 +30,11 @@ const ErrorTooltip: React.FC<Props> = ({
   className,
   children,
 }) => {
-  const [isFocused, setIsFocused] = useToggle(false);
+  const [focusInFieldOrMessage, setFocusInFieldOrMessage] = useToggle(false);
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
-  const showTooltip = isFocused && !!error?.message;
+  const showTooltip = focusInFieldOrMessage && !!error?.message;
   // The error's class wouldn't tell: for some text outside the grammar, such as
   // `2é`, the parser throws a more specific error than `GrammarError`.
   const preventsSaving = showTooltip && !checkGrammar(text).ok;
@@ -43,20 +44,33 @@ const ErrorTooltip: React.FC<Props> = ({
   ]
     .filter(Boolean)
     .join(" ");
+  const handleBlur = (event: React.FocusEvent) => {
+    const { currentTarget, relatedTarget } = event;
+    if (currentTarget.contains(relatedTarget)) return;
+    // Not just any anchored message: React passes only this one's blur here, so
+    // the tooltip would never hear of focus leaving another.
+    if (messageRef.current?.contains(relatedTarget)) return;
+    setFocusInFieldOrMessage.off();
+  };
   return (
-    <>
-      <span
-        ref={setAnchor}
-        className={className}
-        onBlur={setIsFocused.off}
-        onFocus={setIsFocused.on}
-      >
-        {React.cloneElement(children, {
-          "aria-describedby": describedBy || undefined,
-        })}
-      </span>
+    <span
+      ref={setAnchor}
+      className={className}
+      onBlur={handleBlur}
+      onFocus={setFocusInFieldOrMessage.on}
+    >
+      {React.cloneElement(children, {
+        "aria-describedby": describedBy || undefined,
+      })}
+      {/* In here for React to pass the message's own blur to `handleBlur`. */}
       <Tooltip.Root open={showTooltip}>
-        <Tooltip.Popup id={tooltipId} anchor={anchor} side="bottom">
+        <Tooltip.Popup
+          ref={messageRef}
+          id={tooltipId}
+          anchor={anchor}
+          side="bottom"
+          data-anchored-message
+        >
           {error && <MathText text={error.message} />}
           {preventsSaving && (
             <div className={styles.critical}>
@@ -73,7 +87,7 @@ const ErrorTooltip: React.FC<Props> = ({
           )}
         </Tooltip.Popup>
       </Tooltip.Root>
-    </>
+    </span>
   );
 };
 

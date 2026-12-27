@@ -30,20 +30,22 @@ const ToastList: React.FC = () => {
   ));
 };
 
+/**
+ * An open dialog, drawer or popover closes on Escape at `document`. For a
+ * viewport's `onKeyDown`, so that with focus on a toast only the toast closes.
+ */
+const keepEscape = (event: React.KeyboardEvent) => {
+  if (event.key === "Escape") event.stopPropagation();
+};
+
 /** The app's stack of toasts that wait to be dismissed, fed by `toastManager`. */
 const Toaster: React.FC<{ toastManager: ToastManager }> = ({
   toastManager,
 }) => (
   <Toast.Provider toastManager={toastManager}>
     <Toast.Portal>
-      <Toast.Viewport
-        className={styles.viewport}
-        // An open dialog or drawer closes on Escape at `document`; F6 focuses
-        // this viewport, so stop it here rather than on each toast.
-        onKeyDown={(event) => {
-          if (event.key === "Escape") event.stopPropagation();
-        }}
-      >
+      {/* F6 focuses the viewport itself, so stop it here, not on each toast. */}
+      <Toast.Viewport className={styles.viewport} onKeyDown={keepEscape}>
         <ToastList />
       </Toast.Viewport>
     </Toast.Portal>
@@ -90,7 +92,11 @@ const NoticeToaster: React.FC<{ toastManager: ToastManager }> = ({
 }) => (
   <Toast.Provider toastManager={toastManager}>
     <Toast.Portal>
-      <Toast.Viewport aria-label="Notices">
+      <Toast.Viewport
+        aria-label="Notices"
+        data-anchored-message
+        onKeyDown={keepEscape}
+      >
         <NoticeList />
       </Toast.Viewport>
     </Toast.Portal>
