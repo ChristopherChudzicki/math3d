@@ -34,12 +34,15 @@ type RefusalNotices = {
 
 /**
  * Says beside `mf` why an edit of it was refused. The notice closes when focus
- * leaves the field, unless it goes to the notice.
+ * leaves the field, unless it goes to a message such as the notice.
  */
 const refusalNotices = (mf: MathfieldElement): RefusalNotices => {
   let close: (() => void) | undefined;
   const stop = () => close?.();
   const handleBlur = (event: FocusEvent) => {
+    // On touch screens MathLive first fires a blur of its own, which doesn't say
+    // where focus goes. The browser's follows.
+    if (!event.isTrusted) return;
     if (!isAnchoredMessageTarget(event.relatedTarget)) stop();
   };
   mf.addEventListener("blur", handleBlur);

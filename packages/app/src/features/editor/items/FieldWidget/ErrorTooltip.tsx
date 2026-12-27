@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@iconify/react/offline";
 import triangleAlert from "@iconify-icons/lucide/triangle-alert";
 import { checkGrammar } from "@math3d/math-grammar";
@@ -44,6 +44,14 @@ const ErrorTooltip: React.FC<Props> = ({
   ]
     .filter(Boolean)
     .join(" ");
+  // A message that closes while it has focus may never fire a blur, and the next
+  // error would show with focus elsewhere.
+  useEffect(() => {
+    if (showTooltip) return;
+    if (messageRef.current?.contains(document.activeElement)) {
+      setFocusInFieldOrMessage.off();
+    }
+  }, [showTooltip, setFocusInFieldOrMessage]);
   const handleBlur = (event: React.FocusEvent) => {
     const { currentTarget, relatedTarget } = event;
     if (currentTarget.contains(relatedTarget)) return;

@@ -83,3 +83,27 @@ test("A notice in a settings popover can be selected, and Escape closes only the
   await expect(notice).toBeHidden();
   await expect(settings.root).toBeVisible();
 });
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  const messages = [
+    { name: "an error tooltip", key: "q", role: "tooltip" },
+    { name: "a notice", key: "'", role: "dialog" },
+  ] as const;
+  messages.forEach(({ name, key, role }) => {
+    test(`A tap on ${name} leaves it open`, async ({ page, prepareScene }) => {
+      await focusEmptyCoords(page, prepareScene);
+      // With its keyboard up, MathLive fires a blur of its own on the tap.
+      await expect(page.locator(".ML__keyboard")).toBeVisible();
+      await page.keyboard.press(key);
+      const message = page.getByRole(role);
+
+      await message.tap();
+
+      // Longer than it takes to fade out, were the tap to close it.
+      await page.waitForTimeout(500);
+      await expect(message).toBeVisible();
+    });
+  });
+});
