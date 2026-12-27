@@ -4,14 +4,18 @@ import { latexParser as parser } from "../parsers";
 const evaluate = (latex: string) =>
   parser.parse(latex).evaluate(new Map([["x2e", 5]]));
 
-test.each(["2e+1", String.raw`\pi+2e+1-\pi`])(
-  "%s errors, and says what to type",
-  (latex) => {
-    expect(() => parser.parse(latex)).toThrow(
-      `"2e+1" could be a number or a sum. For 20, type 2e1. To multiply by e, type 2*e+1.`,
-    );
+test.each([
+  {
+    latex: "2e+1",
+    message: `"2e+1" could be a number or a sum. For 20, type 2e1. To multiply by e, type 2*e+1.`,
   },
-);
+  {
+    latex: String.raw`\pi+2.5e+1-\pi`,
+    message: `"2.5e+1" could be a number or a sum. For 25, type 2.5e1. To multiply by e, type 2.5*e+1.`,
+  },
+])("$latex errors, and says what to type", ({ latex, message }) => {
+  expect(() => parser.parse(latex)).toThrow(message);
+});
 
 test.each([
   // What the message says to type.
