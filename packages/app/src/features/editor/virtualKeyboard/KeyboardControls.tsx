@@ -9,7 +9,11 @@ import IconButton from "@/ui/IconButton";
 
 import styles from "./KeyboardControls.module.css";
 
-mathVirtualKeyboard.layouts = [LAYOUTS.numeric, LAYOUTS.functions, "greek"];
+mathVirtualKeyboard.layouts = [
+  LAYOUTS.numeric,
+  LAYOUTS.functions,
+  LAYOUTS.greek,
+];
 
 const showKeyboard = (event: FocusEvent) => {
   const { target } = event;

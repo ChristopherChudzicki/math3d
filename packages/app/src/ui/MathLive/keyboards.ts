@@ -1,11 +1,49 @@
 import type { VirtualKeyboardLayout } from "mathlive";
+import { checkGrammar } from "@math3d/math-grammar";
 // Loading mathlive defines window.mathVirtualKeyboard.
 import "./mathlive";
 import { CASES_TEMPLATE } from "./options";
 
 const { mathVirtualKeyboard } = window;
 
-type CustomKeyboards = "numeric" | "functions";
+type CustomKeyboards = "numeric" | "functions" | "greek";
+
+/**
+ * A bracket's keycap types the key, which MathLive pairs into a fence as it
+ * does the physical key. Inserted, "\left(", "1" and "\right)" pair with
+ * nothing and leave `1\right)`, which the stored-math grammar refuses.
+ */
+const bracket = (key: string) => ({ label: key, key });
+
+/**
+ * A digit's keycap, with what a long press offers. MathLive's own lists also
+ * have text the stored-math grammar refuses, such as `\times 10^{#?}` on "1"
+ * and `\exponentialE` on "2".
+ */
+const digit = (n: number, ...variants: string[]) => ({
+  label: `[${n}]`,
+  variants: [`\\frac{1}{${n}}`, `#@^${n}`, ...variants],
+});
+
+/**
+ * MathLive's Greek page, with the small letter on shift where its capital is
+ * text the stored-math grammar refuses, such as `\char"391`.
+ */
+const greekPage = (): VirtualKeyboardLayout => {
+  mathVirtualKeyboard.layouts = "greek";
+  const [page] = mathVirtualKeyboard.normalizedLayouts;
+  const layers = page.layers.map((layer) => ({
+    ...layer,
+    rows: layer.rows?.map((row) =>
+      row.map((key) =>
+        typeof key.shift === "string" && !checkGrammar(key.shift).ok
+          ? { ...key, shift: key.insert }
+          : key,
+      ),
+    ),
+  }));
+  return { ...page, layers };
+};
 
 const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
   numeric: {
@@ -28,16 +66,16 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
             "x_n",
             "x_i",
             "x_{#?}",
-            { latex: "f(#?)", class: "small" },
-            { latex: "g(#?)", class: "small" },
+            { latex: "f\\left(#?\\right)", class: "small" },
+            { latex: "g\\left(#?\\right)", class: "small" },
           ],
         },
         { latex: "n", shift: "a", variants: ["i", "j", "p", "k", "a", "u"] },
         "[separator-5]",
-        "[7]",
-        "[8]",
-        "[9]",
-        "[/]",
+        digit(7),
+        digit(8),
+        digit(9),
+        { label: "[/]", variants: ["/", "\\div", "\\%"] },
         "[separator-5]",
         {
           latex: "e^{#0}",
@@ -57,28 +95,22 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         },
       ],
       [
-        {
-          label: "[",
-          latex: "\\left[",
-        },
-        {
-          label: "]",
-          latex: "\\right]",
-        },
+        bracket("["),
+        bracket("]"),
         "[separator-5]",
-        "[4]",
-        "[5]",
-        "[6]",
+        digit(4),
+        digit(5, "\\sqrt5"),
+        digit(6),
         {
           latex: "\\cdot",
           insert: "\\cdot",
         },
         "[separator-5]",
         {
-          latex: "#@^2}",
+          latex: "#@^2",
         },
         {
-          latex: "#@^{#0}}",
+          latex: "#@^{#0}",
           class: "hide-shift",
           shift: "#@_{#?}",
         },
@@ -87,12 +119,15 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         },
       ],
       [
-        { latex: "(", insert: "\\left(" },
-        { latex: ")", insert: "\\right)" },
+        bracket("("),
+        bracket(")"),
         "[separator-5]",
-        "[1]",
-        "[2]",
-        "[3]",
+        {
+          label: "[1]",
+          variants: ["\\frac{1}{#@}", "#@^{-1}", "\\phi"],
+        },
+        digit(2, "\\sqrt2"),
+        digit(3, "\\sqrt3", "\\pi"),
         { latex: "-" },
         "[separator-5]",
         {
@@ -152,8 +187,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { latex: "\\tan" },
         "[separator-5]",
         // right
-        { latex: "\\frac{\\differentialD #0}{\\differentialD #1}", width: 1.5 },
-        { latex: "\\frac{\\partial #0}{\\partial #1}", width: 1.5 },
+        { latex: "\\frac{\\differentialD#0}{\\differentialD#1}", width: 1.5 },
+        { latex: "\\frac{\\partial#0}{\\partial#1}", width: 1.5 },
       ],
       [
         { latex: "\\sqrt{#0}" },
@@ -165,19 +200,19 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         "[separator-5]",
         {
           latex: "\\operatorname{unitT}(r,t)",
-          insert: "\\operatorname{unitT}(#0, #1)",
+          insert: "\\operatorname{unitT}\\left(#0,#1\\right)",
           width: 1.0,
           class: "small",
         },
         {
           latex: "\\operatorname{unitN}(r,t)",
-          insert: "\\operatorname{unitN}(#0, #1)",
+          insert: "\\operatorname{unitN}\\left(#0,#1\\right)",
           width: 1.0,
           class: "small",
         },
         {
           latex: "\\operatorname{unitB}(r,t)",
-          insert: "\\operatorname{unitB}(#0, #1)",
+          insert: "\\operatorname{unitB}\\left(#0,#1\\right)",
           width: 1.0,
           class: "small",
         },
@@ -190,8 +225,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { latex: "\\cosh" },
         { latex: "\\tanh" },
         "[separator-5]",
-        { latex: "\\operatorname{Im}(#0)" },
-        { latex: "\\operatorname{Re}(#0)" },
+        { latex: "\\operatorname{Im}\\left(#0\\right)" },
+        { latex: "\\operatorname{Re}\\left(#0\\right)" },
         { latex: "\\operatorname{abs}" },
       ],
       [
@@ -216,6 +251,7 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
       ],
     ],
   },
+  greek: greekPage(),
 };
 
 export { LAYOUTS, mathVirtualKeyboard };

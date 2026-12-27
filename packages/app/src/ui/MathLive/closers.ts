@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { setCaret } from "./atoms";
 
 /*
  * MathLive mishandles a ")" or "]" typed at the end of a fraction, root or
@@ -14,8 +15,8 @@ import type { MathfieldElement } from "mathlive";
  * either.
  *
  * Not handled:
- * - The virtual keyboard's ")" and "]" (keyboards.ts) insert without a
- *   keydown, so they still land inside the fraction.
+ * - The virtual keyboard's ")" and "]" (keyboards.ts) send no keydown, so
+ *   MathLive handles them alone.
  * - A closer typed at the end of a numerator, of the subscript in "x_1^2", or
  *   of a script on an operator such as "\sin", which sits on the operator's
  *   atom.
@@ -68,15 +69,23 @@ const stepOutOffset = (mf: MathfieldElement, key: string): number | null => {
     : null;
 };
 
-/** Moves the caret where a typed ")" or "]" belongs, before MathLive handles the key. */
-const handleCloserKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
+const onKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   if (!Object.hasOwn(FENCE_OF, event.key) || event.ctrlKey || event.metaKey)
     return;
   if (event.isComposing) return;
   if (mf.mode !== "math" || mf.readOnly || !mf.selectionIsCollapsed) return;
   const offset = stepOutOffset(mf, event.key);
-  // eslint-disable-next-line no-param-reassign
-  if (offset !== null) mf.position = offset;
+  if (offset !== null) setCaret(mf, offset);
 };
 
-export { handleCloserKeydown };
+/**
+ * Moves the caret where a ")" or "]" typed into `mf` belongs, before MathLive
+ * handles the key. Returns a function that stops it.
+ */
+const stepOutForClosers = (mf: MathfieldElement): (() => void) => {
+  const listener = (event: KeyboardEvent) => onKeydown(mf, event);
+  mf.addEventListener("keydown", listener, { capture: true });
+  return () => mf.removeEventListener("keydown", listener, { capture: true });
+};
+
+export { stepOutForClosers };

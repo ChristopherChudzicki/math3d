@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Built so far:** the grammar package, `packages/math-grammar`, with its examples, a spec that compares its checker with the parser Peggy builds, and a spec that runs the examples through MathLive; and the item defaults and seed scenes, which are written in the grammar's form. The parser's check, the editor's part, the migrations, the API's check and the other tests are the plan, and the results quoted under [Tests](#tests) come from prototypes.
+**Built so far:** the grammar package, `packages/math-grammar`, with its examples, a spec that compares its checker with the parser Peggy builds, and a spec that runs the examples through MathLive; the item defaults and seed scenes, which are written in the grammar's form; the translator's migrations and the data migration; and the editor's part, with tests 3 and 6 and the editor's half of test 2. The parser's check and fixes, the API's check and the other tests are the plan, and the results quoted under [Tests](#tests) come from prototypes.
 
 ## Context
 
@@ -33,10 +33,7 @@ The grammar is about form, not meaning. `1+` has a form, and so does a call to a
 
 - **For every string in the grammar, MathLive's rewrite of it is in the grammar and parses the same.** The rewrite is the text MathLive writes when every part of the field has been edited. This is measured, not proved (see [Tests](#tests)), and the second half holds only with the parser's four fixes below.
 - It does not promise that editing after a reload is the same as never having saved. A bracket left open while typing reloads as a closed one, and the undo history is gone.
-- It does not fix MathLive's typing bugs. Three are known:
-  - Typing `[1, 2, 3]` with the spaces leaves `\left\lbrack1,\right\rbrack2,3]`, which is in the grammar and reads as it displays: an error.
-  - After a decimal, a typed `)` can land inside a script or a fraction: `0.5(x^a)+1` leaves `0.5(x^{a)+1}`. It is in the grammar, and the parser reads it today as something other than what was typed; the first of its fixes below makes it an error.
-  - Editing inside a function's name splits the name: `\operatorname{abs}` becomes `\operatorname{\mathrm{a}\mathrm{b}\mathrm{s}}`, which displays the same and is outside the grammar, so the editor has to repair it.
+- It does not fix every MathLive typing bug. Typing `[1, 2, 3]` with the spaces leaves `\left\lbrack1,\right\rbrack2,3]`, which is in the grammar and reads as it displays: an error.
 
 ### The grammar
 
@@ -157,7 +154,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 ### What it allows on purpose
 
-- **An unmatched plain bracket**, as in `0.5(1+t` or a stray `)`. Typing passes through such text, and it is meant to be an error like `1+`. Inside a group the parser reads one today, which is one of its fixes below.
+- **An unmatched plain bracket**, as in a `)` typed with nothing open, or a pasted `0.5(1+t`. It is meant to be an error like `1+`. Inside a group the parser reads one today, which is one of its fixes below.
 - **A missing bracket.** `\left.` and `\right.` are what MathLive writes when one side of a fence is deleted. The parser reports one as an error.
 - **Brackets that don't match in kind**, `\left(1,2\right\rbrack`: MathLive writes them, and they are meant to be an error. The parser reads one with a brace today, also fixed below.
 - **A script with nothing before it**, as in `^2` or `x^{^2}`: typing `^` twice makes one.
@@ -165,16 +162,23 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 
 ### Where it is enforced
 
-- **One package, `packages/math-grammar`**, holds the grammar file, a copy of it as JSON, and a small reader: an interpreter that checks text against the JSON. The parser, the editor, the CLI and the API can each use it alone. Peggy checks the grammar file and draws the diagrams, and is not shipped. It is the only part built so far.
+- **One package, `packages/math-grammar`**, holds the grammar file, a copy of it as JSON, and a small reader: an interpreter that checks text against the JSON. The parser, the editor, the CLI and the API can each use it alone. Peggy checks the grammar file and draws the diagrams, and is not shipped.
 - **The parser** checks the text of each `lhs`, `rhs` and parameter before its own rules and reports text outside the grammar as an error, so the field is marked before anyone saves. It skips the sides the app writes itself (`appWritten`). A check takes about 36 µs on average over the corpus, and 40 ms for a string at the length limit.
 - **The API** checks every math field in `create_scene` and `update_scene`, parameters and slider ranges included; a change of title alone checks nothing. It reads the same JSON with the same reader, written again in Python: about 60 lines in a prototype, about 0.3 ms a string on average. The limit of 40 nested groups is about 700 nested calls there, inside CPython's default of 1,000. A character outside ASCII is refused before anything else is checked, so a position and the length limit are the same numbers in both readers, though JavaScript counts a string in UTF-16 units and Python in code points. A string at the length limit takes up to half a second there, so the check has to bound the math in one request. CI fails when the JSON is out of date, as it does for the API clients.
 - **Not in `MathText`**, the schema type, which also runs on every read, on `Scene.save()` and inside the legacy translator.
 - **A refused save names the item, the field and the position.** The editor shows it there; today a refused save says only that it failed.
-- **The editor keeps typing inside the grammar: no sequence of keys ends outside it.** The grammar is not widened for this.
-  - A key whose character has no form where the caret is, is swallowed before it lands: a `"` in math, a `*` inside `\text`.
-  - Other text does not stay as typed. MathLive leaves parentheses typed after a decimal plain (`2.5cos(2x)` gives `2.5\cos(2x)`); they come out fenced.
-  - A paste is rewritten the same way, and a `*` in it becomes `\cdot`. What is still outside the grammar (a pasted `[1,2,3]`, or `a + b`) stays in the field, which shows it as an error.
-- **Other app text comes inside**: the key bindings, inline shortcuts and virtual-keyboard keys that insert text outside the grammar are changed or removed, MathLive's rewrite of `1e3` as `1\times10^{3}` after a pause is turned off, and the item defaults and seed scenes are written in the grammar's form. `\ell` joins the table, with an `ell` shortcut and a keyboard key.
+- **The editor keeps typing inside the grammar.** In a field that starts inside it, no sequence of keys ends outside it, apart from a paste, once the next key is pressed or the field loses focus. The grammar is not widened for this.
+  - An edit that would take a field out of the grammar is undone, and a notice beside the field says so. A deletion is first tried a little wider: in `x^2y^3`, deleting the `y` would join two scripts, so its script goes too. Undo and redo step past text outside the grammar that the field never held.
+  - A key whose character has no form where the caret is, a `"` in math or a `*` inside `\text`, is undone like any other edit. That ends MathLive's run of shortcut letters: `si#n` gives the letters `sin`, not `\sin`. Text inserted at once, as by an input method, is undone whole: undone from its first refused character, `sin(x)` would leave `sin(x`.
+  - A `'` is undone too: the grammar takes the `^{\prime}` it writes, but the parser reads no primes.
+  - So is a `×`, and its notice names `*` and `cross`. Written `\cdot`, `[1,2,3]×[4,5,6]` would be 32, the dot product, and once stored nothing would tell it from a dot product that was meant.
+  - Other characters do not stay as typed: a `*` in math is written `\cdot`, and a `²` as the script `^{2}`. MathLive writes a `²` as the separate symbols of `^{2}`, and undoing the deletion of any one of them would leave Backspace doing nothing.
+  - The caret stays out of a function's name, because typing there breaks the name: a `t` typed before the `s` of `\operatorname{abs}` gives `\operatorname{\mathrm{ab}\mathrm{t}\mathrm{s}}`, outside the grammar. Undoing that key, or a wider grammar, would not do. The last caret position inside a name is drawn where the one after it is, so a `(` meant to follow the name would go into it. Keys therefore cross, select and delete a name whole, though deleting one letter would leave a name.
+  - A paste is rewritten, then kept even if it is still outside the grammar: undone, the pasted text would be lost. `g(t)` becomes `g\left(t\right)`, `[1,2,3]` becomes `\left[1,2,3\right]`, and `2*t` becomes `2\cdot t`. Braces that hold no argument become parentheses, `1/{x+1}` to `1/\left(x+1\right)`, since `1/x+1` would be another value. A space between two names becomes `\cdot`, since `x y` without it is the name `xy`. The space is left where that could change the value: after a division (`k/t u`) or a function with no brackets (`\sin x y`). A paste already inside the grammar is left as it came. One still outside goes in as MathLive spells it, `2 é + 1` as `2é+1`, so that an error about it matches what the field shows. A field left outside takes any edit until it is inside again, or it could not be corrected a key at a time.
+    - Not every kept paste shows an error: `é` does, and so does a `×`, whose `\times` the parser reads as an undefined name, but `\mathrm{e}^2` shows none until the parser checks the grammar.
+    - One limit: brackets in a pasted `\text{}` split the text (`x\text{if (x)}` becomes `x\text{if }\left(\text{x}\right)`).
+- **MathLive is installed from a fork, `@math3d/math-live`**, for what the app cannot change from outside: how a typed bracket finds its partner, how the virtual keyboard's Paste key pastes, that a field still reports edits after a paste fails inside MathLive, and that no two keyboard keys, or symbols in a field, share an ID (sharing one, a key types the other's text). Upstream leaves a parenthesis typed after a decimal plain (`2.5cos(2x)` gives `2.5\cos(2x)`, and the `)` of `0.5(x^a)` lands inside the script), and one typed directly inside bars (`|sin(x)|`). In the fork each is a fence. In Chrome, upstream's Paste key inserts the clipboard's text with no paste event, so the app could not rewrite it; in the fork it goes through MathLive's own paste. Its changes are small and written to be merged upstream.
+- **Other app text comes inside**: the key bindings, inline shortcuts and virtual-keyboard keys that insert text outside the grammar are changed or removed, MathLive's rewrite of `1e3` as `1\times10^{3}` after a pause is turned off, and the item defaults and seed scenes are written in the grammar's form. `\ell` joins the table; an `ell` shortcut and a keyboard key for it are planned.
 - **The legacy translator makes three migrations.** It turns a math3d-react scene into this app's form on every read. It fences the plain parentheses that remain, nearly all on the left side of a definition (`f(x)` becomes `f\left(x\right)`); it removes the spaces that change nothing, which are those beside an operator, bracket or comma, around a command, and at either end; and it writes every `*` as `\cdot`. Three of the 2,075 corpus strings with a `*` hold `2.*b`, a decimal `2.` times `b` that mathjs reads as an elementwise product; they become the ordinary product, the same value for the scalars they hold.
 - **Scenes saved by this app get the same three as a data migration**, as migration 0029 did for brackets, because the translator never runs for them.
 - **The parser gets four fixes**, each for text in the grammar that it misreads today:
@@ -186,19 +190,19 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 ### Tests
 
 1. **MathLive keeps what the grammar accepts.** For each string in the grammar, MathLive's rewrite is in the grammar and parses the same. Run in Node on every PR, and so on a MathLive upgrade, over the package's examples and strings generated from the grammar. The legacy corpus is not in the repository; a script run by hand covers it.
-2. **The app writes inside the grammar.** Every item default, seed scene and virtual-keyboard key, in Vitest; and in Playwright, the text the app's own field holds after each inline shortcut and each key binding that inserts text.
-3. **No key sequence ends outside the grammar.** Playwright tests on the app's own field, beside those in `mathfield.test.ts`, with real keys (MathLive's simulated typing gives other text): after each key of a fixed set of sequences, and of sequences drawn at random, the field's text is in the grammar; and for text that is rewritten, the caret, undo and redo, and a paste.
+2. **The app writes inside the grammar.** Every item default, seed scene, virtual-keyboard key and inline shortcut, and every key binding that inserts text, in Vitest.
+3. **No key sequence ends outside the grammar.** Playwright tests on the app's own field, beside those in `mathfield.test.ts`, with real keys (MathLive's simulated typing gives other text): after each key of a fixed set of sequences the field's text is in the grammar; and for an edit that is undone or rewritten, the caret, undo and redo, and a paste. Sequences drawn at random are not in CI; a script run by hand covers them.
 4. **The migrations keep the meaning.** Every corpus string they change parses the same before and after, but for the three with `.*`, whose value is the same.
 5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 2,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
-6. **Editing loaded text.** For each `Delim`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
+6. **Editing loaded text.** For each of the four kinds of bracket, `( )`, `[ ]`, `{ }` and `| |`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
 
-Beside the tests, production reports when a field that has lost focus holds text outside the grammar.
+Beside the tests, production is to report when a field that has lost focus holds text outside the grammar.
 
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 
 - **Legacy corpus:** the three migrations leave about 315,670 distinct strings, all but 110 of them in the grammar. MathLive's rewrite of each one inside is in the grammar and parses the same. The first two migrations change how no string parses; the `*` one changes the three with `.*`.
 - **Generated:** 360,000 strings from this grammar, through a field in Chromium: none left the grammar, and 25 read differently, each the `cases` product that is the parser's fourth fix.
-- **Typing:** in 549 key sequences, the final states outside the grammar are a prime after a prime or a script, `"`, a non-ASCII character, a lone `*` (the app's shortcut writes a space before its `\cdot`), `a~b`, a typed `#`, `1e3` after a pause, and the `arccot`, `csch` and `sech` shortcuts. The parser reads four of them today: `a~b` as a product, `\#` as the start of a comment, `1\times10^{3}` as `1` times the cube of a name, `times10`, and the three functions as functions.
+- **Typing, before the editor's step:** in 549 key sequences, the final states outside the grammar are a prime after a prime or a script, `"`, a non-ASCII character, a lone `*` (the app's shortcut writes a space before its `\cdot`), `a~b`, a typed `#`, `1e3` after a pause, and the `arccot`, `csch` and `sech` shortcuts. The parser reads four of them today: `a~b` as a product, `\#` as the start of a comment, `1\times10^{3}` as `1` times the cube of a name, `times10`, and the three functions as functions.
 
 ### Rolling it out
 

@@ -1,27 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import type { MathfieldElement } from "mathlive";
-import { test, type Fixtures } from "@/fixtures/users";
+import { test } from "@/fixtures/users";
 import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import AppPage from "@/utils/pages/AppPage";
+import { focusEmptyCoords } from "@/utils/mathfield";
 import { getByFieldLabel, getLatex } from "@/utils/selectors";
-
-/** An empty Point's Coordinates field, focused. */
-const focusEmptyCoords = async (
-  page: Page,
-  prepareScene: Fixtures["prepareScene"],
-) => {
-  const scene = new SceneBuilder();
-  scene.folder().point({ description: "SomePoint", coords: "" });
-  const key = await prepareScene(scene.json());
-  await page.goto(`/${key}`);
-  const app = new AppPage(page);
-  const item = await app.getUniqueItemSettings({ description: "SomePoint" });
-  const mf = item.field("Coordinates");
-  await mf.click();
-  await expect(mf).toBeFocused();
-  return mf;
-};
 
 test("Typing arrays into an empty <math-field />", async ({
   page,
@@ -985,5 +969,35 @@ test.describe("The piece toolbar", () => {
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`);
+  });
+});
+
+// Stock MathLive leaves a "(" typed after a decimal number plain, for its
+// repeating decimal notation; `repeatingDecimalParentheses` is off here.
+test.describe("A parenthesis typed after a decimal number", () => {
+  const cases = [
+    [
+      "is a fence around a fraction",
+      "0.5(1/2)+1",
+      String.raw`0.5\left(\frac12\right)+1`,
+    ],
+    [
+      "is a fence that a closer typed in a subscript closes",
+      "[0.5(x_1),2]",
+      String.raw`\left\lbrack0.5\left(x_1\right),2\right\rbrack`,
+    ],
+    // With the option on this is MathLive's repeating decimal, "1.23(456)".
+    [
+      "is a fence around digits alone",
+      "1.23(456)+1",
+      String.raw`1.23\left(456\right)+1`,
+    ],
+  ];
+  cases.forEach(([name, typed, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(typed);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
   });
 });

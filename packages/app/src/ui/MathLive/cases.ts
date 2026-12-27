@@ -1,13 +1,13 @@
 import type { MathfieldElement } from "mathlive";
 import { isOtherwiseCondition } from "@math3d/parser";
+import { depthAt, enclosing, latexAt, setCaret } from "./atoms";
 
 /*
  * MathLive's API can't say which environment or cell holds the caret, so this
- * module reads it from `getElementInfo`, which gives each offset's depth and
- * LaTeX. It relies on two things MathLive (0.111) doesn't document: an atom's
- * offset follows its children's, and each cell of an environment starts with
- * an atom whose LaTeX is empty. The E2E tests in mathfield.test.ts catch a
- * change to either.
+ * module reads it from the field's atoms (atoms.ts). Beside the ordering
+ * noted there, it relies on one more thing MathLive (0.111) doesn't document:
+ * each cell of an environment starts with an atom whose LaTeX is empty. The
+ * E2E tests in mathfield.test.ts catch a change to either.
  */
 
 const ENVIRONMENT = /^\\begin\{([a-zA-Z*]+)\}/;
@@ -44,28 +44,17 @@ const countRows = (latex: string): number => {
 
 /** The innermost environment around the caret, or null if there is none. */
 const environmentAtCaret = (mf: MathfieldElement): Environment | null => {
-  const info = (offset: number) => mf.getElementInfo(offset) ?? {};
-  // The caret's ancestors are the next offsets at each shallower depth.
-  let depth = info(mf.position).depth ?? 0;
-  let end = -1;
-  for (let o = mf.position + 1; o <= mf.lastOffset && depth > 0; o += 1) {
-    const atom = info(o);
-    if ((atom.depth ?? 0) < depth) {
-      depth = atom.depth ?? 0;
-      if (ENVIRONMENT.test(atom.latex ?? "")) {
-        end = o;
-        break;
-      }
-    }
-  }
-  if (end < 0) return null;
-  const latex = info(end).latex ?? "";
+  const end = enclosing(mf, mf.position).find((offset) =>
+    ENVIRONMENT.test(latexAt(mf, offset)),
+  );
+  if (end === undefined) return null;
+  const latex = latexAt(mf, end);
+  const depth = depthAt(mf, end);
   let start = end;
-  while (start > 0 && (info(start - 1).depth ?? 0) > depth) start -= 1;
+  while (start > 0 && depthAt(mf, start - 1) > depth) start -= 1;
   const cellStarts: number[] = [];
   for (let o = start; o < end; o += 1) {
-    const atom = info(o);
-    if (atom.depth === depth + 1 && !atom.latex) cellStarts.push(o);
+    if (depthAt(mf, o) === depth + 1 && !latexAt(mf, o)) cellStarts.push(o);
   }
   return {
     name: latex.match(ENVIRONMENT)?.[1] ?? "",
@@ -131,8 +120,7 @@ const moveToCell = (mf: MathfieldElement, direction: 1 | -1): boolean => {
   if (!env) return false;
   const target = caretCell(mf, env) + direction;
   if (target < 0 || target >= env.cellStarts.length) return false;
-  // eslint-disable-next-line no-param-reassign
-  mf.position = direction === 1 ? env.cellStarts[target] : cellEnd(env, target);
+  setCaret(mf, direction === 1 ? env.cellStarts[target] : cellEnd(env, target));
   return true;
 };
 
@@ -143,8 +131,7 @@ const moveToCell = (mf: MathfieldElement, direction: 1 | -1): boolean => {
 const leaveCases = (mf: MathfieldElement, direction: 1 | -1) => {
   const env = casesAtCaret(mf);
   if (!env) return;
-  // eslint-disable-next-line no-param-reassign
-  mf.position = direction === 1 ? env.end : env.start - 1;
+  setCaret(mf, direction === 1 ? env.end : env.start - 1);
 };
 
 /** Adds a piece above or below the caret's; below "otherwise" goes above it. */

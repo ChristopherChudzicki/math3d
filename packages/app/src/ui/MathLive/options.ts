@@ -1,7 +1,7 @@
 import { ACCENTS } from "@math3d/parser";
 
 /** A two-piece `cases`, caret in the first value. */
-export const CASES_TEMPLATE = String.raw`\begin{cases}#? & #? \\ #? & \text{otherwise}\end{cases}`;
+export const CASES_TEMPLATE = String.raw`\begin{cases}#?&#?\\#?&\text{otherwise}\end{cases}`;
 
 const GREEK = {
   alpha: "\\alpha",
@@ -76,13 +76,14 @@ const shortcuts = {
   arctan: "\\arctan",
   arccsc: "\\arccsc",
   arcsec: "\\arcsec",
-  arccot: "\\arccot",
+  // MathLive has no \arccot, \csch or \sech, and draws each as an error.
+  arccot: "\\operatorname{arccot}",
   // hyperbolic trig
   sinh: "\\sinh",
   cosh: "\\cosh",
   tanh: "\\tanh",
-  csch: "\\csch",
-  sech: "\\sech",
+  csch: "\\operatorname{csch}",
+  sech: "\\operatorname{sech}",
   coth: "\\coth",
   // inverse hyperbolic trig
   arcsinh: "\\operatorname{arcsinh}",
@@ -117,16 +118,14 @@ const shortcuts = {
   log: "\\log",
   ...GREEK,
   // derivatives
-  pdiff: "\\frac{\\partial #?}{\\partial #?}",
-  diff: "\\frac{\\differentialD #?}{\\differentialD #?}",
+  pdiff: "\\frac{\\partial#?}{\\partial#?}",
+  diff: "\\frac{\\differentialD#?}{\\differentialD#?}",
   unitT: "\\operatorname{unitT}",
   unitN: "\\operatorname{unitN}",
   unitB: "\\operatorname{unitB}",
   grad: "\\operatorname{grad}",
   curl: "\\operatorname{curl}",
   div: "\\operatorname{div}",
-  // operators
-  "*": " \\cdot",
   // relations and logic. A name containing `and`, `or` or `not` is split, as
   // `cos` splits `cost`, unless a longer shortcut (`norm`, `floor`) wins.
   "<=": "\\le",

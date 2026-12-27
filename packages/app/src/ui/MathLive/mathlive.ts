@@ -4,4 +4,13 @@
  */
 import "mathlive/fonts.css";
 import "mathlive/static.css";
-import "mathlive";
+import { MathfieldElement } from "mathlive";
+
+// Null turns off MathLive's rewrite of a typed "1e3" as "1\times10^{3}",
+// which is outside the stored-math grammar.
+MathfieldElement.scientificNotationTemplate = null;
+
+// A parenthesis after a decimal is a product here, never MathLive's repeating
+// decimal, which keeps "0.5(12)" plain. The stored-math grammar refuses that,
+// so the ")" could not be typed.
+MathfieldElement.repeatingDecimalParentheses = false;

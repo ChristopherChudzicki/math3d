@@ -3,9 +3,15 @@ import "./mathlive";
 import type { MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
-import { handleCloserKeydown } from "./closers";
+import { stepOutForClosers } from "./closers";
+import { keepCaretOutOfNames } from "./functionNames";
+import { asCommands, keepInGrammar } from "./grammarVeto";
+import type { GrammarVeto } from "./grammarVeto";
+import { respellInserted } from "./insertedChars";
+import { grammarKeybindings } from "./keybindings";
+import { rewritePastes } from "./pastedText";
+import { refusalNotices } from "./refusalNotices";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -68,6 +74,7 @@ const MathField = (props: MathfieldProps) => {
   const [mf, setMf] = useState<MathfieldElement | null>(null);
   const appliedRef = useRef<Partial<MathfieldPropsOptions>>({});
   const [reports, countReport] = useReducer((n: number) => n + 1, 0);
+  const vetoRef = useRef<GrammarVeto | null>(null);
 
   useEffect(() => {
     if (!mf) return undefined;
@@ -78,11 +85,31 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
-    const onKeydown = (event: KeyboardEvent) => handleCloserKeydown(mf, event);
-    // Capture, so it runs before MathLive's keyboard handling.
-    mf.addEventListener("keydown", onKeydown, { capture: true });
-    return () =>
-      mf.removeEventListener("keydown", onKeydown, { capture: true });
+    // MathLive restores its default bindings when the element is moved in the
+    // DOM, then fires "mount". Out of the DOM, `keybindings` throws.
+    const removeBindings = () => {
+      if (mf.isConnected) mf.keybindings = grammarKeybindings(mf.keybindings);
+    };
+    removeBindings();
+    mf.addEventListener("mount", removeBindings);
+    return () => mf.removeEventListener("mount", removeBindings);
+  }, [mf]);
+
+  useEffect(() => {
+    if (!mf) return undefined;
+    const notices = refusalNotices(mf);
+    // Before the other key handlers, so that its keydown check runs first.
+    const veto = keepInGrammar(mf, notices.show);
+    vetoRef.current = veto;
+    const stops = [
+      veto.stop,
+      respellInserted(mf),
+      stepOutForClosers(mf),
+      rewritePastes(mf),
+      keepCaretOutOfNames(mf),
+      notices.stop,
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [mf]);
 
   useEffect(() => {
@@ -129,27 +156,36 @@ const MathField = (props: MathfieldProps) => {
       if (value?.endsWith("?") && !mfValue.endsWith("?")) {
         mf.executeCommand("moveToPreviousWord");
       }
+      vetoRef.current?.accept();
     }
   }, [mf, value, reports]);
 
   const handleInput: OnMathFieldChange = (e) => {
+    if (vetoRef.current?.checkEdit()) return;
     const field = e.currentTarget;
     const { inputType } = e.nativeEvent as InputEvent;
     // MathLive keeps text typed or pasted into an empty field as it came:
     // rewrite it as commands (γ → \gamma).
-    const commands = nonAsciiChars(field.value).length
-      ? field.getValue("latex-unstyled")
-      : field.value;
+    const commands = asCommands(field);
     if (commands !== field.value) {
-      if (inputType === "historyUndo" || inputType === "historyRedo") {
+      const isUndo = inputType === "historyUndo";
+      if (isUndo || inputType === "historyRedo") {
         // The rewrite is its own undo step: step past the state before it.
-        // The repeated command fires its own input event.
-        field.executeCommand(inputType === "historyUndo" ? "undo" : "redo");
-        return;
+        // The repeated command fires its own input event. A loaded `a + b` has
+        // no step before it, and is reported as it is: unreported, the app
+        // would keep the edit just undone.
+        if (isUndo ? field.canUndo() : field.canRedo()) {
+          field.executeCommand(isUndo ? "undo" : "redo");
+          return;
+        }
+      } else {
+        const { position } = field;
+        field.setValue(commands);
+        // The same symbols, so the same position. A limit: it is too far
+        // if a pair of braces before it was dropped (extraBraces.ts).
+        field.position = position;
+        vetoRef.current?.accept();
       }
-      const { position } = field;
-      field.setValue(commands);
-      field.position = position; // the same symbols, so the same position
     }
     countReport();
     onChange?.(e);

@@ -27,7 +27,7 @@ test("the parser reads every other bare command a shortcut produces as a name", 
       (name): name is string =>
         !!name &&
         !(name in FUNCTION_ARITY) &&
-        // Relations, which relationRule reads.
+        // Relations, which are not names.
         !["le", "ge", "ne"].includes(name),
     );
   expect(commands).toContain("varphi");

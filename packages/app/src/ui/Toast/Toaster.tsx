@@ -58,6 +58,9 @@ const NoticeList: React.FC = () => {
       toast={toast}
       side="right"
       sideOffset={8}
+      // With no room to the side, above before below: a field's error opens
+      // below it.
+      collisionAvoidance={{ fallbackAxisSide: "start" }}
       className={styles.positioner}
     >
       <Toast.Root toast={toast} className={styles.notice} aria-label="Notice">

@@ -189,6 +189,10 @@ test("A reordered item's fields keep the app's shortcuts and keybindings", async
     await page.keyboard.press("Escape");
     await mf.pressSequentially("x");
     await expect(mf).toHaveJSProperty("mode", "math");
+    // MathLive's own binding for alt+\ inserts "\backslash".
+    await page.keyboard.press("Alt+Backslash");
+    await mf.pressSequentially("y");
+    await expect.poll(() => mf.evaluate(getLatex)).toMatch(/xy$/);
   };
   // The reorder moves one of the two items in the DOM; which is React's choice.
   await expectOptionsApply("P2a");
