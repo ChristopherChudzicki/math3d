@@ -14,7 +14,9 @@
     "src",
     ".storybook/*.ts",
     ".storybook/*.tsx",
+    "env.schema.ts",
     "vite.config.ts",
+    "vitest.config.ts",
     "vitest.worker.config.ts",
     "vite-plugins"
   ],

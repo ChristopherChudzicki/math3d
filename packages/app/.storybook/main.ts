@@ -1,13 +1,12 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import type { PluginOption } from "vite";
 
-// The bundle visualizer opens a browser tab after every build, and the app's
-// Content-Security-Policy would block Storybook's inline scripts.
-const EXCLUDED_PLUGINS = new Set(["visualizer", "math3d:csp"]);
-const isExcluded = (plugin: PluginOption) =>
-  !!plugin && typeof plugin === "object" && "name" in plugin
-    ? EXCLUDED_PLUGINS.has(plugin.name)
-    : false;
+// The app's Content-Security-Policy would block Storybook's inline scripts.
+const isCsp = (plugin: PluginOption) =>
+  !!plugin &&
+  typeof plugin === "object" &&
+  "name" in plugin &&
+  plugin.name === "math3d:csp";
 
 const config: StorybookConfig = {
   stories: ["../src/**/*.stories.tsx"],
@@ -18,7 +17,7 @@ const config: StorybookConfig = {
   // work.
   viteFinal: (viteConfig) => ({
     ...viteConfig,
-    plugins: (viteConfig.plugins ?? []).flat().filter((p) => !isExcluded(p)),
+    plugins: (viteConfig.plugins ?? []).flat().filter((p) => !isCsp(p)),
   }),
 };
 
