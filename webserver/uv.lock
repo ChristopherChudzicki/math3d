@@ -545,7 +545,7 @@ dev = [
     { name = "pytest-django", specifier = ">=4.14.0,<5.0.0" },
     { name = "types-dj-database-url", specifier = ">=1.3.0.4,<2.0.0" },
     { name = "types-factory-boy", specifier = ">=0.4.1,<0.5.0" },
-    { name = "types-tqdm", specifier = ">=4.70.0.20261122,<5.0.0" },
+    { name = "types-tqdm", specifier = ">=4.70.0.20261227,<5.0.0" },
 ]
 
 [[package]]
@@ -927,11 +927,11 @@ wheels = [
 
 [[package]]
 name = "types-tqdm"
-version = "4.70.0.20261122"
+version = "4.70.0.20261227"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/96/be/d7d285ee602365302e83d16aa146496486873c61c95ff43ebacd70d58f35/types_tqdm-4.70.0.20261122.tar.gz", hash = "sha256:f2c4ac5e043ee54d73cd1abc3f111dc7a2ab9ee717eb593b8e7330c326c3e61a", size = 19659, upload-time = "2026-11-22T08:58:22.257Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2a/c9/e95eb7cae4293b15c018e6c80b7c26776661e13ae45386aa838b0b79d76a/types_tqdm-4.70.0.20261227.tar.gz", hash = "sha256:7b942ae7243f1280ed110c7ab9db302cd6660f218816c48728ad9ef7a2b0b230", size = 20743, upload-time = "2026-12-27T07:55:58.277Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3a/ef/00233066db8f645839c00ea2626d11850ea6f4a6e2b2207fec4d70b091fe/types_tqdm-4.70.0.20261122-py3-none-any.whl", hash = "sha256:a8e81a67368e5c03eb5e20dfbdd27162cfc0fcfbb0951a8a05357a895deeba74", size = 25406, upload-time = "2026-11-22T08:58:21.443Z" },
+    { url = "https://files.pythonhosted.org/packages/95/45/2f78b9df54429f2a6681f4cf895363f9d7a53aac9bc3a1fcb4137a9843dd/types_tqdm-4.70.0.20261227-py3-none-any.whl", hash = "sha256:a34c87f59622dd09c338066eb0fd273f9134fc7293637145a3eee4b2cdc951ef", size = 25786, upload-time = "2026-12-27T07:55:57.495Z" },
 ]
 
 [[package]]
