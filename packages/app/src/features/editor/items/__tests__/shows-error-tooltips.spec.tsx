@@ -74,6 +74,26 @@ test.each([
   },
 );
 
+test.each([
+  { state: "outside the grammar", coords: "2é+1", isCritical: true },
+  { state: "half-typed", coords: "1+", isCritical: false },
+])(
+  "The tooltip says the scene cannot be saved only for math the API refuses: $state",
+  async ({ coords, isCritical }) => {
+    const scene = await seedDb.withSceneFromItems([
+      makeItem(MIT.Point, { coords }),
+    ]);
+    await renderTestApp(`/${scene.key}`);
+    const theInput = await screen.findByLabelText("Coordinates");
+    act(() => theInput.focus());
+
+    const tooltip = await findTooltip();
+    const critical =
+      "Critical error: The scene cannot be saved until this is fixed.";
+    expect(tooltip.textContent?.includes(critical)).toBe(isCritical);
+  },
+);
+
 test("Widget does not show a tooltip when focused if no error", async () => {
   const item = makeItem(MIT.Point, {
     coords: String.raw`\left[1,2,3\right]+1`,

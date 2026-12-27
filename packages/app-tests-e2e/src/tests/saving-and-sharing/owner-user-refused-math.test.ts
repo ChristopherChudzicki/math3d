@@ -12,7 +12,7 @@ test("A save refused for math outside the grammar names the field, and goes thro
   const mf = await focusStoredCoords(page, prepareScene, "2*t");
   const app = new AppPage(page);
   const refused = page.getByText(
-    "Couldn’t save. The math for Coordinates in “SomePoint” has an error. Fix it, then save again.",
+    "Couldn’t save. The math for Coordinates in “SomePoint” has a critical error. Fix it, then save again.",
   );
 
   await page.keyboard.press("End");

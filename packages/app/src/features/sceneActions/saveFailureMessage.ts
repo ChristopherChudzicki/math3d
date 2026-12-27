@@ -6,7 +6,7 @@ import { failureMessage } from "@/util/failureCopy";
 /**
  * What to tell the user when saving or sharing `items` failed. For math the
  * API refused, it names only the first item and field: the editor already
- * marks each such field with what is wrong.
+ * marks each such field with what is wrong, as a "critical error".
  */
 const saveFailureMessage = (
   error: unknown,
@@ -26,8 +26,8 @@ const saveFailureMessage = (
   const name = item.properties.description || config.label;
   const where = `The math for ${label} in “${name}”`;
   return others.length > 0
-    ? `Couldn’t ${action}. ${where} has an error, and other fields do too. Fix them, then ${action} again.`
-    : `Couldn’t ${action}. ${where} has an error. Fix it, then ${action} again.`;
+    ? `Couldn’t ${action}. ${where} has a critical error, and other fields do too. Fix them, then ${action} again.`
+    : `Couldn’t ${action}. ${where} has a critical error. Fix it, then ${action} again.`;
 };
 
 export default saveFailureMessage;

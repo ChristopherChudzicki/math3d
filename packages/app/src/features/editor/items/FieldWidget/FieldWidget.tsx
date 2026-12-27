@@ -26,7 +26,11 @@ const getWidgetComponent = ({ widget, ...props }: WidgetProps) => {
 
 const FieldWidget: React.FC<WidgetProps> = (props) => {
   const widgetComponent = getWidgetComponent(props);
-  return <ErrorTooltip error={props.error}>{widgetComponent}</ErrorTooltip>;
+  return (
+    <ErrorTooltip error={props.error} text={props.value}>
+      {widgetComponent}
+    </ErrorTooltip>
+  );
 };
 
 export default FieldWidget;

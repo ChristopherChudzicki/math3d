@@ -104,7 +104,7 @@ test("a publish refused for its math names the item and field, again on a retry"
   const posts = countRequests("POST", "/v1/scenes/");
   await renderTestApp(`/${scene.key}`, { user: me });
   const refused =
-    "Couldn’t save. The math for Coordinates in “Apex” has an error. Fix it, then save again.";
+    "Couldn’t save. The math for Coordinates in “Apex” has a critical error. Fix it, then save again.";
 
   const dialog = await openDuplicate();
   expect(await within(dialog).findByText(refused)).toBeVisible();
@@ -130,7 +130,7 @@ test("a share refused for its math is worded as a share", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Share scene" });
   expect(
     await within(dialog).findByText(
-      "Couldn’t share. The math for Coordinates in “Apex” has an error. Fix it, then share again.",
+      "Couldn’t share. The math for Coordinates in “Apex” has a critical error. Fix it, then share again.",
     ),
   ).toBeVisible();
 });

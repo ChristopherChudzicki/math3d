@@ -260,7 +260,7 @@ test("a save refused for its math names the item and field", async () => {
   await user.click(await primary());
 
   await expectToast(
-    "Couldn’t save. The math for Coordinates in “Apex” has an error. Fix it, then save again.",
+    "Couldn’t save. The math for Coordinates in “Apex” has a critical error. Fix it, then save again.",
   );
 });
 

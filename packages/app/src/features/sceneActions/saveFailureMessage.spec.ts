@@ -34,21 +34,21 @@ const refusal = (...fields: [number, string][]) =>
 describe("saveFailureMessage", () => {
   test("names the refused field by its label in the editor", () => {
     expect(saveFailureMessage(refusal([1, "opacity"]), items)).toBe(
-      "Couldn’t save. The math for Opacity in “Wind” has an error. Fix it, then save again.",
+      "Couldn’t save. The math for Opacity in “Wind” has a critical error. Fix it, then save again.",
     );
   });
 
   test("names the first of several refused fields", () => {
     const error = refusal([0, "coords"], [1, "opacity"]);
     expect(saveFailureMessage(error, items)).toBe(
-      "Couldn’t save. The math for Coordinates in “Apex” has an error, and other fields do too. Fix them, then save again.",
+      "Couldn’t save. The math for Coordinates in “Apex” has a critical error, and other fields do too. Fix them, then save again.",
     );
   });
 
   test("names an item without a description by its type", () => {
     const unnamed = [makeItem(MIT.Point, { description: "" })];
     expect(saveFailureMessage(refusal([0, "coords"]), unnamed)).toBe(
-      "Couldn’t save. The math for Coordinates in “Point” has an error. Fix it, then save again.",
+      "Couldn’t save. The math for Coordinates in “Point” has a critical error. Fix it, then save again.",
     );
   });
 

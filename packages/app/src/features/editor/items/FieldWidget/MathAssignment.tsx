@@ -92,7 +92,11 @@ const MathAssignment: React.FC<MathAssignmentProps> = (props) => {
   const rhsLabel = `${label} (right-hand side)`;
   return (
     <div {...others} className={classNames(className, u.dFlex)}>
-      <ErrorTooltip error={errors.lhs} className={lhsWrapperClassName}>
+      <ErrorTooltip
+        error={errors.lhs}
+        text={value.lhs}
+        className={lhsWrapperClassName}
+      >
         <SmallMathField
           aria-label={lhsLabel}
           className={classNames(
@@ -108,7 +112,11 @@ const MathAssignment: React.FC<MathAssignmentProps> = (props) => {
       <div>
         <ReadonlyMathField className={separatorClassName} value="=" />
       </div>
-      <ErrorTooltip error={errors.rhs} className={rhsWrapperClassName}>
+      <ErrorTooltip
+        error={errors.rhs}
+        text={value.rhs}
+        className={rhsWrapperClassName}
+      >
         <SmallMathField
           aria-label={rhsLabel}
           className={classNames(
