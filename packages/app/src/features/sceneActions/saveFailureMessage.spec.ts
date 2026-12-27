@@ -10,22 +10,14 @@ const items = [
   makeItem(MIT.Vector, { description: "Wind" }),
 ];
 
-/** A 422 that refuses the math of each `[index into items, property]`. */
-const refusal = (...fields: [number, string][]) =>
+/** A 422 that refuses the math at each `[index into items, property, …]`. */
+const refusal = (...fields: [number, ...(string | number)[]][]) =>
   new ApiError(
     422,
     {
-      detail: fields.map(([index, property]) => ({
+      detail: fields.map(([index, ...path]) => ({
         type: "math_grammar",
-        loc: [
-          "body",
-          "payload",
-          "items",
-          index,
-          "TYPE",
-          "properties",
-          property,
-        ],
+        loc: ["body", "payload", "items", index, "TYPE", "properties", ...path],
       })),
     },
     new Response(),
@@ -42,6 +34,21 @@ describe("saveFailureMessage", () => {
     const error = refusal([0, "coords"], [1, "opacity"]);
     expect(saveFailureMessage(error, items)).toBe(
       "Couldn’t save. The math for Coordinates in “Apex” has a critical error, and other fields do too. Fix them, then save again.",
+    );
+  });
+
+  test("counts a parameter name once, though each function of its item has it", () => {
+    const parameter: [number, ...(string | number)[]][] = [
+      [0, "expr", "params", 0],
+      [0, "domain", "items", 1, "params", 0],
+      [0, "colorExpr", "params", 0],
+    ];
+    expect(saveFailureMessage(refusal(...parameter), items)).toBe(
+      "Couldn’t save. A parameter name in “Apex” has a critical error. Fix it, then save again.",
+    );
+    const error = refusal(...parameter, [1, "components"]);
+    expect(saveFailureMessage(error, items)).toBe(
+      "Couldn’t save. A parameter name in “Apex” has a critical error, and other fields do too. Fix them, then save again.",
     );
   });
 

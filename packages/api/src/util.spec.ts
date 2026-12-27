@@ -22,10 +22,18 @@ describe("refusedMath", () => {
           ...["properties", "value", "rhs"],
         ],
       },
+      {
+        type: "math_grammar",
+        loc: [
+          ...["body", "payload", "items", 5, "EXPLICIT_SURFACE"],
+          ...["properties", "expr", "params", 0],
+        ],
+      },
     ]);
     expect(refusedMath(error)).toEqual([
-      { itemIndex: 2, property: "coords" },
-      { itemIndex: 4, property: "value" },
+      { itemIndex: 2, property: "coords", isParameter: false },
+      { itemIndex: 4, property: "value", isParameter: false },
+      { itemIndex: 5, property: "expr", isParameter: true },
     ]);
   });
 

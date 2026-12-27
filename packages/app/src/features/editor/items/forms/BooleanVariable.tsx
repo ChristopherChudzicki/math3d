@@ -4,6 +4,7 @@ import {
   MathItemType as MIT,
   WidgetType,
 } from "@math3d/mathitem-configs";
+import { DetailedAssignmentError } from "@math3d/parser";
 import Switch from "@/ui/Switch";
 import FieldWidget, {
   useOnWidgetChange,
@@ -27,6 +28,11 @@ const Vector: MathItemForm<MIT.BooleanVariable> = ({ item }) => {
   const mathScope = useMathScope();
   const results = useMathItemResults(mathScope, item, resultNames);
   const errors = useMathErrors(mathScope, item.id, resultNames);
+  // The whole error says only "Invalid assignment".
+  const nameError =
+    errors.value instanceof DetailedAssignmentError
+      ? errors.value.lhs ?? errors.value.rhs
+      : errors.value;
   const onChangeName: OnWidgetChange<string> = useCallback(
     (e) => {
       onWidgetChange({
@@ -61,7 +67,7 @@ const Vector: MathItemForm<MIT.BooleanVariable> = ({ item }) => {
           widget={WidgetType.MathValue}
           label="Switch name"
           name="value"
-          error={errors.value}
+          error={nameError}
           value={item.properties.value.lhs}
           onChange={onChangeName}
         />

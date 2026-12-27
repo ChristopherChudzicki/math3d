@@ -66,8 +66,14 @@ export const isApiError = (
   error instanceof ApiError &&
   (statuses === undefined || statuses.includes(error.status));
 
-/** A math text the API refused: its item's index in the items sent, and its property. */
-export type RefusedMath = { itemIndex: number; property: string };
+/** A math text the API refused. */
+export type RefusedMath = {
+  /** Its item's index in the items sent. */
+  itemIndex: number;
+  property: string;
+  /** Whether it is the name of a parameter of a function in `property`. */
+  isParameter: boolean;
+};
 
 /**
  * The math texts a refused scene names, in the API's order. Read from each
@@ -83,7 +89,7 @@ export const refusedMath = (error: unknown): RefusedMath[] => {
     const itemIndex = loc[loc.indexOf("items") + 1];
     const property = loc[loc.indexOf("properties") + 1];
     return typeof itemIndex === "number" && typeof property === "string"
-      ? [{ itemIndex, property }]
+      ? [{ itemIndex, property, isParameter: loc.includes("params") }]
       : [];
   });
 };

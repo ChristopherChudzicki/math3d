@@ -34,6 +34,8 @@ const ErrorTooltip: React.FC<Props> = ({
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   const tooltipId = useId();
   const showTooltip = isFocused && !!error?.message;
+  // The error's class wouldn't tell: for some text outside the grammar, such as
+  // `2é`, the parser throws a more specific error than `GrammarError`.
   const preventsSaving = showTooltip && !checkGrammar(text).ok;
   const describedBy = [
     children.props["aria-describedby"],
@@ -58,7 +60,11 @@ const ErrorTooltip: React.FC<Props> = ({
           {error && <MathText text={error.message} />}
           {preventsSaving && (
             <div className={styles.critical}>
-              <Icon icon={triangleAlert} aria-hidden="true" />
+              <Icon
+                icon={triangleAlert}
+                className={styles.icon}
+                aria-hidden="true"
+              />
               <span>
                 <strong>Critical error:</strong> The scene cannot be saved until
                 this is fixed.

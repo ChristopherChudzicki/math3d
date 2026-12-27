@@ -16,7 +16,7 @@ const saveFailureMessage = (
     otherwise = failureMessage(error),
   }: { action?: "save" | "share"; otherwise?: string } = {},
 ): string => {
-  const [first, ...others] = refusedMath(error);
+  const [first, ...rest] = refusedMath(error);
   const item = first && items[first.itemIndex];
   if (!item) return otherwise;
   const config = mathItemConfigs[item.type];
@@ -24,7 +24,15 @@ const saveFailureMessage = (
     config.properties;
   const label = fields[first.property]?.label ?? first.property;
   const name = item.properties.description || config.label;
-  const where = `The math for ${label} in “${name}”`;
+  const where = first.isParameter
+    ? `A parameter name in “${name}”`
+    : `The math for ${label} in “${name}”`;
+  // An item's functions share their parameters, so one bad name is refused in
+  // each: a surface's expression, a range and its color.
+  const others = rest.filter(
+    ({ itemIndex, isParameter }) =>
+      !(first.isParameter && isParameter && itemIndex === first.itemIndex),
+  );
   return others.length > 0
     ? `Couldn’t ${action}. ${where} has a critical error, and other fields do too. Fix them, then ${action} again.`
     : `Couldn’t ${action}. ${where} has a critical error. Fix it, then ${action} again.`;
