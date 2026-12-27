@@ -51,7 +51,7 @@ const Toaster: React.FC<{ toastManager: ToastManager }> = ({
 );
 
 const NoticeList: React.FC = () => {
-  const { toasts } = Toast.useToastManager();
+  const { toasts, close } = Toast.useToastManager();
   return toasts.map((toast) => (
     <Toast.Positioner
       key={toast.id}
@@ -63,7 +63,22 @@ const NoticeList: React.FC = () => {
       collisionAvoidance={{ fallbackAxisSide: "start" }}
       className={styles.positioner}
     >
-      <Toast.Root toast={toast} className={styles.notice} aria-label="Notice">
+      <Toast.Root
+        toast={toast}
+        className={styles.notice}
+        aria-label="Notice"
+        // Escape closes only the notice, not a popover around its anchor too, and
+        // goes back to the anchor. The blur comes first because a math field's
+        // `focus` gives up if focus moves again soon, as when the notice unmounts.
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          (event.target as HTMLElement).blur();
+          close(toast.id);
+          const anchor = toast.positionerProps?.anchor;
+          if (anchor instanceof HTMLElement) anchor.focus();
+        }}
+      >
         <Toast.Content className={styles.noticeContent}>
           <Toast.Description className={styles.description} />
           {toast.actionProps ? (
@@ -90,7 +105,7 @@ const NoticeToaster: React.FC<{ toastManager: ToastManager }> = ({
 }) => (
   <Toast.Provider toastManager={toastManager}>
     <Toast.Portal>
-      <Toast.Viewport aria-label="Notices">
+      <Toast.Viewport aria-label="Notices" data-notices>
         <NoticeList />
       </Toast.Viewport>
     </Toast.Portal>

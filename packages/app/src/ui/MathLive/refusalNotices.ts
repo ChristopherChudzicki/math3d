@@ -1,5 +1,6 @@
 import type { MathfieldElement } from "mathlive";
 import { showNotice } from "@/ui/Toast/toasts";
+import isInNotice from "@/ui/Toast/isInNotice";
 import type { Refusal } from "./grammarVeto";
 
 /** What to say of a refusal in a field in `mode`, or null for nothing. */
@@ -31,11 +32,19 @@ type RefusalNotices = {
   stop: () => void;
 };
 
-/** Says beside `mf` why an edit of it was refused, until the field loses focus. */
+/**
+ * Says beside `mf` why an edit of it was refused, until the field loses focus,
+ * unless focus goes to the notice, whose text can be selected.
+ */
 const refusalNotices = (mf: MathfieldElement): RefusalNotices => {
   let close: (() => void) | undefined;
   const stop = () => close?.();
-  mf.addEventListener("blur", stop);
+  const handleBlur = (event: FocusEvent) => {
+    // On touch screens MathLive first fires a blur of its own, which doesn't say
+    // where focus goes. The browser's follows.
+    if (event.isTrusted && !isInNotice(event.relatedTarget)) stop();
+  };
+  mf.addEventListener("blur", handleBlur);
   return {
     show: (refusal) => {
       const description = refusalMessage(mf.mode, refusal);
@@ -43,7 +52,7 @@ const refusalNotices = (mf: MathfieldElement): RefusalNotices => {
     },
     stop: () => {
       stop();
-      mf.removeEventListener("blur", stop);
+      mf.removeEventListener("blur", handleBlur);
     },
   };
 };

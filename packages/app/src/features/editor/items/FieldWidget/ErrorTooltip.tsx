@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * Shows `error` beside its field while the field has focus, and makes the
- * message the field's accessible description meanwhile.
+ * Shows `error` beside its field while focus is in the field or in the message,
+ * and makes the message the field's accessible description meanwhile.
  */
 const ErrorTooltip: React.FC<Props> = ({
   error,
@@ -44,19 +44,30 @@ const ErrorTooltip: React.FC<Props> = ({
     .filter(Boolean)
     .join(" ");
   return (
-    <>
-      <span
-        ref={setAnchor}
-        className={className}
-        onBlur={setIsFocused.off}
-        onFocus={setIsFocused.on}
+    <span
+      ref={setAnchor}
+      className={className}
+      onBlur={setIsFocused.off}
+      onFocus={setIsFocused.on}
+    >
+      {React.cloneElement(children, {
+        "aria-describedby": describedBy || undefined,
+      })}
+      {/* Inside the span so that React passes it the message's focus and blur:
+          a click on the message, to select its text, keeps it open. */}
+      <Tooltip.Root
+        open={showTooltip}
+        // Otherwise Escape on the message wouldn't reach a popover around it.
+        onOpenChange={(_open, details) => details.allowPropagation()}
       >
-        {React.cloneElement(children, {
-          "aria-describedby": describedBy || undefined,
-        })}
-      </span>
-      <Tooltip.Root open={showTooltip}>
-        <Tooltip.Popup id={tooltipId} anchor={anchor} side="bottom">
+        {/* React also passes a press on the message to the sortable item around
+            the field, which would drag it as the user selects text. */}
+        <Tooltip.Popup
+          id={tooltipId}
+          anchor={anchor}
+          side="bottom"
+          data-dndkit-no-drag
+        >
           {error && <MathText text={error.message} />}
           {preventsSaving && (
             <div className={styles.critical}>
@@ -73,7 +84,7 @@ const ErrorTooltip: React.FC<Props> = ({
           )}
         </Tooltip.Popup>
       </Tooltip.Root>
-    </>
+    </span>
   );
 };
 
