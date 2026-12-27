@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import composeRefs from "@/util/composeRefs";
 import { stepOutForClosers } from "./closers";
+import { countGrammarBreach } from "./countGrammarBreach";
 import { keepCaretOutOfNames } from "./functionNames";
 import { asCommands, keepInGrammar } from "./grammarVeto";
 import type { GrammarVeto } from "./grammarVeto";
@@ -99,7 +100,7 @@ const MathField = (props: MathfieldProps) => {
     if (!mf) return undefined;
     const notices = refusalNotices(mf);
     // Before the other key handlers, so that its keydown check runs first.
-    const veto = keepInGrammar(mf, notices.show);
+    const veto = keepInGrammar(mf, notices.show, countGrammarBreach);
     vetoRef.current = veto;
     const stops = [
       veto.stop,

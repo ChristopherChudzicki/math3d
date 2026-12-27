@@ -1,19 +1,21 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { MathfieldElement, Selector } from "mathlive";
 import mountRealMathfield from "@/test_util/realMathfield";
 import { keepInGrammar } from "./grammarVeto";
-import type { GrammarVeto, Refusal } from "./grammarVeto";
+import type { GrammarBreach, GrammarVeto, Refusal } from "./grammarVeto";
 import { inlineShortcuts } from "./options";
 
 /*
- * What needs no browser. MathLive's keyboard, the clipboard and the app's other
- * key handlers are in the E2E suite (mathfield-grammar.test.ts).
+ * What needs no browser. MathLive's keyboard, the browser's own clipboard events
+ * and the app's other key handlers are in the E2E suite
+ * (mathfield-grammar.test.ts).
  */
 
 let field: MathfieldElement;
 let sink: Element;
 let veto: GrammarVeto;
 let refusals: Refusal[];
+let breaches: GrammarBreach[];
 /** The field's value at each edit reported to the app. */
 let reported: string[];
 
@@ -23,8 +25,13 @@ const mount = (loaded = "") => {
   Object.assign(field, { inlineShortcuts, value: loaded });
   sink = field.shadowRoot!.querySelector("[part=keyboard-sink]")!;
   refusals = [];
+  breaches = [];
   reported = [];
-  veto = keepInGrammar(field, (refusal) => refusals.push(refusal));
+  veto = keepInGrammar(
+    field,
+    (refusal) => refusals.push(refusal),
+    (breach) => breaches.push(breach),
+  );
   field.addEventListener("input", () => {
     if (!veto.checkEdit()) reported.push(field.getValue());
   });
@@ -76,6 +83,17 @@ const run = async (command: Selector) => {
   await reports();
 };
 
+// jsdom has no ClipboardEvent, and MathLive sends one of its own at a paste.
+vi.stubGlobal("ClipboardEvent", Event);
+
+const paste = async (text: string) => {
+  const getData = (format: string) => (format === "text/plain" ? text : "");
+  sink.dispatchEvent(
+    Object.assign(new Event("paste"), { clipboardData: { getData } }),
+  );
+  await reports();
+};
+
 const select = (from: number, to: number) =>
   Object.assign(field, { selection: { ranges: [[from, to]] } });
 
@@ -88,6 +106,8 @@ test("undo and redo step past each part of a refused insert, to the edit beside 
   expect(field.getValue()).toBe("a");
   await run("redo");
   expect(field.getValue()).toBe("a+");
+  // The insert, and neither the undo nor the redo.
+  expect(breaches).toHaveLength(1);
   expect(reported.filter((value) => value.includes("é"))).toEqual([]);
 });
 
@@ -116,6 +136,15 @@ test("an edit not reported when the field loses focus is undone, with no notice"
   expect(field.getValue()).toBe("a");
   await reports();
   expect(refusals).toEqual([]);
+  expect(breaches).toEqual([
+    {
+      edit: "insert",
+      character: "é",
+      text: "aé",
+      reason: "non-ascii",
+      offset: 1,
+    },
+  ]);
 });
 
 // "_" changes the value and keeps MathLive's redo steps.
@@ -180,6 +209,82 @@ test("a refused cut is undone, and not widened as a deletion is", async () => {
   await reports();
   expect(field.getValue()).toBe("x_1+y_2");
   expect(refusals).toEqual([{ character: null }]);
+  expect(breaches).toMatchObject([{ edit: "cut", text: "x_1_2" }]);
+});
+
+test("a refused deletion is a breach, and one accepted once widened is not", async () => {
+  mount("x^2y^3");
+  select(4, 5);
+  await run("deleteBackward");
+  expect(field.getValue()).toBe("x^2");
+  expect(breaches).toEqual([]);
+
+  mount("\\sqrt{x^2}^3");
+  select(0, 0);
+  await run("deleteForward");
+  expect(field.getValue()).toBe("\\sqrt{x^2}^3");
+  expect(breaches).toEqual([
+    {
+      edit: "delete",
+      character: null,
+      text: "x^2^3",
+      reason: "grammar",
+      offset: 3,
+    },
+  ]);
+});
+
+// `checkGrammar` accepts the prime, so it gives no reason for the refusal.
+test("a refused prime is a breach with its own reason", async () => {
+  await type("u'");
+  expect(field.getValue()).toBe("u");
+  expect(breaches).toEqual([
+    {
+      edit: "insert",
+      character: "'",
+      text: "u^{\\prime}",
+      reason: "prime",
+      offset: 3,
+    },
+  ]);
+});
+
+test("a paste is a breach when it takes the field out of the grammar", async () => {
+  await type("k+");
+  await paste("m");
+  expect(breaches).toEqual([]);
+  await paste("é");
+  // An edit of a field already outside is no breach.
+  await type("n");
+  await paste("t");
+  expect(field.getValue()).toBe("k+mént");
+  expect(breaches).toEqual([
+    {
+      edit: "paste",
+      character: null,
+      text: "k+mé",
+      reason: "non-ascii",
+      offset: 3,
+    },
+  ]);
+});
+
+// MathLive announces it all the same, and the next key checks the field.
+test("a paste that inserts nothing is no breach in a field already outside", async () => {
+  mount("2é");
+  await paste("");
+  await type("y");
+  expect(field.getValue()).toBe("2éy");
+  expect(breaches).toEqual([]);
+});
+
+// The field's value stays "f'", which the grammar refuses for the "'" itself.
+test("a prime pasted into an empty field is reported in MathLive's spelling", async () => {
+  await paste("f'");
+  expect(field.getValue()).toBe("f'");
+  expect(breaches).toMatchObject([
+    { edit: "paste", text: "f^{\\prime}", reason: "prime" },
+  ]);
 });
 
 // MathLive deletes the selection as composing starts, here leaving "x^2^3".

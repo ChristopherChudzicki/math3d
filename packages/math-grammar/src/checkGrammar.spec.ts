@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { checkGrammar, MAX_DEPTH, MAX_LENGTH } from "./checkGrammar.ts";
+import {
+  checkGrammar,
+  GRAMMAR_WORDS,
+  MAX_DEPTH,
+  MAX_LENGTH,
+} from "./checkGrammar.ts";
 import { ACCEPTED, REFUSED } from "./examples.ts";
 import grammar from "./generated/grammar.json";
 
@@ -68,6 +73,14 @@ describe("the command table", () => {
       (name) => !checkGrammar(`\\${name}`).ok,
     );
     expect(unread).toEqual([]);
+  });
+
+  test("GRAMMAR_WORDS has a command and a listed name, and no other command", () => {
+    const words = ["frac", "sin", "nabla"];
+    expect(words.filter((word) => GRAMMAR_WORDS.has(word))).toEqual([
+      "frac",
+      "sin",
+    ]);
   });
 
   test.each(["sin", "pi"])(

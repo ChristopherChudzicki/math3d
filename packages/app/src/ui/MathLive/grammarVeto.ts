@@ -1,5 +1,6 @@
 import type { MathfieldElement, Selection } from "mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
+import type { GrammarCheck } from "@math3d/math-grammar";
 import { replaceExtraBraces } from "./extraBraces";
 import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
@@ -25,7 +26,8 @@ import { depthAt, latexAt, select, TEXT_SPACE } from "./atoms";
 
 type State = {
   value: string;
-  ok: boolean;
+  /** Why the field may not hold `value`, or null if it may. */
+  failure: Failure | null;
   selection: Selection;
 };
 
@@ -33,6 +35,22 @@ type Refusal = {
   /** The character, when all that was refused is one inserted character. */
   character: string | null;
 };
+
+type Failure = {
+  /** The field's whole text, as checked (`asCommands`). */
+  text: string;
+  /** `prime` is one the grammar takes and the field doesn't. */
+  reason: Extract<GrammarCheck, { ok: false }>["reason"] | "prime";
+  /** Where in `text` it fails. */
+  offset: number;
+};
+
+/** An edit that was refused, or a paste that was kept outside the grammar. */
+type GrammarBreach = Refusal &
+  Failure & {
+    /** A `paste` is always one that was kept, and the others were refused. */
+    edit: "insert" | "delete" | "cut" | "paste";
+  };
 
 type GrammarVeto = {
   /**
@@ -59,12 +77,27 @@ const asCommands = (mf: MathfieldElement): string => {
   return checkGrammar(respelled).ok ? respelled : value;
 };
 
+const PRIME = /\\(double)?prime/;
+
 /**
- * Whether the field holds what may be typed. The grammar takes the prime that
- * a "'" writes, `x^{\prime}`, but the parser reads none.
+ * Why `text` may not be typed, or null. The grammar takes the prime that a "'"
+ * writes, `x^{\prime}`, but the parser reads none.
  */
-const isAllowed = (latex: string) =>
-  checkGrammar(latex).ok && !/\\(double)?prime/.test(latex);
+const failureOf = (text: string): Failure | null => {
+  const check = checkGrammar(text);
+  if (!check.ok) return { text, reason: check.reason, offset: check.offset };
+  const offset = text.search(PRIME);
+  return offset < 0 ? null : { text, reason: "prime", offset };
+};
+
+/**
+ * The kind of a refused edit, from its last `beforeinput`. MathLive sends none
+ * for a closing fence, which counts as an insert.
+ */
+const editOf = (inputType = ""): GrammarBreach["edit"] => {
+  if (inputType === "deleteByCut") return "cut";
+  return inputType.startsWith("delete") ? "delete" : "insert";
+};
 
 /**
  * The end of the script on the atom that ends at `offset`, or null. `offset`
@@ -87,15 +120,18 @@ const MAX_STEPS = 50;
 
 /**
  * Keeps edits of `mf` inside the grammar. `onRefusal` hears of each one undone,
- * except an undo, a redo, and one undone as the field loses focus.
+ * except an undo, a redo, and one undone as the field loses focus. `onBreach`
+ * hears of that last one too, and of each paste that takes the field out of the
+ * grammar.
  */
 const keepInGrammar = (
   mf: MathfieldElement,
   onRefusal: (refusal: Refusal) => void,
+  onBreach: (breach: GrammarBreach) => void,
 ): GrammarVeto => {
   const read = (): State => ({
     value: mf.getValue(),
-    ok: isAllowed(asCommands(mf)),
+    failure: failureOf(asCommands(mf)),
     selection: mf.selection,
   });
   let settled = read();
@@ -109,7 +145,7 @@ const keepInGrammar = (
   // The values outside the grammar that the field has been left with, where
   // undo and redo may stop. Without it, undoing a "y" typed over a pasted
   // "2é+1" would step past the paste to the empty field.
-  const held = new Set(settled.ok ? [] : [settled.value]);
+  const held = new Set(settled.failure ? [settled.value] : []);
 
   const settle = () => {
     settled = read();
@@ -118,7 +154,7 @@ const keepInGrammar = (
 
   const accept = () => {
     settle();
-    if (!settled.ok) held.add(settled.value);
+    if (settled.failure) held.add(settled.value);
   };
 
   const restore = (state: State) => {
@@ -154,7 +190,8 @@ const keepInGrammar = (
   const stepPast = (before: State, command: "undo" | "redo") => {
     const canStep = () => (command === "undo" ? mf.canUndo() : mf.canRedo());
     const canStay = () =>
-      settled.value !== before.value && (settled.ok || held.has(settled.value));
+      settled.value !== before.value &&
+      (!settled.failure || held.has(settled.value));
     for (let n = 0; n < MAX_STEPS && !canStay() && canStep(); n += 1) {
       mf.executeCommand(command);
       settle();
@@ -183,7 +220,7 @@ const keepInGrammar = (
     select(mf, edited.position, end);
     mf.executeCommand("deleteBackward");
     settle();
-    if (settled.ok) return true;
+    if (!settled.failure) return true;
     restore(before);
     return false;
   };
@@ -199,16 +236,16 @@ const keepInGrammar = (
     const before = settled;
     const edits = announced;
     settle();
-    const { value, ok } = settled;
+    const { value, failure } = settled;
     const isKind = (kind: string) => edits.some((edit) => edit.kind === kind);
     const isHistory = isKind("historyUndo") || isKind("historyRedo");
-    if (
-      ok ||
-      !before.ok ||
-      isKind("insertFromPaste") ||
-      (isHistory && held.has(value))
-    ) {
-      if (!ok) held.add(value);
+    const isPaste = isKind("insertFromPaste");
+    if (!failure) return false;
+    if (before.failure || isPaste || (isHistory && held.has(value))) {
+      held.add(value);
+      if (isPaste && !before.failure) {
+        onBreach({ edit: "paste", character: null, ...failure });
+      }
       return false;
     }
     if (isHistory) {
@@ -235,7 +272,9 @@ const keepInGrammar = (
       edits.length === 1 && last?.kind === "insertText"
         ? (last.data ?? "").replace(/^\\(?=\W$)/, "")
         : "";
-    report({ character: Array.from(typed).length === 1 ? typed : null });
+    const character = Array.from(typed).length === 1 ? typed : null;
+    report({ character });
+    onBreach({ edit: editOf(last?.kind), character, ...failure });
     return true;
   };
 
@@ -300,7 +339,8 @@ const keepInGrammar = (
         // after a key, is accepted, or a refused "é" would take the "b" of
         // "abé" with it. But a key's own edit starts at its keydown, where
         // MathLive removes a selected placeholder.
-        if (now.value === settled.value || (now.ok && !isKeyDown)) settle();
+        if (now.value === settled.value || (!now.failure && !isKeyDown))
+          settle();
         isKeyDown = false;
       }
       announced.push({ kind: inputType, data });
@@ -315,4 +355,4 @@ const keepInGrammar = (
 };
 
 export { asCommands, keepInGrammar };
-export type { GrammarVeto, Refusal };
+export type { GrammarBreach, GrammarVeto, Refusal };

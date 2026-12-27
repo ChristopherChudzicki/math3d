@@ -23,6 +23,23 @@ const { rules } = grammar as unknown as {
 };
 const RULES = new Map(rules.map(({ name, expression }) => [name, expression]));
 
+const literalsOf = (node: Node): string[] => {
+  if (node.type === "literal") return [node.value];
+  if (node.type === "sequence") return node.elements.flatMap(literalsOf);
+  if (node.type === "choice") return node.alternatives.flatMap(literalsOf);
+  return "expression" in node ? literalsOf(node.expression) : [];
+};
+
+/**
+ * The names of the grammar's commands, without the backslash (`frac`, `sin`),
+ * and of its environment (`cases`).
+ */
+const GRAMMAR_WORDS: ReadonlySet<string> = new Set(
+  rules
+    .flatMap(({ expression }) => literalsOf(expression))
+    .flatMap((literal) => literal.match(/[a-zA-Z]+/g) ?? []),
+);
+
 // eslint-disable-next-line no-control-regex
 const NON_ASCII = /[^\x00-\x7F]/;
 const MAX_LENGTH = 50_000;
@@ -183,5 +200,5 @@ const checkGrammar = (text: string): GrammarCheck => {
   return { ok: false, reason: "grammar", offset: tokenStart(text, furthest) };
 };
 
-export { checkGrammar, MAX_DEPTH, MAX_LENGTH };
+export { checkGrammar, GRAMMAR_WORDS, MAX_DEPTH, MAX_LENGTH };
 export type { GrammarCheck };

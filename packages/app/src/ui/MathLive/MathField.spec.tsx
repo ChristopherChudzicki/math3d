@@ -2,9 +2,11 @@ import React, { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import type { MathfieldElement } from "mathlive";
+import { countGrammarBreach } from "./countGrammarBreach";
 import MathField from "./MathField";
 
 vi.unmock("@/ui/MathLive/MathField");
+vi.mock("./countGrammarBreach");
 vi.mock("mathlive", async () => {
   const mount = (await import("@/test_util/realMathfield")).default;
   return { MathfieldElement: mount().constructor };
@@ -92,4 +94,17 @@ test("undo after clearing a field brings back text outside the grammar", async (
   await after(() => field.executeCommand("undo"));
   expect(field.value).toBe(`${loaded}y`);
   expect(reported.at(-1)).toBe(`${loaded}y`);
+});
+
+test("an edit the field refuses is counted", () => {
+  const { field } = mount("k");
+  vi.mocked(countGrammarBreach).mockClear();
+  act(() => {
+    field.insert("é");
+    // Blur checks the edit at once, and shows no notice to clean up.
+    field.dispatchEvent(new FocusEvent("blur"));
+  });
+  expect(countGrammarBreach).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ edit: "insert", character: "é" }),
+  );
 });

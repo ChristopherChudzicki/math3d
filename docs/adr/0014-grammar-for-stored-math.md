@@ -196,7 +196,7 @@ Two things are left out because of the parser, not MathLive: a root's index (the
 5. **The readers agree.** The package's reader gives the answer and the position of a parser Peggy builds from the same file, on the examples and 2,000 texts made by changing them a little, on every PR. The Python reader gives the package's reason and position on fixtures the package generates.
 6. **Editing loaded text.** For each of the four kinds of bracket, `( )`, `[ ]`, `{ }` and `| |`, delete and retype each side of a loaded fence, with real keys: the result is in the grammar and parses the same. This is the bracket bug of the Context, which test 1 cannot see.
 
-Beside the tests, production is to report when a field that has lost focus holds text outside the grammar.
+Beside the tests, the editor counts in Sentry each edit it refuses and each paste that takes a field out of the grammar, with the text around the failure. Letters and digits in that text are masked, except in the grammar's commands, in environments' names and in what the grammar stopped at. Production is also to report when a field that has lost focus holds text outside the grammar.
 
 Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured by calling MathLive's LaTeX parser in Node, which MathLive does not export, checked against a real field on 24 strings:[^results]
 
@@ -209,8 +209,8 @@ Where the grammar above stands, with MathLive 0.111.4. The rewrite was measured 
 1. The grammar package, with test 1 on its examples and the first half of test 5.
 2. The item defaults and the seed scenes, which depend on nothing else.
 3. The translator's three migrations and the data migration, with test 4. They write text the parser reads today, so they need nothing above.
-4. The editor: no key sequence ends outside the grammar, and what the app inserts is inside it, with tests 2, 3 and 6.
-5. The parser's four fixes and its check, with the rest of test 1, and a second run of the data migration for scenes saved since the first. The production report starts here.
+4. The editor: no key sequence ends outside the grammar, and what the app inserts is inside it, with tests 2, 3 and 6 and the two Sentry counters.
+5. The parser's four fixes and its check, with the rest of test 1, and a second run of the data migration for scenes saved since the first. The production report of a field left outside starts here.
 6. The API refuses text outside the grammar and reports each refusal to Sentry, with the second half of test 5. The editor shows a refusal on its field. It ships only once tests 2 and 3 pass in full, so that nothing typed is refused.
 
 The parser's check does not ship before the editor's step, or typing `2.5cos(2x)` or `sech(x)` shows an error.
