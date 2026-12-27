@@ -1,6 +1,4 @@
-import { checkGrammar } from "@math3d/math-grammar";
-
-const TOKEN = /\\[a-zA-Z]+|\\[^]|[^]/g;
+import { checkGrammar, TOKEN } from "@math3d/math-grammar";
 
 /** Each pair re-reads the whole text, so a page of code would hang the tab. */
 const MAX_PAIRS = 25;
