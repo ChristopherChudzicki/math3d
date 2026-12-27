@@ -418,17 +418,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/vitest-plugin@npm:^1.10.2":
-  version: 1.10.2
-  resolution: "@cloudflare/vitest-plugin@npm:1.10.2"
+"@cloudflare/vitest-plugin@npm:^1.13.2":
+  version: 1.13.2
+  resolution: "@cloudflare/vitest-plugin@npm:1.13.2"
   dependencies:
     cjs-module-lexer: "npm:1.2.3"
     esbuild: "npm:0.28.2"
-    miniflare: "npm:5.20261129.0-beta"
+    miniflare: "npm:5.20261217.1"
     zod: "npm:4.6.6"
   peerDependencies:
     vitest: ^4.1.0 || ^5.0.0
-  checksum: 10/a3f70efedeb3eb8cf209ff660d607c98780c0a289d2b715b28aaa45a49d7e108c5fe6a409d5089d5993c2c32f41dbd4477b142d4bf4721fcf39910164219e144
+  checksum: 10/b916e326c66c278e115b74dab283feb7a52674abaa3d6fde5e58e7dfdb0e8f4d26c9239453d100d32816518f95e70dd44e1d26a37520a26a18e8698284276d73
   languageName: node
   linkType: hard
 
@@ -439,9 +439,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-darwin-64@npm:1.20261129.1":
-  version: 1.20261129.1
-  resolution: "@cloudflare/workerd-darwin-64@npm:1.20261129.1"
+"@cloudflare/workerd-darwin-64@npm:1.20261217.1":
+  version: 1.20261217.1
+  resolution: "@cloudflare/workerd-darwin-64@npm:1.20261217.1"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
@@ -453,9 +453,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-darwin-arm64@npm:1.20261129.1":
-  version: 1.20261129.1
-  resolution: "@cloudflare/workerd-darwin-arm64@npm:1.20261129.1"
+"@cloudflare/workerd-darwin-arm64@npm:1.20261217.1":
+  version: 1.20261217.1
+  resolution: "@cloudflare/workerd-darwin-arm64@npm:1.20261217.1"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
@@ -467,9 +467,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-linux-64@npm:1.20261129.1":
-  version: 1.20261129.1
-  resolution: "@cloudflare/workerd-linux-64@npm:1.20261129.1"
+"@cloudflare/workerd-linux-64@npm:1.20261217.1":
+  version: 1.20261217.1
+  resolution: "@cloudflare/workerd-linux-64@npm:1.20261217.1"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
@@ -481,9 +481,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-linux-arm64@npm:1.20261129.1":
-  version: 1.20261129.1
-  resolution: "@cloudflare/workerd-linux-arm64@npm:1.20261129.1"
+"@cloudflare/workerd-linux-arm64@npm:1.20261217.1":
+  version: 1.20261217.1
+  resolution: "@cloudflare/workerd-linux-arm64@npm:1.20261217.1"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
@@ -495,10 +495,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-windows-64@npm:1.20261129.1":
-  version: 1.20261129.1
-  resolution: "@cloudflare/workerd-windows-64@npm:1.20261129.1"
+"@cloudflare/workerd-windows-64@npm:1.20261217.1":
+  version: 1.20261217.1
+  resolution: "@cloudflare/workerd-windows-64@npm:1.20261217.1"
   conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@cloudflare/workers-types@npm:5.20261217.1":
+  version: 5.20261217.1
+  resolution: "@cloudflare/workers-types@npm:5.20261217.1"
+  checksum: 10/e6ddf82b48483076ab727c3148e2b691264e0d226d6af62c4f9d5490a28bef65c6a721321774aa7cef68842b72b7cf05eb499ad1557fa72fdf9022974d683d1c
   languageName: node
   linkType: hard
 
@@ -3807,6 +3814,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/ws@npm:8.5.10":
+  version: 8.5.10
+  resolution: "@types/ws@npm:8.5.10"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10/9b414dc5e0b6c6f1ea4b1635b3568c58707357f68076df9e7cd33194747b7d1716d5189c0dbdd68c8d2521b148e88184cf881bac7429eb0e5c989b001539ed31
+  languageName: node
+  linkType: hard
+
 "@types/yargs-parser@npm:*":
   version: 21.0.3
   resolution: "@types/yargs-parser@npm:21.0.3"
@@ -4537,7 +4553,7 @@ __metadata:
   resolution: "app@workspace:packages/app"
   dependencies:
     "@base-ui/react": "npm:^1.9.0"
-    "@cloudflare/vitest-plugin": "npm:^1.10.2"
+    "@cloudflare/vitest-plugin": "npm:^1.13.2"
     "@cloudflare/workers-types": "npm:^5.20261019.1"
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
@@ -8514,22 +8530,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"miniflare@npm:5.20261129.0-beta":
-  version: 5.20261129.0-beta
-  resolution: "miniflare@npm:5.20261129.0-beta"
+"miniflare@npm:5.20261217.1":
+  version: 5.20261217.1
+  resolution: "miniflare@npm:5.20261217.1"
   dependencies:
+    "@cloudflare/workers-types": "npm:5.20261217.1"
     "@cspotcode/source-map-support": "npm:0.8.1"
+    "@types/ws": "npm:8.5.10"
     sharp: "npm:0.35.5"
-    undici: "npm:7.30.2"
-    workerd: "npm:1.20261129.1"
-    ws: "npm:8.21.0"
+    undici: "npm:8.13.1"
+    workerd: "npm:1.20261217.1"
+    ws: "npm:8.23.1"
     youch: "npm:4.1.0-beta.10"
+    zod: "npm:4.6.6"
   peerDependencies:
     kerberos: ^2.0.0
   peerDependenciesMeta:
     kerberos:
       optional: true
-  checksum: 10/73ddc29b74d4aa098bdc49a2479c2088cecfd5f319e1144baf5431b930f49c736b1b53d58b45c1aff920832a612f8ff6a856ae05b20672c578590a51ffa2a6ae
+  checksum: 10/08ae3eff51973dce786f8ae0ef0214d9dcd32720f6049706aa3d90d97cfbad2236140026c3951e3f2525ba347c23b9a74cdae855326251e0ffa1f5eb240e1fa5
   languageName: node
   linkType: hard
 
@@ -10185,7 +10204,7 @@ __metadata:
   resolution: "screenshots@workspace:packages/screenshots"
   dependencies:
     "@cloudflare/puppeteer": "npm:^1.4.0"
-    "@cloudflare/vitest-plugin": "npm:^1.10.2"
+    "@cloudflare/vitest-plugin": "npm:^1.13.2"
     "@cloudflare/workers-types": "npm:^5.20261019.1"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/tsconfig": "workspace:*"
@@ -11715,6 +11734,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"undici@npm:8.13.1":
+  version: 8.13.1
+  resolution: "undici@npm:8.13.1"
+  checksum: 10/6409e6a4ee7eae5f67f97b92232ab00417db4a0af1b4bc42a13d59ebac0775534b8e340c9dfbf7ce34d4cbde349b6fd52fc95dd92a1fdf00cf951119a5aa431f
+  languageName: node
+  linkType: hard
+
 "undici@npm:^8.12.3":
   version: 8.14.0
   resolution: "undici@npm:8.14.0"
@@ -12259,15 +12285,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"workerd@npm:1.20261129.1":
-  version: 1.20261129.1
-  resolution: "workerd@npm:1.20261129.1"
+"workerd@npm:1.20261217.1":
+  version: 1.20261217.1
+  resolution: "workerd@npm:1.20261217.1"
   dependencies:
-    "@cloudflare/workerd-darwin-64": "npm:1.20261129.1"
-    "@cloudflare/workerd-darwin-arm64": "npm:1.20261129.1"
-    "@cloudflare/workerd-linux-64": "npm:1.20261129.1"
-    "@cloudflare/workerd-linux-arm64": "npm:1.20261129.1"
-    "@cloudflare/workerd-windows-64": "npm:1.20261129.1"
+    "@cloudflare/workerd-darwin-64": "npm:1.20261217.1"
+    "@cloudflare/workerd-darwin-arm64": "npm:1.20261217.1"
+    "@cloudflare/workerd-linux-64": "npm:1.20261217.1"
+    "@cloudflare/workerd-linux-arm64": "npm:1.20261217.1"
+    "@cloudflare/workerd-windows-64": "npm:1.20261217.1"
   dependenciesMeta:
     "@cloudflare/workerd-darwin-64":
       optional: true
@@ -12281,7 +12307,7 @@ __metadata:
       optional: true
   bin:
     workerd: bin/workerd
-  checksum: 10/0ec9f36b21157abad3689bf68b680b74d2d1fc0981b88838a749baed6af237264bcf2f1aa80d628a48b1d864b4d5b257730d94d7fd7607fba40d15690833e13e
+  checksum: 10/963d36cd3555e280b9791ac753067751fa2fcae127edcdd5a2cdfd25753d250f602f069248fef17d0812a715eb9ce812ad5c94b2547e7ee31dde00ce28835cc0
   languageName: node
   linkType: hard
 
@@ -12391,6 +12417,21 @@ __metadata:
     utf-8-validate:
       optional: true
   checksum: 10/088411956432c8f876158409d5a285cb9ad1382f593391f51d3a599bd0a5b277f876609ebd00fc3596321c4a4c9064d6fffe1ebad960e8ea7fd9ae25324f35c2
+  languageName: node
+  linkType: hard
+
+"ws@npm:8.23.1":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
+  peerDependencies:
+    bufferutil: ^4.0.1
+    utf-8-validate: ">=5.0.2"
+  peerDependenciesMeta:
+    bufferutil:
+      optional: true
+    utf-8-validate:
+      optional: true
+  checksum: 10/298cbfe36403a85d5bba2fc1dbf389c32d30b206450bfebd27ae3d2b3f137d5d67c35615e8cc027391ce7238669f0883bce32c8489c7c2f7fe724c38023d66c2
   languageName: node
   linkType: hard
 

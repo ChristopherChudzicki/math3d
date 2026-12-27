@@ -15,7 +15,7 @@
     "@sentry/cloudflare": "^11.21.0"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.2",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@cloudflare/workers-types": "^5.20261019.1",
     "@math3d/eslint-config": "workspace:^",
     "@math3d/tsconfig": "workspace:*",
