@@ -34,30 +34,6 @@ jobs:
           - name: firefox, webkit
             browsers: image
             projects: --project=firefox --project=webkit
-          - name: paired 1 image apt
-            browsers: paired
-            order: image apt
-            projects: --project=firefox --project=webkit
-          - name: paired 2 apt image
-            browsers: paired
-            order: apt image
-            projects: --project=firefox --project=webkit
-          - name: paired 3 image apt
-            browsers: paired
-            order: image apt
-            projects: --project=firefox --project=webkit
-          - name: paired 4 apt image
-            browsers: paired
-            order: apt image
-            projects: --project=firefox --project=webkit
-          - name: paired 5 image apt
-            browsers: paired
-            order: image apt
-            projects: --project=firefox --project=webkit
-          - name: paired 6 apt image
-            browsers: paired
-            order: apt image
-            projects: --project=firefox --project=webkit
     # Pinned to 24.04 (not 26.04 like the other jobs) because Playwright 1.57
     # can't install browser deps on ubuntu-26.04-x64 yet. The backend under test
     # runs in Docker, so this runner's OS has no Heroku-parity relevance. Bump to
@@ -92,7 +68,7 @@ jobs:
       # The version comes from yarn.lock, not node_modules, so that the pull can
       # start before the Node steps. "Start browser server" joins it.
       - name: Pull Playwright image in background
-        if: matrix.browsers != 'install'
+        if: matrix.browsers == 'image'
         run: |
           version=$(sed -nE 's/^"playwright-core@npm:([0-9.]+)":$/\1/p' yarn.lock)
           image="mcr.microsoft.com/playwright:v$version-noble"
@@ -142,15 +118,11 @@ jobs:
         # A hung install would otherwise use up the job's whole hour.
         timeout-minutes: 5
         run: yarn workspace app-tests-e2e playwright install chromium
-      - name: Install Playwright Browsers (apt)
-        if: matrix.browsers == 'paired'
-        timeout-minutes: 5
-        run: yarn workspace app-tests-e2e playwright install --with-deps chromium firefox webkit
       # The tests run on the runner and drive the browsers in the container.
       # Host networking lets those reach the frontend and backend by the names
       # in /etc/hosts.
       - name: Start browser server
-        if: matrix.browsers != 'install'
+        if: matrix.browsers == 'image'
         run: |
           timeout 400 bash -c "until [ -f '$RUNNER_TEMP/image.status' ]; do sleep 1; done"
           cat "$RUNNER_TEMP/image.log"
@@ -169,20 +141,7 @@ jobs:
           cat "$RUNNER_TEMP/backend.log"
           echo "::endgroup::"
           exit "$(cat "$RUNNER_TEMP/backend.status")"
-      - name: Run paired tests
-        if: matrix.browsers == 'paired'
-        env:
-          ORDER: ${{ matrix.order }}
-          PROJECTS: ${{ matrix.projects }}
-        run: |
-          for kind in $ORDER $ORDER; do
-            start=$SECONDS
-            # shellcheck disable=SC2086
-            if [ "$kind" = apt ]; then env -u PW_TEST_CONNECT_WS_ENDPOINT yarn test-e2e $PROJECTS; else yarn test-e2e $PROJECTS; fi
-            echo "PAIRED $kind $((SECONDS - start))"
-          done
       - name: Run Playwright tests
-        if: matrix.browsers != 'paired'
         run: yarn test-e2e ${{ matrix.projects }}
         env:
           CI: True
