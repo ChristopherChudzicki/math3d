@@ -1,8 +1,7 @@
 {
   "extends": "@math3d/tsconfig/base.json",
   "compilerOptions": {
-    "rootDir": ".",
-    "baseUrl": "src"
+    "rootDir": "."
   },
   "include": ["src"]
 }
