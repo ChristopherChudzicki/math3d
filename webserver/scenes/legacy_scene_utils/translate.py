@@ -167,9 +167,9 @@ _PLAIN_NUMBER = re.compile(r"(?:\s|\\ )*[-+]?(?:\d+\.?\d*|\.\d+)(?:\s|\\ )*")
 
 def first_three_coords(coords: str) -> str:
     """math3d-react draws ``[1,2,3,4,5]`` as the point (1,2,3) (owner decision,
-    2026-12-28), but 6 numbers as two points. The extras must be plain numbers:
-    ``[A,B,C,D]`` and ``[1,2,3;4,5,6]`` can be lists of points, which math3d-next
-    draws."""
+    2026-12-28), but 6 numbers as two points. The extras must be plain numbers,
+    and the text must have no ``;``: ``[A,B,C,D]`` and ``[1,2,3;4,5,6]`` can be
+    lists of points, which math3d-next draws."""
     parts = split_top_level(coords)
     if parts is None or len(parts) not in (4, 5) or ";" in coords:
         return coords
