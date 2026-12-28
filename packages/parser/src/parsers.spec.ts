@@ -106,6 +106,45 @@ test("Unbracketed exponent conversion", () => {
   expect(parser.preprocess(input)).toBe(expected);
 });
 
+test("a dot after an exponent doesn't multiply", () => {
+  const scope = new Map(Object.entries({ x: 2, y: 3 }));
+  expect(() => parser.parse("x^2.y").evaluate(scope)).toThrow();
+});
+
+describe("a number after a negated group multiplies it", () => {
+  test.each([
+    ["-\\frac{1}{2}24", -12],
+    ["-\\left(x\\right)3", -6],
+    ["-\\frac{1}{2}7.5", -3.75],
+    ["x--\\frac{1}{2}3", 3.5],
+    ["\\left[1,-\\frac{1}{2}3\\right]", [1, -1.5]],
+    ["x>0\\operatorname{and}-\\frac{1}{2}3<0", true],
+    // Calls as MathLive writes them, with a space before the parenthesis.
+    ["-\\cos\\left(t\\right)2", -2],
+    ["-\\frac{1}{2}1e-3", -0.0005],
+    // The implicit product binds tighter than `/`, as `1/\frac{1}{2}3` does.
+    ["1/-\\frac{1}{2}3", -1 / 1.5],
+    // Parentheses here would make it 3/(4x).
+    ["-2\\left(1\\right)3/4x", -3],
+  ])("%s", (latex, expected) => {
+    const scope = new Map(Object.entries({ x: 2, t: 0 }));
+    const value = parser.parse(latex).evaluate(scope);
+    if (typeof expected === "number") {
+      expect(value).toBeCloseTo(expected);
+    } else {
+      expect(value).toStrictEqual(expected);
+    }
+  });
+
+  // Parentheses would change how mathjs reads what follows the number.
+  test.each(["-\\frac{1}{2}3\\div4\\pi", "-\\left(x\\right)1.2.3"])(
+    "%s is an error",
+    (latex) => {
+      expect(() => parser.parse(latex)).toThrow(/Unexpected part/);
+    },
+  );
+});
+
 test("brackect conversion", () => {
   const input = String.raw`1 + \left\lbrack\left\lbrack1,2\right\rbrack,\left\lbrack3,4\right\rbrack\right\rbrack`;
   const expected = "1 + [[1,2],[3,4]]";
