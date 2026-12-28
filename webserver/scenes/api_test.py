@@ -10,6 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 import pydantic
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+from django.db.models import QuerySet
 from django.test import Client
 
 from authentication.factories import CustomUserFactory, issue_access_token
@@ -39,6 +41,8 @@ LEGACY_DEHYDRATED_FIXTURE: dict[str, Any] = {
     "sortableTree": {"root": []},
     "metadata": {"creationDate": '"2020-01-01T00:00:00Z"', "title": "Old"},
 }
+
+LONG_AGO = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 
 @pytest.mark.django_db
@@ -217,14 +221,11 @@ def test_legacy_post_dates_the_scene_by_the_server_clock():
 
 
 @pytest.mark.django_db
-def test_legacy_get_increments_and_saves_times_accessed():
+def test_legacy_get_returns_the_stored_scene():
     scene = LegacyScene.objects.create(dehydrated={"a": 1})
-    assert scene.times_accessed == 0
     response = Client().get(f"{LEGACY_URL}{scene.key}/")
     assert response.status_code == 200
     assert response.json() == {"key": scene.key, "dehydrated": {"a": 1}}
-    scene.refresh_from_db()
-    assert scene.times_accessed == 1
 
 
 @pytest.mark.django_db
@@ -249,11 +250,17 @@ def test_meta_returns_title_only():
 
 
 @pytest.mark.django_db
-def test_meta_does_not_increment_times_accessed():
-    scene = SceneFactory.create()
-    Client().get(_meta(scene.key))
+def test_meta_and_the_listings_do_not_record_an_open():
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me, last_accessed=LONG_AGO)
+    ExampleSceneFactory.create(scene=scene)
+    client = Client()
+    client.force_login(me)
+    client.get(_meta(scene.key))
+    for url in (ME_URL, EXAMPLES_URL):
+        assert [x["key"] for x in client.get(url).json()["items"]] == [scene.key]
     scene.refresh_from_db()
-    assert scene.times_accessed == 0
+    assert (scene.times_accessed, scene.last_accessed) == (0, LONG_AGO)
 
 
 @pytest.mark.django_db
@@ -500,12 +507,41 @@ def test_get_returns_full_scene_with_typed_items():
 
 
 @pytest.mark.django_db
-def test_get_increments_and_persists_times_accessed():
-    scene = SceneFactory.create()
-    assert scene.times_accessed == 0
+def test_get_records_an_open():
+    scene = SceneFactory.create(last_accessed=LONG_AGO)
+    other = SceneFactory.create(last_accessed=LONG_AGO)
     Client().get(_detail(scene.key))
     scene.refresh_from_db()
     assert scene.times_accessed == 1
+    assert scene.last_accessed > LONG_AGO
+    other.refresh_from_db()
+    assert (other.times_accessed, other.last_accessed) == (0, LONG_AGO)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("base_url", [SCENES_URL, LEGACY_URL])
+def test_opening_a_legacy_key_records_it_on_both_rows(base_url):
+    legacy = LegacyScene.objects.create(
+        dehydrated=LEGACY_DEHYDRATED_FIXTURE, last_accessed=LONG_AGO
+    )
+    migrate_scene(legacy)
+    Scene.objects.update(last_accessed=LONG_AGO)
+    assert Client().get(f"{base_url}{legacy.key}/").status_code == 200
+    for row in (LegacyScene.objects.get(), Scene.objects.get()):
+        assert row.times_accessed == 1
+        assert row.last_accessed > LONG_AGO
+
+
+@pytest.mark.django_db
+def test_get_returns_the_scene_when_recording_the_open_fails(monkeypatch):
+    logger = mock.Mock()
+    monkeypatch.setattr("scenes.api.logger", logger)
+    scene = SceneFactory.create()
+    monkeypatch.setattr(QuerySet, "update", mock.Mock(side_effect=DatabaseError))
+    response = Client().get(_detail(scene.key))
+    assert response.status_code == 200
+    assert response.json()["key"] == scene.key
+    logger.exception.assert_called_once()
 
 
 @pytest.mark.django_db
@@ -533,15 +569,18 @@ def test_get_legacy_key_migrates_then_returns_scene():
 
 @pytest.mark.django_db
 def test_get_legacy_key_serves_a_non_legacy_scene_as_is(monkeypatch):
-    """A row that stopped being legacy owns its key: its content stays, and
-    the legacy row's counter no longer moves."""
+    """A row that stopped being legacy owns its key: its content stays, and an
+    open still counts on both rows."""
     legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
     owned = SceneFactory.create(key=legacy.key, is_legacy=False)
-    monkeypatch.setattr("scenes.api.migrate_scene", mock.Mock())
+    migrate = mock.Mock()
+    monkeypatch.setattr("scenes.api.migrate_scene", migrate)
     response = Client().get(_detail(legacy.key))
     assert response.json()["title"] == owned.title
-    legacy.refresh_from_db()
-    assert legacy.times_accessed == 0
+    migrate.assert_not_called()
+    for row in (legacy, owned):
+        row.refresh_from_db()
+        assert row.times_accessed == 1
 
 
 @pytest.mark.django_db
@@ -671,6 +710,16 @@ def test_get_untranslatable_legacy_key_deletes_its_stale_row_and_returns_404():
     assert not Scene.objects.filter(key=legacy.key).exists()
     legacy.refresh_from_db()
     assert legacy.migration_note == 'ERROR Math text must be ASCII; found "½"'
+
+
+@pytest.mark.django_db
+def test_get_untranslatable_legacy_key_still_records_an_open():
+    legacy = _non_ascii_legacy()
+    LegacyScene.objects.update(last_accessed=LONG_AGO)
+    Client().get(_detail(legacy.key))
+    legacy.refresh_from_db()
+    assert legacy.times_accessed == 1
+    assert legacy.last_accessed > LONG_AGO
 
 
 @pytest.mark.django_db

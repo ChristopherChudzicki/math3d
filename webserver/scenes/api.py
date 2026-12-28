@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from django.conf import settings
+from django.db import DatabaseError
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -48,6 +49,24 @@ def _require_owner(scene: Scene, request, action: str) -> None:
     """Raise 403 unless the requester owns the scene."""
     if scene.author_id != request.user.id:
         raise HttpError(403, f"You do not have permission to {action} this scene.")
+
+
+def record_access(key: str) -> None:
+    """Count and date an open of ``key``, on its Scene and LegacyScene rows.
+
+    Counts every GET, whoever sends it: a cull would trust an old
+    ``last_accessed``, so a missed open is worse than an extra one.
+    """
+    # .update() skips Scene.save()'s full_clean() and modified_date bump.
+    opened = {
+        "times_accessed": F("times_accessed") + 1,
+        "last_accessed": timezone.now(),
+    }
+    try:
+        Scene.objects.filter(key=key).update(**opened)
+        LegacyScene.objects.filter(key=key).update(**opened)
+    except DatabaseError:
+        logger.exception("Could not record an open of scene %s", key)
 
 
 @me_router.get(
@@ -126,17 +145,16 @@ def get_scene_meta(request, key: str):
 
 @scenes_router.get("/{key}/", response=SceneSchema, auth=None, by_alias=True)
 def get_scene(request, key: str):
+    # First, so an open that ends in an error below still counts. Not after
+    # reading `legacy`: migrate_scene would copy its old count over the Scene's.
+    record_access(key)
     legacy = LegacyScene.objects.filter(key=key).first()
     if (
         legacy is not None
         and not Scene.objects.filter(key=key, is_legacy=False).exists()
     ):
         # v0 parity: re-migrate on every legacy-key GET, unless the row has been
-        # taken over (a seed file, a verified translation). The .update() below
-        # then stacks on the count migrate_scene carries over — harmless for a
-        # view counter.
-        legacy.times_accessed += 1
-        legacy.save()
+        # taken over (a seed file, a verified translation).
         try:
             migrate_scene(
                 legacy, time_limit_seconds=settings.LEGACY_TRANSLATION_TIME_LIMIT
@@ -152,12 +170,7 @@ def get_scene(request, key: str):
                 raise
             logger.exception("Serving the stored copy of legacy scene %s", key)
 
-    scene = get_object_or_404(Scene, key=key)
-    # Atomic counter that skips Scene.save()'s full_clean() and modified_date
-    # bump (viewing is not modifying); fixes the v0 no-save bug.
-    Scene.objects.filter(pk=scene.pk).update(times_accessed=F("times_accessed") + 1)
-    scene.times_accessed += 1  # reflect on the in-memory instance for the response
-    return scene
+    return get_object_or_404(Scene, key=key)
 
 
 @scenes_router.patch(
@@ -224,6 +237,5 @@ def create_legacy(request, payload: LegacySceneInSchema):
 @legacy_router.get("/{key}/", response=LegacySceneOutSchema, auth=None)
 def get_legacy(request, key: str):
     scene = get_object_or_404(LegacyScene, key=key)
-    scene.times_accessed += 1
-    scene.save()
+    record_access(key)
     return scene

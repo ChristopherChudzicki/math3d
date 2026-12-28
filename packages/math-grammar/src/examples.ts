@@ -155,6 +155,7 @@ const ACCEPTED: Record<string, string[]> = {
     R`\theta_{H}\left(x\right)`,
     R`f^{\prime}\left(x\right)`,
   ],
+  "a command whose name starts with another's": [R`x\geq1`],
   "an upright name, an accent, and text": [
     R`\operatorname{abs}\left(x\right)`,
     R`\operatorname{\mathrm{abs}}\left(x\right)`,
