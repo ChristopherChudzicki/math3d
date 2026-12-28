@@ -3,11 +3,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "types": ["vite/client", "vitest/globals"],
-    // vite.config.ts and vite-plugins/ import with .ts extensions so Node can
-    // load them, as Vite's native config loader does.
-    "baseUrl": "src",
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [

@@ -2,9 +2,8 @@
   "extends": "@math3d/tsconfig/base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "baseUrl": "src",
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     },
     // The workspace API/mock-api source consumed here reads `import.meta.env`;
     // pull in Vite's client types so a standalone `tsc` resolves it.
