@@ -47,8 +47,6 @@ describe("outputOf", () => {
 
   it("gives no review for a cut-off answer or a failed request", () => {
     expect(outputOf(succeeded("max_tokens", "{"))).toBe("max_tokens");
-    expect(
-      outputOf({ type: "expired" } as Anthropic.Messages.MessageBatchResult),
-    ).toBe("expired");
+    expect(outputOf({ type: "expired" })).toBe("expired");
   });
 });

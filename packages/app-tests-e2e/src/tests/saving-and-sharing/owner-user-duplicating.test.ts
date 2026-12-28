@@ -37,7 +37,7 @@ test("Saving an existing scene scene", async ({ page, prepareScene }) => {
     await expect(dialog).not.toBeVisible();
 
     // Check that saving updated the current URL
-    await expect(page.url()).toBe(url);
+    expect(page.url()).toBe(url);
     await expect(app.sceneTitle()).toHaveText(newTitle);
     return url;
   });

@@ -140,7 +140,7 @@ const MyScenesList: React.FC = () => {
     if (!canLoadMore || !sentinel) return undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.at(-1)?.isIntersecting) fetchNextPage();
+        if (entries.at(-1)?.isIntersecting) void fetchNextPage();
       },
       { root: sentinel.closest(`#${SCROLL_ID}`), rootMargin: "0px 0px 50%" },
     );
@@ -210,7 +210,7 @@ const MyScenesList: React.FC = () => {
     if (scene.key === sceneKey) {
       // The deleted scene's URL must not stay the current entry. (If the
       // dialog was opened by a push, the entry below still holds it.)
-      navigate({
+      void navigate({
         ...homeLink,
         search: { overlay: "scenes", list: ListType.Me, ...links.carried },
         replace: true,

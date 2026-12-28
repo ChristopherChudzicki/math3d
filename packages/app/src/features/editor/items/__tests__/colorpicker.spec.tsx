@@ -72,7 +72,7 @@ test("long press opens color picker dialog", async () => {
   expect(screen.getByRole("dialog")).toBeDefined();
   // Still visible; long-press does not trigger normal click handler
   expect(getItem().properties.visible).toBe(true);
-  const swatches = await getAllSwatches();
+  const swatches = getAllSwatches();
   expect(swatches).toHaveLength(10);
 });
 
@@ -86,7 +86,7 @@ test("clicking a swatch sets item to that color", async () => {
     target: button,
     duration: 500,
   });
-  const swatches = await getAllSwatches();
+  const swatches = getAllSwatches();
   await user.click(swatches[8]);
   expect(getItem().properties.color).toBe("#e74c3c");
 });

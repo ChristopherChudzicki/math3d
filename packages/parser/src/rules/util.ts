@@ -110,7 +110,6 @@ const replaceAllTexCommand = (
 ) => {
   let withReplacements = tex;
   let command: TexCommand | null;
-  // eslint-disable-next-line no-cond-assign
   while ((command = findTexCommand(withReplacements, name, numArgs))) {
     const replacement = replacer(command, withReplacements);
     withReplacements = [

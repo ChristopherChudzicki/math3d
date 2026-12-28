@@ -162,6 +162,6 @@ test('Shows "Reset" button when switch is computed', async () => {
 test("Clicking reset resets widget", async () => {
   const { getReset, findToggle } = await setup("true || false");
 
-  await user.click(await getReset(), { pointerEventsCheck: 0 });
+  await user.click(getReset(), { pointerEventsCheck: 0 });
   expect(await findToggle()).toBeEnabled();
 });

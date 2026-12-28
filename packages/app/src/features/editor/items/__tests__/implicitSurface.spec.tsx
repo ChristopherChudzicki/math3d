@@ -101,9 +101,9 @@ test.each([{ name: "lhs" as const }, { name: "rhs" as const }])(
     const scene = await seedDb.withSceneFromItems([item]);
     const { store } = await renderTestApp(`/${scene.key}`);
 
-    const input = (await screen.findByLabelText(
+    const input = await screen.findByLabelText<HTMLInputElement>(
       config.properties[name].label,
-    )) as HTMLInputElement;
+    );
     expect(input.value).toBe(initialDisplay);
     await user.clear(input);
     await user.click(input);

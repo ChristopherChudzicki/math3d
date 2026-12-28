@@ -25,7 +25,7 @@ const getParseError = (parseable: Parseable, Err = DetailedAssignmentError) => {
     parser.parse(parseable);
   } catch (err) {
     if (!(err instanceof Err)) {
-      throw new Error(`Expected an instanceof ${Err.name}`);
+      throw new Error(`Expected an instanceof ${Err.name}`, { cause: err });
     }
     return err;
   }
@@ -38,7 +38,7 @@ const getError = (cb: () => void) => {
     cb();
   } catch (e) {
     if (!(e instanceof Error)) {
-      throw new Error("Expected an error.");
+      throw new Error("Expected an error.", { cause: e });
     }
     return e;
   }

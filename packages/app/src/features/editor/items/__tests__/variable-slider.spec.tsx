@@ -241,7 +241,6 @@ describe("Variable Slider", () => {
       value: valueObj("X=0"),
     });
     for (let i = 0; i < 6; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await user.click(el.btnIncrement);
     }
     expect(valueUpdates.at(-1)).toBe(0.25);

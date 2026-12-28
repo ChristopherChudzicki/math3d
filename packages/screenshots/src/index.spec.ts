@@ -38,7 +38,7 @@ const call = async (path: string) => {
   const ctx = createExecutionContext();
   const res = await worker.fetch(
     new Request(`https://render.test${path}`),
-    env as never,
+    env,
     ctx,
   );
   await waitOnExecutionContext(ctx);
@@ -57,7 +57,7 @@ const post = async (
       body: JSON.stringify(body),
       headers: { "content-type": "application/json", ...headers },
     }),
-    { ...env, ...envOverride } as never,
+    { ...env, ...envOverride },
     ctx,
   );
   await waitOnExecutionContext(ctx);

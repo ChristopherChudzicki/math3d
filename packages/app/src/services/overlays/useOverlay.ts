@@ -39,7 +39,7 @@ export const useOverlay = () => {
     (name: OverlayName, companion?: { list?: ListType }) => {
       // A closed layer's location is stale; see useCloseUrlLayer.
       if (!stillOpen.current) return;
-      setSearch(
+      void setSearch(
         { overlay: name, list: companion?.list },
         {
           replace: switching,

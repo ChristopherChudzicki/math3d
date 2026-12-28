@@ -41,7 +41,7 @@ export const sampleGrid = (
 };
 
 // Indexed writes, as in `stroke/packPaths.ts`: this runs on every refill.
-/* eslint-disable no-param-reassign, prefer-destructuring */
+/* eslint-disable no-param-reassign */
 
 export const writePositions = (
   { points }: ParametricGrid,
@@ -173,7 +173,7 @@ export const writeIndex = (cols: number, rows: number, out: Uint32Array) => {
   return n;
 };
 
-/* eslint-enable no-param-reassign, prefer-destructuring */
+/* eslint-enable no-param-reassign */
 
 /**
  * Whether the grid's first and last columns (u) and rows (v) coincide, as a

@@ -7,7 +7,7 @@
     "@math3d/eslint-config": "workspace:^",
     "@math3d/tsconfig": "workspace:^",
     "@types/node": "^26.6.11",
-    "eslint": "^8.57.1",
+    "eslint": "^10.17.0",
     "jsdom": "^31.0.1",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

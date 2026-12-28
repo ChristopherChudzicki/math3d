@@ -47,6 +47,7 @@ vi.mock("@math3d/renderer-three", async () => {
  * that never reports is enough: JSDOM has no layout, so what these observe is
  * exercised in a real browser, or by a spec that stubs its own observer.
  */
+// eslint-disable-next-line no-restricted-syntax -- called with `new`, which an arrow function can't be
 function SilentObserverMock() {
   return { observe() {}, unobserve() {}, disconnect() {} };
 }

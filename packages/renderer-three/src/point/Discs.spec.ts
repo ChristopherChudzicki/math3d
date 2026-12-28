@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { NormalBlending } from "three/webgpu";
-import type { InstancedBufferGeometry } from "three/webgpu";
 import type { Coords } from "@math3d/viewport-spec";
 import { Discs } from "./Discs";
 import { edgeMaterial, fillMaterial } from "./discMaterial";
@@ -19,9 +18,7 @@ const points = (count: number): Coords[] =>
   Array.from({ length: count }, (_, i) => [i, 0, 0]);
 
 const instanceCounts = (discs: Discs) =>
-  discs.objects.map(
-    (mesh) => (mesh.geometry as InstancedBufferGeometry).instanceCount,
-  );
+  discs.objects.map((mesh) => mesh.geometry.instanceCount);
 
 describe("Discs", () => {
   test("draws a fill and a rim for each finite point, in one mesh each", () => {

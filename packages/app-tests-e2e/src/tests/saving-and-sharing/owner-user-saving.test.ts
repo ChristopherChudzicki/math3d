@@ -30,7 +30,6 @@ test("Saving a new scene", async ({ page }) => {
     await app.sceneAction().click();
     const dialog = page.getByRole("dialog", { name: "Save scene" });
     await dialog.getByRole("textbox", { name: "Title" }).fill(title);
-    await page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Save" }).click();
   });
 
@@ -45,7 +44,7 @@ test("Saving a new scene", async ({ page }) => {
     await expect(dialog).not.toBeVisible();
 
     // Check that saving updated the current URL
-    await expect(page.url()).toBe(url);
+    expect(page.url()).toBe(url);
     await expect(app.sceneTitle()).toHaveText(title);
     return url;
   });

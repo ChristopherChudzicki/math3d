@@ -125,7 +125,7 @@ const useOpenDraft = () => {
     if (
       router.latestLocation.pathname !== router.buildLocation(link).pathname
     ) {
-      navigate(link);
+      void navigate(link);
     } else {
       links.onCurrentClick?.();
     }

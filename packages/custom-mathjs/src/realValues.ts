@@ -54,7 +54,7 @@ const realOnly =
   (...args: unknown[]): unknown => {
     const real = args.map(realValues);
     return real.every((a) => typeof a === "number")
-      ? numbers(...(real as number[]))
+      ? numbers(...real)
       : (other as (...a: unknown[]) => unknown)(...real);
   };
 

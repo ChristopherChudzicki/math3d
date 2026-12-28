@@ -74,7 +74,6 @@ const apply = (
     const [inner, end] = apply(factors, i + 1, nextName);
     return [call(name, inner), end];
   }
-  // eslint-disable-next-line @typescript-eslint/no-use-before-define
   return [call(name, rewrite(next)), i + 2];
 };
 
@@ -88,7 +87,6 @@ const rewriteProduct = (node: mjs.OperatorNode): mjs.MathNode => {
       i === 0 && isUnarySign(f) && functionName(f.args[0]) ? f : null;
     const name = functionName(sign ? sign.args[0] : f);
     if (!name) {
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define
       out.push(rewrite(f));
       i += 1;
     } else {

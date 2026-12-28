@@ -84,7 +84,7 @@ const isNearlyEqual = (
     const keysAreSame = aKeys.every((key, index) => key === bKeys[index]);
     return (
       keysAreSame &&
-      aKeys.every((key) => isNearlyEqual(aObj[key] as unknown, bObj[key], opts))
+      aKeys.every((key) => isNearlyEqual(aObj[key], bObj[key], opts))
     );
   }
   return a === b;

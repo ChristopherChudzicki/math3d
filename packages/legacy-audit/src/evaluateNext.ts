@@ -129,7 +129,7 @@ const getIdentifiedExpressions = (items: MathItemPatch[]) =>
           parseable: {
             ...parseableObj,
             validate: wrapValidate(prop.validate as ParseValidate),
-          } as ValidatedParseable,
+          },
         };
       });
   });
@@ -441,7 +441,7 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
   const expressions = getIdentifiedExpressions(items);
 
   const idOf = new WeakMap<object, string>();
-  expressions.forEach((e) => idOf.set(e.parseable as object, e.id));
+  expressions.forEach((e) => idOf.set(e.parseable, e.id));
   const parsed = new Map<string, MathNode>();
   const parseFailed = new Set<string>();
   const parse = (parseable: ValidatedParseable) => {

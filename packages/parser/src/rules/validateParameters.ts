@@ -8,7 +8,7 @@ const FUNCTION_ASSIGNMENT_REGEX = /\((?<params>.*?)\)\s*=(?!=)/;
 const isSymbolString = (s: string) => {
   try {
     return math.parse(s).type === "SymbolNode";
-  } catch (err) {
+  } catch {
     return false;
   }
 };

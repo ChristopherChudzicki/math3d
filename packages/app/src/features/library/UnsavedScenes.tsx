@@ -225,6 +225,7 @@ const UnsavedScenes: React.FC<{ className?: string }> = ({ className }) => {
     ...(drafts ?? []).filter((draft) => !deleted[draft.id]),
     ...Object.values(deleted),
   ].sort((a, b) => b.updatedAt - a.updatedAt);
+  // eslint-disable-next-line @eslint-react/purity -- ages are as of this render
   const now = new Date();
 
   return (

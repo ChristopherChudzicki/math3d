@@ -93,6 +93,7 @@ const KnotLoader: React.FC<Props> = ({ rendererLoaded, done }) => {
       setFailed(true);
       return undefined;
     }
+    // eslint-disable-next-line @eslint-react/web-api-no-leaked-event-listener -- terminated on cleanup
     next.addEventListener("error", () => setFailed(true));
     const start: LoaderMessage = {
       type: "start",

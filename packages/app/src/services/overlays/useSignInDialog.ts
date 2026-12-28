@@ -34,13 +34,13 @@ export const useSignInDialog = () => {
       // A closed layer's location is stale; see useCloseUrlLayer.
       if (!stillOpen.current) return;
       if (!options?.replaceOverlay) {
-        setSearch(
+        void setSearch(
           { signin: "" },
           { state: (prev) => ({ ...prev, signInPushed: true }) },
         );
         return;
       }
-      setSearch(
+      void setSearch(
         { signin: "", overlay: undefined, list: undefined },
         {
           // Replaces the overlay's entry, so closing pops it only if it was ours.

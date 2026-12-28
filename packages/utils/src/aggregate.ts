@@ -15,7 +15,9 @@ const aggregate = <T, R>(
       return cb(item, i, arr);
     } catch (err) {
       if (!(err instanceof Error)) {
-        throw new Error('Expected error to be an instance of "Error"');
+        throw new Error('Expected error to be an instance of "Error"', {
+          cause: err,
+        });
       }
       itemErrors[i] = err;
       hasError = true;

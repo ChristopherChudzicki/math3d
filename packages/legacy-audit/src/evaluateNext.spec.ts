@@ -65,7 +65,6 @@ describe.skipIf(!configured)("legacy evaluation, math3d-next", () => {
     let read = 0;
     let written = 0;
     let crashes = 0;
-    // eslint-disable-next-line no-restricted-syntax
     for await (const line of lines) {
       if (read >= limit) break;
       if (line) {

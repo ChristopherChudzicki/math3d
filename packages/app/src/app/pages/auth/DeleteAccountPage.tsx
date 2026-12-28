@@ -136,7 +136,7 @@ const DeleteAccountPage: React.FC<OverlayProps> = ({ open, children }) => {
       body: "Your account has been deleted.",
       type: "alert",
     });
-    navigate(homeLink);
+    void navigate(homeLink);
   };
 
   // Without a session there is no account to delete, and firing the request

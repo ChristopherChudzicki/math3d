@@ -52,7 +52,6 @@ const call = (
     // An item's function isn't called after a point where it throws, until
     // it is reset.
     resetSampleFault(f);
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return fingerprint(f(...args), depth + 1);
   } catch {
     return { error: true };
@@ -105,10 +104,7 @@ const fingerprint = (value: unknown, depth = 0): Fingerprint => {
     if (v.isComplex) return { re: number(v.re!), im: number(v.im!) };
   }
   return {
-    other:
-      value === null
-        ? "null"
-        : (value as object).constructor?.name || typeof value,
+    other: value === null ? "null" : value.constructor?.name || typeof value,
   };
 };
 

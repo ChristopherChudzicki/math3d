@@ -112,10 +112,8 @@ export async function pollForTokens(
   const deadline = clock.now() + device.expires_in * 1000;
   let interval = device.interval * 1000;
   while (clock.now() + interval < deadline) {
-    // eslint-disable-next-line no-await-in-loop
     await clock.sleep(interval);
     try {
-      // eslint-disable-next-line no-await-in-loop
       const response = await postForm(`${apiUrl}/identity/o/api/token`, {
         grant_type: DEVICE_GRANT,
         client_id: CLIENT_ID,

@@ -38,7 +38,6 @@ export type Env = ScreenshotsEnv;
 /* eslint-disable @typescript-eslint/no-namespace */
 declare global {
   namespace Cloudflare {
-    // eslint-disable-next-line @typescript-eslint/no-empty-interface
     interface Env extends ScreenshotsEnv {}
   }
 }

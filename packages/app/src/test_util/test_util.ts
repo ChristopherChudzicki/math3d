@@ -117,7 +117,6 @@ const getDescribedBy = (el: HTMLElement) => {
       "The specified element does not have an associated ariia-describedby.",
     );
   }
-  // eslint-disable-next-line testing-library/no-node-access
   const descriptionEl = document.getElementById(describedBy);
   invariant(descriptionEl !== null, "descriptionEl should not be null");
   return descriptionEl;

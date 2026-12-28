@@ -2,7 +2,7 @@
  * Legacy audit, pass 4: one of the app's own math fields, controlled as the
  * editor's MathValue widget controls it, for roundtrip.ts to drive.
  */
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { MathfieldElement } from "mathlive";
 import SmallMathField from "@/ui/SmallMathField";
@@ -61,6 +61,7 @@ const Harness = () => {
             return;
           }
           inputWaiter = { n: want, resolve };
+          // eslint-disable-next-line @eslint-react/web-api-no-leaked-timeout -- the page lives as long as the audit
           setTimeout(() => {
             if (inputWaiter?.resolve !== resolve) return;
             inputWaiter = undefined;

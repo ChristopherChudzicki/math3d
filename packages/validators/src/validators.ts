@@ -285,7 +285,7 @@ const oneOrMany: <T>(itemValidator: Validator<T>) => Validator<T[]> =
     } catch (err) {
       try {
         return arrayOf(itemValidator)(value);
-      } catch (batchError) {
+      } catch {
         /** pass */
       }
       throw err;

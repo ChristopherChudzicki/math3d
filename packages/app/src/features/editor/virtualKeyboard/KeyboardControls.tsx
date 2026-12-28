@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@iconify/react/offline";
 import keyboard from "@iconify-icons/lucide/keyboard";
 import chevronDown from "@iconify-icons/lucide/chevron-down";

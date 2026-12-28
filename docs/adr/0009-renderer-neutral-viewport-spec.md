@@ -427,7 +427,7 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
 ### Folders and lint zones
 
 `features/viewport/` holds one folder per renderer plus `shared/` and `spec/`,
-with zones written by hand in `packages/app/.eslintrc.cjs`:
+with zones written by hand in `packages/app/eslint.config.mjs`:
 
 - `shared/` is imported by the renderers and `spec/`; it imports none of
   them.

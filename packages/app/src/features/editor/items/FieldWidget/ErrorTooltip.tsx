@@ -66,6 +66,7 @@ const ErrorTooltip: React.FC<Props> = ({
       onBlur={setIsFocused.off}
       onFocus={setIsFocused.on}
     >
+      {/* eslint-disable-next-line @eslint-react/no-clone-element -- describes the caller's own field */}
       {React.cloneElement(children, {
         "aria-describedby": describedBy || undefined,
         "aria-invalid": speech.invalid,

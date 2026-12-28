@@ -1,6 +1,5 @@
-/* eslint-disable react/jsx-no-bind */
 import type { Meta, StoryFn } from "@storybook/react-vite";
-import React, { useState } from "react";
+import { useState } from "react";
 
 import MathField from "./MathField";
 

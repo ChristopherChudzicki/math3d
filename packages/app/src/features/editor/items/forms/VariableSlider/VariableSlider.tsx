@@ -3,7 +3,7 @@ import {
   MathItemType as MIT,
   WidgetType,
 } from "@math3d/mathitem-configs";
-import React, { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 
 import Slider from "@/ui/Slider";
 import { ParseableObjs } from "@math3d/parser";
@@ -149,7 +149,7 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
           error={rangeErrors.min}
           onChange={onSetRange.min}
           label="Min"
-          value={item.properties.range.items[0] as string}
+          value={item.properties.range.items[0]}
         />
         <Slider
           aria-label={configProps.value.label}
@@ -168,7 +168,7 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
           error={rangeErrors.max}
           onChange={onSetRange.max}
           label="Max"
-          value={item.properties.range.items[1] as string}
+          value={item.properties.range.items[1]}
         />
       </div>
     </ItemTemplate>

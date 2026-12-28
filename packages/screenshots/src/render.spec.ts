@@ -30,9 +30,9 @@ it("closes the browser and rejects when a render outlives the deadline", async (
   // Tiny REAL deadline (1ms): no fake-timer/microtask interleaving to get right,
   // and nothing real launches, so this resolves in ~1ms — NOT the production
   // RENDER_DEADLINE_MS. The never-settling goto guarantees the deadline wins.
-  await expect(
-    renderScene(env as never, "k", 1, launch as never),
-  ).rejects.toThrow(/deadline/i);
+  await expect(renderScene(env, "k", 1, launch as never)).rejects.toThrow(
+    /deadline/i,
+  );
   expect(close).toHaveBeenCalled(); // closed on timeout, aborting the hung op
 });
 
@@ -44,9 +44,9 @@ it("asks for a lab browser over fetch, which `wrangler dev` also serves", async 
     launch: vi.fn(),
   };
 
-  await expect(
-    renderScene({ ...env, BROWSER } as never, "k", 1000),
-  ).rejects.toThrow("code: 429");
+  await expect(renderScene({ ...env, BROWSER }, "k", 1000)).rejects.toThrow(
+    "code: 429",
+  );
   const [url, init] = BROWSER.fetch.mock.calls[0];
   expect(new URL(url).searchParams.get("lab")).toBe("true");
   expect(init.method).toBe("POST");
@@ -65,9 +65,7 @@ it("screenshots a ready scene", async () => {
   };
   const launch = vi.fn().mockResolvedValue(fakeBrowser);
 
-  await expect(
-    renderScene(env as never, "k", 1000, launch as never),
-  ).resolves.toBe(png);
+  await expect(renderScene(env, "k", 1000, launch as never)).resolves.toBe(png);
 });
 
 it("rejects at once when the scene reports it can't draw", async () => {
@@ -83,8 +81,8 @@ it("rejects at once when the scene reports it can't draw", async () => {
   };
   const launch = vi.fn().mockResolvedValue(fakeBrowser);
 
-  await expect(
-    renderScene(env as never, "k", 1000, launch as never),
-  ).rejects.toThrow("scene error: unsupported");
+  await expect(renderScene(env, "k", 1000, launch as never)).rejects.toThrow(
+    "scene error: unsupported",
+  );
   expect(screenshot).not.toHaveBeenCalled();
 });

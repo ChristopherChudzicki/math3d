@@ -1,5 +1,4 @@
-/* eslint-disable react/no-danger */
-/* eslint-disable jsx-a11y/control-has-associated-label */
+/* eslint-disable @eslint-react/dom-no-dangerously-set-innerhtml */
 import React from "react";
 
 import { drawMathIn, TypesetMath } from "@/ui/MathLive";

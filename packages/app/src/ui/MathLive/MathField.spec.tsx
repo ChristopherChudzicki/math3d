@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import type { MathfieldElement } from "mathlive";

@@ -123,7 +123,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
         modifiedDate: result.modifiedDate,
       }),
     );
-    navigate(sceneLink(result.key));
+    void navigate(sceneLink(result.key));
     setPublishedUrl(sceneUrl(result.key));
   };
 

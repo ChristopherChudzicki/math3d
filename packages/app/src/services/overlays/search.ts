@@ -14,7 +14,6 @@ export const ListType = {
   Me: "me",
   Unsaved: "unsaved",
 } as const;
-// eslint-disable-next-line @typescript-eslint/no-redeclare -- the value and its type, as an enum's
 export type ListType = (typeof ListType)[keyof typeof ListType];
 
 /** `?overlay=` and its `?list=` tab; `?signin` opens sign-in above them. */

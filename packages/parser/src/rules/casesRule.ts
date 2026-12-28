@@ -108,7 +108,6 @@ const isOtherwiseCondition = (condition: string): boolean => {
  * `\placeholder{}`.
  */
 const cleanCell = (cell: string, check: CheckCell | undefined): string => {
-  // eslint-disable-next-line @typescript-eslint/no-use-before-define
   const lowered = lowerCases(cell, check);
   if (lowered.includes("\\placeholder{")) throw new Error("Fill this in.");
   return tidy(lowered);

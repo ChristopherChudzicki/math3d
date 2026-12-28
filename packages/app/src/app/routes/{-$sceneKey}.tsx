@@ -11,7 +11,7 @@ export const Route = createFileRoute("/{-$sceneKey}")({
     // missing scene.
     parse: ({ sceneKey }) => {
       if (sceneKey !== undefined && !SCENE_KEY_PATTERN.test(sceneKey)) {
-        // eslint-disable-next-line @typescript-eslint/no-throw-literal -- the router's own signal
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's own signal
         throw notFound();
       }
       return { sceneKey };

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { onTestFinished } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";

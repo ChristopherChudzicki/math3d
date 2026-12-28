@@ -77,7 +77,6 @@ const CLOSES = new Set(["}", "\\right", "\\end"]);
  */
 const tooDeepAt = (text: string): number | undefined => {
   let depth = 0;
-  // eslint-disable-next-line no-restricted-syntax
   for (const match of text.matchAll(TOKEN)) {
     if (OPENS.has(match[0])) {
       depth += 1;
@@ -92,7 +91,6 @@ const tooDeepAt = (text: string): number | undefined => {
 
 /** The start of the command or character that holds index `at`; `at` itself at the end. */
 const tokenStart = (text: string, at: number): number => {
-  // eslint-disable-next-line no-restricted-syntax
   for (const match of text.matchAll(TOKEN)) {
     if (match.index + match[0].length > at) return match.index;
   }

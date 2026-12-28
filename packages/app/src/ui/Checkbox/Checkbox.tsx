@@ -15,8 +15,6 @@ type CheckboxProps = Omit<BaseCheckbox.Root.Props, "className"> & {
  * Props other than `label` and `className` go to Base UI's Checkbox.Root.
  */
 const Checkbox: React.FC<CheckboxProps> = ({ label, className, ...others }) => (
-  // The rule only recognizes native inputs; Checkbox.Root is the control here.
-  // eslint-disable-next-line jsx-a11y/label-has-associated-control
   <label className={classNames(styles.label, className)}>
     <BaseCheckbox.Root {...others} className={styles.box}>
       <BaseCheckbox.Indicator className={styles.indicator}>

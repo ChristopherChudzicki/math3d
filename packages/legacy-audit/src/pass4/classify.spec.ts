@@ -56,11 +56,7 @@ const withEdited = (o: Occurrence, edited: string): MathItemPatch[] =>
   o.items.map((item) => {
     if (item.id !== o.itemId) return item;
     const copy = structuredClone(item);
-    setPath(
-      copy.properties as Record<string, unknown>,
-      o.path.split("."),
-      edited,
-    );
+    setPath(copy.properties, o.path.split("."), edited);
     return copy;
   });
 

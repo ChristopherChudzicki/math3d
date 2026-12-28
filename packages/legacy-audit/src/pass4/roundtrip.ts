@@ -37,7 +37,7 @@ const positiveInt = (name: string, raw: string) => {
   return Number(raw);
 };
 const limit = values.limit ? positiveInt("limit", values.limit) : Infinity;
-const concurrency = positiveInt("concurrency", values.concurrency!);
+const concurrency = positiveInt("concurrency", values.concurrency);
 const stringsFile = dirFile("strings.jsonl");
 const outFile = dirFile("roundtrip.jsonl");
 
@@ -69,7 +69,7 @@ const edit = async (
   const typed = await inputs(1);
   await page.keyboard.press("Backspace");
   const deleted = await inputs(typed ? 2 : 1);
-  const read = (await page.evaluate(() => window.pass4.read())) as Read;
+  const read = await page.evaluate<Read>(() => window.pass4.read());
   return { ...read, caret, where, settled: typed && deleted };
 };
 

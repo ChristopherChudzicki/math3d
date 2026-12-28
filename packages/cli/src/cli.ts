@@ -242,4 +242,4 @@ export const main = defineCommand({
   subCommands: { auth, scene },
 });
 
-if (import.meta.main) runMain(main);
+if (import.meta.main) void runMain(main);

@@ -138,7 +138,9 @@ const wrapFunction = (
         : numericTypeSimplify(rawEval);
     } catch (e) {
       if (!(e instanceof Error)) {
-        throw new Error('Expected error to be an instance of "Error"');
+        throw new Error('Expected error to be an instance of "Error"', {
+          cause: e,
+        });
       }
       // An EvaluationError is the parser's own, already explained.
       throw new FunctionEvaluationError(

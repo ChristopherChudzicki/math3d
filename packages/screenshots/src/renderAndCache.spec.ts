@@ -12,7 +12,7 @@ afterEach(async () => {
 
 it("renders and caches (no lock, no existence gate)", async () => {
   const render = vi.fn().mockResolvedValue(PNG);
-  await renderAndCache(env as never, "k", undefined, render);
+  await renderAndCache(env, "k", undefined, render);
   expect(render).toHaveBeenCalledWith(env, "k", env.RENDER_DEADLINE_MS);
   const stored = await env.SCREENSHOTS_BUCKET.get(sceneImageKey("k"));
   expect(new Uint8Array(await stored!.arrayBuffer())).toEqual(PNG);
@@ -21,7 +21,7 @@ it("renders and caches (no lock, no existence gate)", async () => {
 it("swallows a render failure without throwing or storing", async () => {
   const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   const render = vi.fn().mockRejectedValue(new Error("boom"));
-  await renderAndCache(env as never, "k", undefined, render); // must not reject
+  await renderAndCache(env, "k", undefined, render); // must not reject
   expect(await env.SCREENSHOTS_BUCKET.get(sceneImageKey("k"))).toBeNull();
   expect(errorSpy.mock.calls[0][0]).toContain("boom");
   errorSpy.mockRestore();
@@ -32,7 +32,7 @@ it("reports a render that hangs before Cloudflare would cancel it", async () => 
   const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   const hang = () => new Promise<never>(() => {});
   await Promise.all([
-    renderAndCache(env as never, "k", undefined, hang),
+    renderAndCache(env, "k", undefined, hang),
     vi.advanceTimersByTimeAsync(28_000), // Cloudflare's limit is 30s
   ]);
   expect(errorSpy.mock.calls[0][0]).toContain("deadline");

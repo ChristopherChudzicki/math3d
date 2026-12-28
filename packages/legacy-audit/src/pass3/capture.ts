@@ -69,7 +69,7 @@ const captureOne = async (
       .waitFor({ state: "attached", timeout: TIMEOUT_MS })
       .then(() => "done" as const)
       .catch(() => "timeout" as const);
-    const attrs = (await page.evaluate(ATTRS)) as Record<string, string | null>;
+    const attrs = await page.evaluate<Record<string, string | null>>(ATTRS);
     if (outcome === "timeout") {
       return {
         capture: {

@@ -20,10 +20,8 @@
 //   - `const`     — value uses (`MathItemType.Point` -> "POINT", computed keys).
 //   - `type`      — the bare union for annotations/constraints.
 //   - `namespace` — member-as-type uses (`MathItemType.Point` as a type).
-// The merge trips three lint rules that don't model declaration merging
-// (import/export's multiple-export, no-redeclare) or intentionally forbid the
-// syntax (no-namespace); disabled for this block only.
-/* eslint-disable import/export, @typescript-eslint/no-redeclare, @typescript-eslint/no-namespace */
+// no-namespace forbids the syntax; disabled for this block only.
+/* eslint-disable @typescript-eslint/no-namespace */
 export const MathItemType = {
   Axis: "AXIS",
   BooleanVariable: "BOOLEAN_VARIABLE",
@@ -61,7 +59,7 @@ export namespace MathItemType {
   export type Vector = typeof MathItemType.Vector;
   export type VectorField = typeof MathItemType.VectorField;
 }
-/* eslint-enable import/export, @typescript-eslint/no-redeclare, @typescript-eslint/no-namespace */
+/* eslint-enable @typescript-eslint/no-namespace */
 
 export enum WidgetType {
   Color = "color-picker",

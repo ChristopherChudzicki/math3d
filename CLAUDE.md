@@ -123,7 +123,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 - **Features**: `features/{viewport,editor,sceneActions,library,auth}` — no feature imports another
 - **App**: `app/` — routes, providers, `app/pages/` composing features
 
-`import/no-restricted-paths` in `packages/app/.eslintrc.cjs` enforces the tiers.
+`import/no-restricted-paths` in `packages/app/eslint.config.mjs` enforces the tiers.
 
 ### Backend Stack
 
@@ -216,4 +216,4 @@ Troubleshooting:
 - Backend tests: `*_test.py`
 - CSS Modules: `Component.module.css`
 - Lint is strict: `max-warnings=0`
-- ESLint extends Airbnb + Prettier
+- ESLint uses its plugins' recommended presets; `packages/eslint-config/index.js` gives the reason for each rule turned off. `packages/app/eslint.config.spec.ts` checks that the app's import rules still reject what they should

@@ -15,7 +15,7 @@ test("a build without a token uploads nothing", () => {
 });
 
 test("a release build uploads to its project, under its version", () => {
-  sentry(release);
+  void sentry(release);
   expect(sentryVitePlugin).toHaveBeenCalledWith(
     expect.objectContaining({
       authToken: release.SENTRY_ORG_TOKEN,

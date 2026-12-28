@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import type { RefObject } from "react";
 import type { ViewportSpec } from "@math3d/viewport-spec";
 import { useViewportItems } from "@/features/viewport/shared/useViewportItems";

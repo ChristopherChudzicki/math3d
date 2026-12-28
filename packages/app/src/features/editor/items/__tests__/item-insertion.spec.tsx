@@ -40,7 +40,7 @@ const activateItem = (description: string): (() => Promise<void>) => {
 
 test.each([
   {
-    beforeAdd: () => {},
+    beforeAdd: async () => {},
     itemToAdd: "Point",
     expected: "F1 P1a P1b F2 P2a P2b F3 Point P3a P3b",
     description: "[active item = None] Point insertion occurs at end",
@@ -59,7 +59,7 @@ test.each([
       "[active item = folder] items are inserted at end of active folder",
   },
   {
-    beforeAdd: () => {},
+    beforeAdd: async () => {},
     itemToAdd: "Folder",
     expected: "F1 P1a P1b F2 P2a P2b F3 P3a P3b Folder",
     description: "[Active Item = None] Folder insertion occurs at end",
@@ -233,9 +233,9 @@ test.each([
   const scene = await seedDb.withSceneFromItems(items);
   await renderTestApp(`/${scene.key}`);
   const folder = await findItemByDescription("Folder");
-  const removeBtn = within(folder).getByRole("button", {
+  const removeBtn = within(folder).getByRole<HTMLButtonElement>("button", {
     name: "Remove Item",
-  }) as HTMLButtonElement;
+  });
   expect(removeBtn.disabled).toBe(isRemoveDisabled);
 });
 

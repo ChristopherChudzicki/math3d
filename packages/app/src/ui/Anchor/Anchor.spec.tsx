@@ -1,4 +1,3 @@
-import React from "react";
 import { screen } from "@testing-library/react";
 import { renderWithRouter } from "@/test_util/routerTesting";
 import Anchor from "./Anchor";

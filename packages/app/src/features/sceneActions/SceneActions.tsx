@@ -373,9 +373,9 @@ const SceneActions: React.FC = () => {
     } else if (action === "save-copy" || action === "duplicate") {
       setDialog({ kind: "publish", mode: "copy" });
     } else if (action === "save") {
-      save();
+      void save();
     } else {
-      copyLink();
+      void copyLink();
     }
   };
 

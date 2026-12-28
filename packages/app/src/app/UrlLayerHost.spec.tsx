@@ -1,4 +1,3 @@
-import React from "react";
 import { test, expect } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { mockAuth, seedDb } from "@math3d/mock-api";

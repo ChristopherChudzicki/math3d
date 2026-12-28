@@ -115,7 +115,7 @@ const DomainForm: React.FC<DomainFormProps> = ({
         return (
           <ParameterForm
             // it's fine, these are not re-orderable
-            // eslint-disable-next-line react/no-array-index-key
+            // eslint-disable-next-line @eslint-react/no-array-index-key
             key={`param-${i}`}
             nameInput={
               <FieldWidget

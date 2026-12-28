@@ -29,7 +29,7 @@ const TestResults: React.FC<TestResultsProps> = ({
   const mathScope = useContext(TestMathContext);
   const results = useMathResults(mathScope, prefix, names);
   useEffect(() => {
-    onRender(results as Results);
+    onRender(results);
   });
   return null;
 };
@@ -55,8 +55,6 @@ const assignment = (lhs: string, rhs: string) => ({
 
 describe("useMathResults and useMathErrors", () => {
   const setup = (prefix: string, names: string[]) => {
-    // This is a false positive from eslint; eslint seems to think this is a component
-    // eslint-disable-next-line react/jsx-no-constructed-context-values
     const mathScope = new MathScope({ parse: latexParser.parse });
     const resultsSlice: { current: Results | null } = { current: null };
     const errorsSlice: { current: Errors | null } = { current: null };
@@ -101,7 +99,7 @@ describe("useMathResults and useMathErrors", () => {
   test("useMathResults triggers re-renders when values change", async () => {
     const { results, mathScope } = setup("id1", ["a", "b", "c"]);
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-a", parseable: assignment("a", "1+2") },
       ]);
@@ -109,7 +107,7 @@ describe("useMathResults and useMathErrors", () => {
 
     expect(results.current).toStrictEqual({ a: 3 });
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([{ id: "id1-b", parseable: "a^2" }]);
     });
 
@@ -120,12 +118,12 @@ describe("useMathResults and useMathErrors", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { results, mathScope } = setup("id1", ["a"]);
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-a", parseable: assignment("a", "1+2") },
       ]);
     });
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-a", parseable: assignment("a", "y^2") },
       ]);
@@ -151,22 +149,22 @@ describe("useMathResults and useMathErrors", () => {
   test("useMathResults gives a ClampedError's value, and keeps it through another error", async () => {
     const { results, mathScope } = setup("id1", ["a"]);
 
-    await setAtMost5(mathScope, "y");
+    setAtMost5(mathScope, "y");
     // An error replacing an error touches only errors, not results.
-    await setAtMost5(mathScope, "9");
+    setAtMost5(mathScope, "9");
     expect(results.current).toStrictEqual({ a: 5 });
 
     // The value last drawn, as for any other error.
-    await setAtMost5(mathScope, "9^");
+    setAtMost5(mathScope, "9^");
     expect(results.current).toStrictEqual({ a: 5 });
   });
 
   test("useMathResults does not re-render when a clamped value stays clamped", async () => {
     const { rerenders, mathScope } = setup("id1", ["a"]);
 
-    await setAtMost5(mathScope, "9");
+    setAtMost5(mathScope, "9");
     const before = rerenders.results;
-    await setAtMost5(mathScope, "10");
+    setAtMost5(mathScope, "10");
 
     expect(rerenders.results).toBe(before);
   });
@@ -175,7 +173,7 @@ describe("useMathResults and useMathErrors", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { errors, mathScope } = setup("id1", ["x", "y", "z"]);
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-x", parseable: assignment("x", "y^2") },
       ]);
@@ -187,7 +185,7 @@ describe("useMathResults and useMathErrors", () => {
       }),
     });
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-y", parseable: assignment("y", "x^2") },
       ]);
@@ -202,7 +200,7 @@ describe("useMathResults and useMathErrors", () => {
   test("useMathErrors triggers re-renders when parse errors change", async () => {
     const { errors, mathScope } = setup("id1", ["x"]);
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-x", parseable: assignment("x", "3^") },
       ]);
@@ -212,7 +210,7 @@ describe("useMathResults and useMathErrors", () => {
       x: expect.any(Error),
     });
 
-    await act(() => {
+    act(() => {
       mathScope.setExpressions([
         { id: "id1-x", parseable: assignment("x", "3^2") },
       ]);

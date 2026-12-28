@@ -1,4 +1,3 @@
-import React from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Provider } from "react-redux";
 import { act, renderHook } from "@testing-library/react";

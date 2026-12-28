@@ -75,7 +75,7 @@
     "@types/tinycolor2": "1.4.6",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
-    "eslint": "^8.57.1",
+    "eslint": "^10.17.0",
     "js-yaml": "^5.6.1",
     "jsdom": "^31.0.1",
     "marked": "^18.2.1",
