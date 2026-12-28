@@ -860,10 +860,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/roboto@npm:^5.3.1":
-  version: 5.3.1
-  resolution: "@fontsource/roboto@npm:5.3.1"
-  checksum: 10/db3d0eb607a40e14fb02728956feb919eb4ae66cd4d7f1da80ddd922d737a24c615378a4c3ecdda555bada9d35cefcdbafce00069ca37748d9299d41361b547b
+"@fontsource/roboto@npm:^6.0.1":
+  version: 6.0.1
+  resolution: "@fontsource/roboto@npm:6.0.1"
+  checksum: 10/ce724af2601530c0a49c2e2ed8e9507dcbaf44ef208f1c1a10b2c1524bcbd2926d574ff206493a6436ac4464a6dd1f3be69788445a9ca93de984e31d891ba100
   languageName: node
   linkType: hard
 
@@ -1588,7 +1588,7 @@ __metadata:
     openapi-fetch: "npm:^0.17.0"
     openapi-typescript: "npm:^7.13.0"
     tiny-invariant: "npm:^1.3.3"
-    type-fest: "npm:5.7.0"
+    type-fest: "npm:6.0.3"
     vite: "npm:^8.4.0"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1709,11 +1709,10 @@ __metadata:
     "@math3d/tsconfig": "workspace:^"
     "@math3d/utils": "workspace:^"
     "@math3d/validators": "workspace:^"
-    "@types/js-yaml": "npm:^4.0.9"
     "@types/node": "npm:^26.6.11"
     ajv: "npm:^8.20.0"
     eslint: "npm:^8.57.1"
-    js-yaml: "npm:^4.3.3"
+    js-yaml: "npm:^5.6.1"
     mathjs: "npm:^15.2.0"
     vite: "npm:^8.4.0"
     vitest: "npm:^5.1.2"
@@ -1763,7 +1762,7 @@ __metadata:
     lodash-es: "npm:^4.18.1"
     msw: "npm:^3.0.13"
     tiny-invariant: "npm:^1.3.3"
-    type-fest: "npm:5.7.0"
+    type-fest: "npm:6.0.3"
     vite: "npm:^8.4.0"
     vitest: "npm:^5.1.2"
     yup: "npm:^1.7.1"
@@ -3403,13 +3402,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/js-yaml@npm:^4.0.9":
-  version: 4.0.9
-  resolution: "@types/js-yaml@npm:4.0.9"
-  checksum: 10/a0ce595db8a987904badd21fc50f9f444cb73069f4b95a76cc222e0a17b3ff180669059c763ec314bc4c3ce284379177a9da80e83c5f650c6c1310cafbfaa8e6
-  languageName: node
-  linkType: hard
-
 "@types/json-schema@npm:^7.0.9":
   version: 7.0.15
   resolution: "@types/json-schema@npm:7.0.15"
@@ -4200,7 +4192,7 @@ __metadata:
   resolution: "app-tests-e2e@workspace:packages/app-tests-e2e"
   dependencies:
     "@faker-js/faker": "npm:^10.6.0"
-    "@fontsource/roboto": "npm:^5.3.1"
+    "@fontsource/roboto": "npm:^6.0.1"
     "@math3d/api": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/math-grammar": "workspace:^"
@@ -4209,7 +4201,7 @@ __metadata:
     "@playwright/test": "npm:^1.65.2"
     "@types/node": "npm:^26.6.11"
     "@types/three": "npm:^0.146.0"
-    envalid: "npm:^8.2.0"
+    envalid: "npm:^9.0.0"
     eslint: "npm:^8.57.1"
     mathlive: "npm:@math3d/math-live@0.111.4-math3d.6"
     sharp: "npm:^0.35.6"
@@ -4261,7 +4253,6 @@ __metadata:
     "@testing-library/jest-dom": "npm:8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
-    "@types/js-yaml": "npm:^4.0.9"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/node": "npm:^26.6.11"
     "@types/react": "npm:^19.3.4"
@@ -4270,9 +4261,9 @@ __metadata:
     "@types/tinycolor2": "npm:1.4.6"
     "@vitejs/plugin-react": "npm:^6.3.1"
     classnames: "npm:2.5.1"
-    concurrently: "npm:^9.2.5"
+    concurrently: "npm:^10.1.0"
     eslint: "npm:^8.57.1"
-    js-yaml: "npm:^4.3.3"
+    js-yaml: "npm:^5.6.1"
     jsdom: "npm:^31.0.1"
     lodash-es: "npm:4.18.1"
     marked: "npm:^18.2.1"
@@ -4311,6 +4302,13 @@ __metadata:
   version: 2.0.1
   resolution: "argparse@npm:2.0.1"
   checksum: 10/18640244e641a417ec75a9bd38b0b2b6b95af5199aa241b131d4b2fb206f334d7ecc600bd194861610a5579084978bfcbb02baa399dbe442d56d0ae5e60dbaef
+  languageName: node
+  linkType: hard
+
+"argparse@npm:^3.0.3":
+  version: 3.0.5
+  resolution: "argparse@npm:3.0.5"
+  checksum: 10/64cc5fb43090916afa376f53edda1895fca5d5d3011602399796abb5d4a9903823c94d55d8c78972142a99ee1e6f104071cd6a56ed245ea0af8f53c600b55df3
   languageName: node
   linkType: hard
 
@@ -4709,20 +4707,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chalk@npm:4.1.2, chalk@npm:^4.0.0":
+"chalk@npm:5.3.0":
+  version: 5.3.0
+  resolution: "chalk@npm:5.3.0"
+  checksum: 10/6373caaab21bd64c405bfc4bd9672b145647fc9482657b5ea1d549b3b2765054e9d3d928870cdf764fb4aad67555f5061538ff247b8310f110c5c888d92397ea
+  languageName: node
+  linkType: hard
+
+"chalk@npm:6.0.1":
+  version: 6.0.1
+  resolution: "chalk@npm:6.0.1"
+  checksum: 10/1457692e6327f299da7d7cd6a7774fe1de25bda6c0e33791901d6762a6c0f2409bd3d92bf7695519825c2fbb405c104a0a73fd489e4e9f88af3ef2a1d97455c9
+  languageName: node
+  linkType: hard
+
+"chalk@npm:^4.0.0":
   version: 4.1.2
   resolution: "chalk@npm:4.1.2"
   dependencies:
     ansi-styles: "npm:^4.1.0"
     supports-color: "npm:^7.1.0"
   checksum: 10/cb3f3e594913d63b1814d7ca7c9bafbf895f75fbf93b92991980610dfd7b48500af4e3a5d4e3a8f337990a96b168d7eb84ee55efdce965e2ee8efc20f8c8f139
-  languageName: node
-  linkType: hard
-
-"chalk@npm:5.3.0":
-  version: 5.3.0
-  resolution: "chalk@npm:5.3.0"
-  checksum: 10/6373caaab21bd64c405bfc4bd9672b145647fc9482657b5ea1d549b3b2765054e9d3d928870cdf764fb4aad67555f5061538ff247b8310f110c5c888d92397ea
   languageName: node
   linkType: hard
 
@@ -4901,20 +4906,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"concurrently@npm:^9.2.5":
-  version: 9.2.5
-  resolution: "concurrently@npm:9.2.5"
+"concurrently@npm:^10.1.0":
+  version: 10.1.0
+  resolution: "concurrently@npm:10.1.0"
   dependencies:
-    chalk: "npm:4.1.2"
+    chalk: "npm:6.0.1"
     rxjs: "npm:7.8.2"
     shell-quote: "npm:1.12.0"
-    supports-color: "npm:8.1.1"
+    supports-color: "npm:11.0.0"
     tree-kill: "npm:1.2.2"
-    yargs: "npm:17.7.2"
+    yargs: "npm:18.2.0"
   bin:
-    conc: dist/bin/concurrently.js
-    concurrently: dist/bin/concurrently.js
-  checksum: 10/f8a0ce235ac781df0e6bfa7d95c747cbbdd7d2e1203882d1b43399a03dfd6820fba363a01a5103e9407523dec5b6fafbf2962cffcac4220e9006cb5e96f4e849
+    conc: dist/bin/index.js
+    concurrently: dist/bin/index.js
+  checksum: 10/b13b6f94c9a8ea0571c3caf3a71f8fb4ccbd7c0048ad610e02787c07c35bedf555f3e14c69eebf1d7093bf53ae46be9c5914909a269aefae0a9d39c7e29517c0
   languageName: node
   linkType: hard
 
@@ -5368,12 +5373,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"envalid@npm:^8.2.0":
-  version: 8.2.0
-  resolution: "envalid@npm:8.2.0"
-  dependencies:
-    tslib: "npm:2.8.1"
-  checksum: 10/46bb91c8a0cfe3755d17be8c4e82a5872abf4679dafe3659883c74a205d39b7317304b3cc7a5e5589fadb48bf4ccfbad2919616d86d392a1b7cb06ba3b5abf1e
+"envalid@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "envalid@npm:9.0.0"
+  checksum: 10/3d28642d0c0918aa9382d2e83b44e195fda5ac77cdefe26ed3046123701afc75d67bbd19802471b30c097b3587e2cc38e95f5c8268315af9cff5f50b5dcb7df1
   languageName: node
   linkType: hard
 
@@ -7202,14 +7205,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^4.3.3":
-  version: 4.3.3
-  resolution: "js-yaml@npm:4.3.3"
+"js-yaml@npm:^5.6.1":
+  version: 5.6.1
+  resolution: "js-yaml@npm:5.6.1"
   dependencies:
-    argparse: "npm:^2.0.1"
+    argparse: "npm:^3.0.3"
   bin:
-    js-yaml: bin/js-yaml.js
-  checksum: 10/9ca248ec6f9ca5045a0bf5700945c317cc51c29d0a50fafa87ea2090603ca7203c08a7dfa625d78253d84aec3b5b6702ad1d3eea80a2442a75826c8405f2d150
+    js-yaml: bin/js-yaml.mjs
+  checksum: 10/a2d9d8fb61c9d169b998631db10437a71c8825b9ab769ce445b5edb5733223258992e332de2291d35f2d7b59b543a548ebce4e62942ca3c6057d1ca55b41d36f
   languageName: node
   linkType: hard
 
@@ -9960,12 +9963,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"supports-color@npm:8.1.1":
-  version: 8.1.1
-  resolution: "supports-color@npm:8.1.1"
-  dependencies:
-    has-flag: "npm:^4.0.0"
-  checksum: 10/157b534df88e39c5518c5e78c35580c1eca848d7dbaf31bbe06cdfc048e22c7ff1a9d046ae17b25691128f631a51d9ec373c1b740c12ae4f0de6e292037e4282
+"supports-color@npm:11.0.0":
+  version: 11.0.0
+  resolution: "supports-color@npm:11.0.0"
+  checksum: 10/6480981c00359da2cd22a25543e8bee3cea248a32194e98fade18ac5ada178bcb950fa225d262ff4dbf23c81caaed65660eb4093302bbdd0d1f1d93a18768854
   languageName: node
   linkType: hard
 
@@ -10375,17 +10376,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:2.8.1, tslib@npm:^2.0.0, tslib@npm:^2.1.0, tslib@npm:^2.4.0":
-  version: 2.8.1
-  resolution: "tslib@npm:2.8.1"
-  checksum: 10/3e2e043d5c2316461cb54e5c7fe02c30ef6dccb3384717ca22ae5c6b5bc95232a6241df19c622d9c73b809bea33b187f6dbc73030963e29950c2141bc32a79f7
-  languageName: node
-  linkType: hard
-
 "tslib@npm:^1.8.1":
   version: 1.14.1
   resolution: "tslib@npm:1.14.1"
   checksum: 10/7dbf34e6f55c6492637adb81b555af5e3b4f9cc6b998fb440dac82d3b42bdc91560a35a5fb75e20e24a076c651438234da6743d139e4feabf0783f3cdfe1dddb
+  languageName: node
+  linkType: hard
+
+"tslib@npm:^2.0.0, tslib@npm:^2.1.0, tslib@npm:^2.4.0":
+  version: 2.8.1
+  resolution: "tslib@npm:2.8.1"
+  checksum: 10/3e2e043d5c2316461cb54e5c7fe02c30ef6dccb3384717ca22ae5c6b5bc95232a6241df19c622d9c73b809bea33b187f6dbc73030963e29950c2141bc32a79f7
   languageName: node
   linkType: hard
 
@@ -10438,12 +10439,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"type-fest@npm:5.7.0":
-  version: 5.7.0
-  resolution: "type-fest@npm:5.7.0"
+"type-fest@npm:6.0.3":
+  version: 6.0.3
+  resolution: "type-fest@npm:6.0.3"
   dependencies:
     tagged-tag: "npm:^1.0.0"
-  checksum: 10/4867626aa489968df98e09ecdefbc45dfbb191ae5fb8924b3bd45da9cd940879b387086226366dce028570983a3fbe80adc53ad105a169bbbd27621c496bd6f0
+  checksum: 10/bfbaad94baf766ff547fccb0658bd1cc199ab78eb66877772f6036c9dd7df9ca7f281fbd9a5a5d0402ec013ae5051c0d14aa59fba9abd87f175eb98eb0654bb7
   languageName: node
   linkType: hard
 
@@ -11335,18 +11336,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yargs@npm:17.7.2":
-  version: 17.7.2
-  resolution: "yargs@npm:17.7.2"
+"yargs@npm:18.2.0, yargs@npm:^18.1.0, yargs@npm:^18.2.0":
+  version: 18.2.0
+  resolution: "yargs@npm:18.2.0"
   dependencies:
-    cliui: "npm:^8.0.1"
+    cliui: "npm:^9.0.1"
     escalade: "npm:^3.1.1"
     get-caller-file: "npm:^2.0.5"
-    require-directory: "npm:^2.1.1"
-    string-width: "npm:^4.2.3"
+    string-width: "npm:^8.2.1"
     y18n: "npm:^5.0.5"
-    yargs-parser: "npm:^21.1.1"
-  checksum: 10/abb3e37678d6e38ea85485ed86ebe0d1e3464c640d7d9069805ea0da12f69d5a32df8e5625e370f9c96dd1c2dc088ab2d0a4dd32af18222ef3c4224a19471576
+    yargs-parser: "npm:^22.0.0"
+  checksum: 10/a780cc1fa693028baa50c0c88bcc2c59c92817f0f8e2dfbd226aa1c27cf0dbfb1743511012b73a4f415119d9caa22a6de19350c781d5ef75f874359ae7601ac3
   languageName: node
   linkType: hard
 
@@ -11362,20 +11362,6 @@ __metadata:
     y18n: "npm:^5.0.5"
     yargs-parser: "npm:^21.1.1"
   checksum: 10/a3826798c03b159e139d0580a3b2733953889a9a1bac8e4e1ca7a1a249b55315b213c323a6a1dbdb305f6e59496a9eaa810742c87e34abcf1a0584d8f59212a1
-  languageName: node
-  linkType: hard
-
-"yargs@npm:^18.1.0, yargs@npm:^18.2.0":
-  version: 18.2.0
-  resolution: "yargs@npm:18.2.0"
-  dependencies:
-    cliui: "npm:^9.0.1"
-    escalade: "npm:^3.1.1"
-    get-caller-file: "npm:^2.0.5"
-    string-width: "npm:^8.2.1"
-    y18n: "npm:^5.0.5"
-    yargs-parser: "npm:^22.0.0"
-  checksum: 10/a780cc1fa693028baa50c0c88bcc2c59c92817f0f8e2dfbd226aa1c27cf0dbfb1743511012b73a4f415119d9caa22a6de19350c781d5ef75f874359ae7601ac3
   languageName: node
   linkType: hard
 
