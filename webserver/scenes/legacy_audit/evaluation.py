@@ -492,7 +492,7 @@ class PairSpec:
     next_field: str
     next_element: int | None
     severity: str
-    rule: str = "value"  # value | domain | coords | truthiness | camera | hue
+    rule: str = "value"  # See `_rule`; also "camera".
     expected: Any = None  # the camera rule's expected numbers
 
 
@@ -532,6 +532,8 @@ def _rule(item: dict, legacy_field: str, next_field: str) -> str:
         return "hue"
     if item_type == "POINT" and next_field == "coords":
         return "coords"
+    if item_type == "LINE" and next_field == "coords":
+        return "line"
     if next_field == "calculatedVisibility":
         return "truthiness"
     return "value"
@@ -783,7 +785,14 @@ def _compare_by_rule(spec: PairSpec, a: Any, b: Any, tol: Tolerance) -> Verdict:
         single = isinstance(b, list) and len(b) == 1 and isinstance(b[0], list)
         flat = isinstance(a, list) and not any(isinstance(x, list) for x in a)
         if single and flat:
-            return compare(a, b[0], tol)
+            # MathBox draws 4 or 5 numbers as the point of the first 3.
+            return compare(a[:3] if len(a) in (4, 5) else a, b[0], tol)
+    if spec.rule == "line":
+        # MathBox draws `[[p, q]]` as the line `[p, q]`, which the translator
+        # stores.
+        wrapped = isinstance(a, list) and len(a) == 1 and isinstance(a[0], list)
+        if wrapped and isinstance(b, list) and len(b) == len(a[0]) > 1:
+            return compare(a[0], b, tol)
     if spec.rule == "truthiness":
         ta, tb = truthy(a), truthy(b)
         if ta is not None and tb is not None:

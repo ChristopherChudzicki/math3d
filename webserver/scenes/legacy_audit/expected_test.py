@@ -375,6 +375,34 @@ def test_literal_sample_count_above_the_cap_becomes_the_cap(item_type, legacy, p
         assert got[prop] == str(table.MAX_SAMPLES[item_type])
 
 
+@pytest.mark.parametrize(
+    ("coords", "expected"),
+    [
+        ("[1, 2, 3, 4]", r"\left[1,2,3\right]"),
+        (r"\left[a,2,3,4,.5\right]", r"\left[a,2,3\right]"),
+        (r"\left[A,B,C,D\right]", r"\left[A,B,C,D\right]"),
+        ("[1,2,3,4,5,6]", "[1,2,3,4,5,6]"),
+        ("[1,2,3;4,5,6]", "[1,2,3;4,5,6]"),
+    ],
+)
+def test_a_point_drops_plain_numbers_past_the_third(coords, expected):
+    got = values({**rehydrated("POINT"), "coords": coords})
+    assert got["coords"] == expected
+
+
+@pytest.mark.parametrize(
+    ("coords", "expected"),
+    [
+        ("[[[1,2,3],P]]", "[[1,2,3],P]"),
+        ("[[1,2,3],P]", "[[1,2,3],P]"),
+        ("[[a,b,c]]", "[[a,b,c]]"),
+    ],
+)
+def test_a_line_loses_an_extra_outer_bracket(coords, expected):
+    got = values({**rehydrated("LINE"), "coords": coords})
+    assert got["coords"] == expected
+
+
 def test_blank_z_index_becomes_zero():
     assert values({**rehydrated("GRID"), "zIndex": ""})["zIndex"] == "0"
 

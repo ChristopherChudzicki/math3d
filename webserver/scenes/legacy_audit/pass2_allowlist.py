@@ -203,7 +203,8 @@ ALLOWLIST: list[Entry] = (
             "validate: this tuple value has too ",
             "math3d-react passes any length to a 3-channel MathBox array, which reads "
             "the list in threes; math3d-next's error for coords that aren't 3 numbers "
-            "is the more accurate behaviour; owner decision 2026-11-05 "
+            "is the more accurate behaviour, except that the translator keeps the "
+            "first 3 of 4 or 5; owner decisions 2026-11-05 and 2026-12-28 "
             "(tk-legacy-points-whose-coords-aren-t-3-numbers-acce-53723e)",
             "POINT",
             "coords",
