@@ -5,6 +5,7 @@ import SmallMathField from "@/ui/SmallMathField";
 import { ParseableObjs, DetailedAssignmentError } from "@math3d/parser";
 import { round } from "lodash-es";
 
+import plainDecimal from "@/util/plainDecimal";
 import u from "@/util/styles/utils.module.css";
 import ReadonlyMathField from "./ReadonlyMathField";
 import type { IWidgetProps, WidgetChangeEvent } from "./types";
@@ -31,7 +32,7 @@ const formatted = (x: string, numDecimalDigits?: number) => {
     return x;
   }
   const prefix = x.trim().startsWith("+") ? "+" : "";
-  return prefix + round(xNum, numDecimalDigits).toString();
+  return prefix + plainDecimal(round(xNum, numDecimalDigits));
 };
 
 type MathAssignmentProps = IWidgetProps<ParseableObjs["assignment"]> &

@@ -1,4 +1,5 @@
 import type { ParseableObjs } from "@math3d/parser";
+import plainDecimal from "@/util/plainDecimal";
 
 type SpeedOption = {
   value: string;
@@ -114,7 +115,7 @@ const valueAssignment = (
   v: number,
 ): ParseableObjs["assignment"] => ({
   lhs,
-  rhs: `${v > 0 ? "+" : ""}${v}`,
+  rhs: `${v > 0 ? "+" : ""}${plainDecimal(v)}`,
   type: "assignment",
 });
 

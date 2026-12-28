@@ -11,7 +11,7 @@ import { fromUi } from "@/features/viewport/shared/coordinates";
 import { MOVE_END_DELAY } from "./useCameraWriteBack";
 import { useViewportSpec } from "./useViewportSpec";
 
-const MOVED = "\\left[1.00000,-1.00000,0.500000\\right]";
+const MOVED = "\\left[1,-1,0.5\\right]";
 /** The camera item's default `position`. */
 const DEFAULT_POSITION: Coords = [-6, -4, 2];
 
