@@ -11,13 +11,20 @@ const SPEECH_TAGS = /<\/?(?:break|emphasis|mark|say-as)\b[^<>]*>/g;
 
 const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
 
+/** Not after a backslash: in `\\ne`, a row of `cases` ends and `ne` is a name. */
+const NOT_EQUAL = /(?<!\\)\\neq?(?![a-zA-Z])/g;
+
 /**
  * MathLive's spoken form of `latex`, as plain text. MathLive says nothing for
- * `cases`, so they are read as a matrix, which the stored-math grammar doesn't
- * have, and named "cases" again.
+ * `\ne`, so its words go in as text. Nor for `cases`, so they are read as a
+ * matrix, which the stored-math grammar doesn't have, and named "cases" again.
  */
 const spoken = (latex: string): string =>
-  convertLatexToSpeakableText(latex.replace(CASES, "$1{matrix}"))
+  convertLatexToSpeakableText(
+    latex
+      .replace(NOT_EQUAL, String.raw`\text{ is not equal to }`)
+      .replace(CASES, "$1{matrix}"),
+  )
     .replace(SPEECH_TAGS, " ")
     .replace(/\b(begin|end) matrix\b/g, "$1 cases")
     .replace(/\s+/g, " ")
