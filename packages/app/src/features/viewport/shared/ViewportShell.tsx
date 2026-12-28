@@ -18,6 +18,8 @@ type Props = {
   unsupported?: boolean;
   unsupportedMessage?: string;
   className?: string;
+  /** What screen readers call the drawing. Omit it where the scene is decoration. */
+  label?: string;
   /** The renderer, usually behind a `React.lazy`. */
   children: React.ReactNode;
   /** Drawn over the renderer, outside its `Suspense`, while there's no failure. */
@@ -32,6 +34,7 @@ const ViewportShell: React.FC<Props> = ({
   unsupported = false,
   unsupportedMessage = "",
   className,
+  label,
   children,
   overlay,
 }) => {
@@ -70,9 +73,18 @@ const ViewportShell: React.FC<Props> = ({
               message={unsupported ? unsupportedMessage : errorMessage}
             />
           ) : (
-            // Busy until the renderer's chunk arrives, so waitForAppReady
-            // also waits for it.
-            <Suspense fallback={<div aria-busy="true" />}>{children}</Suspense>
+            // Screen readers skip what's inside an img, so RendererFallback
+            // and the overlay stay outside it.
+            <div
+              role={label ? "img" : undefined}
+              aria-label={label}
+              style={{ width: "100%", height: "100%" }}
+            >
+              {/* The unit tests' waitForAppReady waits for this test ID to go. */}
+              <Suspense fallback={<div data-testid="renderer-loading" />}>
+                {children}
+              </Suspense>
+            </div>
           )}
           {failure ? null : overlay}
         </Sentry.ErrorBoundary>

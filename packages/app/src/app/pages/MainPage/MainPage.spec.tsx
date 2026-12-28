@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from "vitest";
 import { HttpResponse, http } from "msw/http";
 import { onlineManager } from "@tanstack/react-query";
 import { server } from "@math3d/mock-api/node";
-import { seedDb, urls } from "@math3d/mock-api";
+import { SceneBuilder, seedDb, urls } from "@math3d/mock-api";
 import {
   act,
   renderTestApp,
@@ -128,6 +128,26 @@ test("No-scene default reads the default-title meta when present", async () => {
   }
 });
 
+test("names the 3D view after its scene and says where the objects are listed", async () => {
+  const scene = await seedDb.withScene(new SceneBuilder().json());
+  await renderTestApp(`/${scene.key}`);
+
+  expect(
+    await screen.findByRole("img", {
+      name: `3D view of ${scene.title}. Its objects are listed in the Controls sidebar.`,
+    }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Controls" })).toBeInTheDocument();
+});
+
+test("the 3D view of a scene with no title is called Untitled", async () => {
+  await renderTestApp("/");
+
+  expect(
+    await screen.findByRole("img", { name: /^3D view of Untitled\./ }),
+  ).toBeInTheDocument();
+});
+
 const sceneControls = () =>
   screen.queryByRole("tablist", { name: "Scene controls" });
 
@@ -171,6 +191,8 @@ test("a 404 shows the not-found card at the same URL", async () => {
     "data-renderer",
     "threejs",
   );
+  // The empty scene behind the card is decoration, so it has no name.
+  expect(screen.queryByRole("img")).toBeNull();
   expect(Sentry.captureException).not.toHaveBeenCalled();
 });
 

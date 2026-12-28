@@ -18,6 +18,7 @@ import ToggleKeyboardButton from "@/features/editor/virtualKeyboard/KeyboardCont
 import { useSelector } from "react-redux";
 
 import * as select from "@/store/scene/state/selectors";
+import { UNTITLED, sceneDisplayName } from "@/store/scene/sceneTitle";
 import { BannersProvider } from "@/ui/Banners/BannerContext";
 import BannerDisplay from "@/ui/Banners/BannerDisplay";
 import styles from "./MainPage.module.css";
@@ -30,7 +31,10 @@ import useDraftWriter from "./useDraftWriter";
 
 const route = getRouteApi("/{-$sceneKey}");
 
-const VIEWPORTS: Record<Renderer, React.FC<{ className?: string }>> = {
+const VIEWPORTS: Record<
+  Renderer,
+  React.FC<{ className?: string; label?: string }>
+> = {
   mathbox: MathboxViewport,
   threejs: ThreeViewport,
 };
@@ -75,6 +79,7 @@ const MainPage: React.FC = () => {
   const controlsOpen = route.useSearch({ select: (s) => s.controls }) !== 0;
   const { renderer } = useRenderer();
   const SceneViewport = VIEWPORTS[renderer];
+  const sceneName = sceneDisplayName(useSelector(select.title)) ?? UNTITLED;
   const setSearch = useSetSearch();
   const handleControlsClick = useCallback(
     (currentlyOpen: boolean) =>
@@ -119,6 +124,7 @@ const MainPage: React.FC = () => {
                 <SceneControls loading={sceneLoad.status === "loading"} />
               </Sidebar>
               <SceneViewport
+                label={`3D view of ${sceneName}. Its objects are listed in the Controls sidebar.`}
                 className={
                   controlsOpen
                     ? styles["scene-adjust-controls-open"]

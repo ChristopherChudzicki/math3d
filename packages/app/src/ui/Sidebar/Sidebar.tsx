@@ -71,7 +71,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <Icon icon={icon} aria-hidden="true" />
         </IconButton>
       </div>
-      <div role="region" id={regionId} {...inertness}>
+      <div role="region" aria-label={label} id={regionId} {...inertness}>
         {children}
       </div>
     </div>

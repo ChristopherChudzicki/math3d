@@ -9,9 +9,12 @@ import type { Props as ContentProps } from "./MathboxContent";
 
 const MathboxContent = React.lazy(() => import("./MathboxContent"));
 
-type Props = Pick<ContentProps, "still"> & { className?: string };
+type Props = Pick<ContentProps, "still"> & {
+  className?: string;
+  label?: string;
+};
 
-const Viewport: React.FC<Props> = ({ className, still }) => {
+const Viewport: React.FC<Props> = ({ className, label, still }) => {
   const [ready, onReady] = useLoadFlag();
   return (
     <ViewportShell
@@ -19,6 +22,7 @@ const Viewport: React.FC<Props> = ({ className, still }) => {
       errorMessage="This scene couldn't be drawn."
       ready={ready}
       className={className}
+      label={label}
     >
       <MathboxContent still={still} ready={ready} onReady={onReady} />
     </ViewportShell>
