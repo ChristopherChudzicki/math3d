@@ -21,8 +21,7 @@ const TYPING_PAUSE = 1000;
  *   most keys.
  */
 const useErrorSpeech = (spoken: string, text: string, isFocused: boolean) => {
-  // A field never has focus when it is first rendered.
-  const [description, setDescription] = useState(spoken);
+  const [description, setDescription] = useState("");
   const [announcement, setAnnouncement] = useState("");
 
   useEffect(() => {
