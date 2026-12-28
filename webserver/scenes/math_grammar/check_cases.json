@@ -44,6 +44,7 @@
 ["\\sin\\left(x\\right)"],
 ["\\theta_{H}\\left(x\\right)"],
 ["f^{\\prime}\\left(x\\right)"],
+["x\\geq1"],
 ["\\operatorname{abs}\\left(x\\right)"],
 ["\\operatorname{\\mathrm{abs}}\\left(x\\right)"],
 ["x\\operatorname{T}y"],
@@ -140,6 +141,7 @@
 ["x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"],
 ["\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(\\left(","depth",240],
 ["}x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{","depth",123],
+["\\begin{cases}1&2\\end{cases}\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&\\begin{cases}1&","depth",618],
 ["\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{\\{"],
 ["","grammar",0],
 ["x𝑥+é","non-ascii",1]
