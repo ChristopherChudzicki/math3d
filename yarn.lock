@@ -1755,7 +1755,7 @@ __metadata:
     "@math3d/eslint-config": "workspace:^"
     "@math3d/mathitem-configs": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
-    "@msw/data": "npm:^1.1.9"
+    "@msw/data": "npm:^1.1.10"
     "@standard-schema/spec": "npm:^1.1.0"
     "@types/lodash-es": "npm:^4.17.12"
     eslint: "npm:^8.57.1"
@@ -1878,16 +1878,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@msw/data@npm:^1.1.9":
-  version: 1.1.9
-  resolution: "@msw/data@npm:1.1.9"
+"@msw/data@npm:^1.1.10":
+  version: 1.1.10
+  resolution: "@msw/data@npm:1.1.10"
   dependencies:
     "@standard-schema/spec": "npm:^1.1.0"
-    es-toolkit: "npm:^1.52.0"
+    es-toolkit: "npm:^1.54.0"
     mutative: "npm:^1.3.0"
     outvariant: "npm:^1.4.3"
-    rettime: "npm:^0.11.11"
-  checksum: 10/6854deb8dcf0f56a162384752cea23b4bc64a6f283e89b2b26a2ad882804a827d6708499c33daab05a27a6528b3be8f54d79b3fadf56b2071f9c7d5027b36580
+    rettime: "npm:^0.11.13"
+  checksum: 10/bb9ad5f1f410d09826172344a4a9d5e5e0de6bb332ea3a97710a65a7fec32be3304c062481e5d1a08d386f71841aa2b04f8650711d8843fb746477dca43f73a0
   languageName: node
   linkType: hard
 
@@ -5557,13 +5557,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"es-toolkit@npm:^1.52.0":
-  version: 1.53.2
-  resolution: "es-toolkit@npm:1.53.2"
+"es-toolkit@npm:^1.54.0":
+  version: 1.54.0
+  resolution: "es-toolkit@npm:1.54.0"
   dependenciesMeta:
     vitepress-plugin-sandpack@1.1.4:
       unplugged: true
-  checksum: 10/a97323e731b1dfeb153674920134fb1ba0dd16d4981bd79823f0fcae372951f910a5f8bc2a6ac8f515e8525f462ed716c100b629276323005aa3e83243d87cc2
+  checksum: 10/0c44538ce3a7ff7706f3da6779281476ac13392ba3374b51945bf4e9346621134f4c126f5d8007cf766dcc1f446bc79ee0b505379e852f75f06106901dc379c0
   languageName: node
   linkType: hard
 
@@ -9054,13 +9054,6 @@ __metadata:
     onetime: "npm:^7.0.0"
     signal-exit: "npm:^4.1.0"
   checksum: 10/838dd54e458d89cfbc1a923b343c1b0f170a04100b4ce1733e97531842d7b440463967e521216e8ab6c6f8e89df877acc7b7f4c18ec76e99fb9bf5a60d358d2c
-  languageName: node
-  linkType: hard
-
-"rettime@npm:^0.11.11":
-  version: 0.11.12
-  resolution: "rettime@npm:0.11.12"
-  checksum: 10/a85faa82ca460c43f216df1b8db71747c54bc3c269fb99d8bddb9bed5bfd600da4c1ad2ea9368b68f98692d6d1014ff767e40576e024a1b5d8b7abb2e46e58bf
   languageName: node
   linkType: hard
 

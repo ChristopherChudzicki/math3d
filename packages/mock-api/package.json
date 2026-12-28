@@ -14,7 +14,7 @@
     "@faker-js/faker": "^10.6.0",
     "@math3d/api": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
-    "@msw/data": "^1.1.9",
+    "@msw/data": "^1.1.10",
     "@standard-schema/spec": "^1.1.0",
     "@types/lodash-es": "^4.17.12",
     "lodash-es": "^4.18.1",
