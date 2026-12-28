@@ -18,12 +18,6 @@ REFUSED_METRIC = "scene.creation_throttled"
 MINUTE = 60
 DAY = 24 * 60 * MINUTE
 
-# A request costs 1 point, plus 1 for each BYTES_PER_POINT of its body.
-BYTES_PER_POINT = 128 * 1024
-# Name, seconds and points. The day comes first: when both are used up, its wait
-# is usually the longer.
-LIMITS = [("day", DAY, 300), ("minute", MINUTE, 30)]
-
 
 def client_address(request: HttpRequest) -> str:
     """The address to count a request against, which its sender can't choose."""
@@ -57,6 +51,19 @@ def _delete_expired_rows() -> None:
 class SceneCreationThrottle(BaseThrottle):
     """A budget of points per client address, by the minute and by the day.
 
+    A request costs
+
+        1 + body bytes / SCENE_RATE_LIMIT_BYTES_PER_POINT
+
+    points, not rounded. Bytes past DATA_UPLOAD_MAX_MEMORY_SIZE are free, since
+    a larger body is refused unread. Without the fixed 1 point, tiny saves would
+    be almost free. At the default settings (30 points a minute, 300 a day and
+    128 KiB per point):
+
+    - 5 KB costs 1.04 points: 28 saves a minute, 288 a day
+    - 128 KiB costs 2: 15 a minute, 150 a day
+    - 256 KiB costs 3: 10 a minute, 100 a day
+
     One throttle for both windows: ninja asks every throttle on a route even
     after one refuses, so two would charge the day for the minute's refusals.
     """
@@ -70,12 +77,18 @@ class SceneCreationThrottle(BaseThrottle):
         address = client_address(request)
         body_bytes = int(request.headers.get("Content-Length") or 0)
         max_bytes = settings.DATA_UPLOAD_MAX_MEMORY_SIZE
-        # A body over the maximum is refused unread, so its size costs no more.
-        cost = 1 + min(body_bytes, max_bytes) / BYTES_PER_POINT
+        cost = (
+            1 + min(body_bytes, max_bytes) / settings.SCENE_RATE_LIMIT_BYTES_PER_POINT
+        )
 
         key = f"scene_creation:{_keyed_hash('budget', address)}"
         history = [entry for entry in cache.get(key, []) if entry[0] > now - DAY]
-        for limit, window, budget in LIMITS:
+        # The day comes first: when both budgets are used up, its wait is usually
+        # the longer.
+        for limit, window, budget in [
+            ("day", DAY, settings.SCENE_RATE_LIMIT_POINTS_PER_DAY),
+            ("minute", MINUTE, settings.SCENE_RATE_LIMIT_POINTS_PER_MINUTE),
+        ]:
             recent = [(then, spent) for then, spent in history if then > now - window]
             if sum(spent for _, spent in recent) + cost <= budget:
                 continue

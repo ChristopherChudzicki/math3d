@@ -196,7 +196,7 @@ NINJA_PAGINATION_PER_PAGE = 20
 # on every GET. The largest real body is 217 KiB, so this cannot go much
 # lower. It is also the only bound on the time spent checking a request's math
 # (`MathText`): a few tenths of a second on a laptop at this size.
-DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = ENV.DATA_UPLOAD_MAX_MEMORY_SIZE
 
 # Seconds a scene GET may spend translating a legacy scene; the slowest real
 # scene takes about 0.15 s on a developer laptop. Enforced on the main thread
@@ -204,6 +204,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 LEGACY_TRANSLATION_TIME_LIMIT = 2.0
 
 # The limit on creating scenes (scenes/throttle.py).
+SCENE_RATE_LIMIT_POINTS_PER_MINUTE = ENV.SCENE_RATE_LIMIT_POINTS_PER_MINUTE
+SCENE_RATE_LIMIT_POINTS_PER_DAY = ENV.SCENE_RATE_LIMIT_POINTS_PER_DAY
+SCENE_RATE_LIMIT_BYTES_PER_POINT = ENV.SCENE_RATE_LIMIT_BYTES_PER_POINT
 DISABLE_SCENE_RATE_LIMIT = ENV.DISABLE_SCENE_RATE_LIMIT
 if DISABLE_SCENE_RATE_LIMIT and IS_DEPLOYMENT:
     raise ImproperlyConfigured(

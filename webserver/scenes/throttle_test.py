@@ -60,6 +60,21 @@ def test_a_minute_allows_30_points(clock, size, status, allowed):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("name", "value", "status", "allowed"),
+    [
+        ("SCENE_RATE_LIMIT_POINTS_PER_MINUTE", 15, 422, 5),
+        ("SCENE_RATE_LIMIT_POINTS_PER_DAY", 15, 422, 5),
+        ("SCENE_RATE_LIMIT_BYTES_PER_POINT", 256 * KIB, 422, 15),
+        ("DATA_UPLOAD_MAX_MEMORY_SIZE", 128 * KIB, 413, 15),
+    ],
+)
+def test_the_limits_are_settings(clock, settings, name, value, status, allowed):
+    setattr(settings, name, value)
+    assert _statuses(allowed + 1) == [status] * allowed + [429]
+
+
+@pytest.mark.django_db
 def test_the_minute_slides_and_a_refused_request_costs_nothing(clock):
     # Off the minute boundary, so budgets that reset on the clock would fail.
     clock.return_value += 30

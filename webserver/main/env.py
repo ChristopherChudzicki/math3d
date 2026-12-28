@@ -11,9 +11,18 @@ from typing import Annotated
 from urllib.parse import urlparse
 
 from django.utils.http import is_same_domain
-from pydantic import field_validator, model_validator
+from pydantic import (
+    ByteSize,
+    Field,
+    PositiveInt,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sentry_sdk.utils import BadDsn, Dsn
+
+# A number of bytes, or a size such as 256KiB. (256KB is 256,000 bytes.)
+PositiveByteSize = Annotated[ByteSize, Field(gt=0)]
 
 
 class EnvConfig(BaseSettings):
@@ -68,6 +77,11 @@ class EnvConfig(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     CSRF_COOKIE_DOMAIN: str = ""
     DISABLE_ALLAUTH_RATE_LIMITS: bool = False
+    DATA_UPLOAD_MAX_MEMORY_SIZE: PositiveByteSize = ByteSize(256 * 1024)
+    # The limit on creating scenes; SceneCreationThrottle explains the points.
+    SCENE_RATE_LIMIT_POINTS_PER_MINUTE: PositiveInt = 30
+    SCENE_RATE_LIMIT_POINTS_PER_DAY: PositiveInt = 300
+    SCENE_RATE_LIMIT_BYTES_PER_POINT: PositiveByteSize = ByteSize(128 * 1024)
     # For E2E runs, which create many scenes from one address.
     DISABLE_SCENE_RATE_LIMIT: bool = False
     # Local-only, for hand-testing Google sign-in on bare `localhost`, which
@@ -151,6 +165,31 @@ class EnvConfig(BaseSettings):
                 "Missing configuration required to run a deployment: "
                 + "; ".join(missing)
                 + ". Set IS_DEPLOYMENT=False if this is not a deployment."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _scene_rate_limit_must_allow_the_largest_body(self) -> EnvConfig:
+        """
+        A budget smaller than the cost of one body of the maximum size would
+        refuse the largest scenes however long their authors waited.
+        """
+        largest_cost = (
+            1 + self.DATA_UPLOAD_MAX_MEMORY_SIZE / self.SCENE_RATE_LIMIT_BYTES_PER_POINT
+        )
+        too_small = [
+            f"{name} ({getattr(self, name)})"
+            for name in (
+                "SCENE_RATE_LIMIT_POINTS_PER_MINUTE",
+                "SCENE_RATE_LIMIT_POINTS_PER_DAY",
+            )
+            if getattr(self, name) < largest_cost
+        ]
+        if too_small:
+            raise ValueError(
+                f"{' and '.join(too_small)} must be at least {largest_cost:g}, the "
+                "cost of the largest body: 1 + DATA_UPLOAD_MAX_MEMORY_SIZE / "
+                "SCENE_RATE_LIMIT_BYTES_PER_POINT."
             )
         return self
 
