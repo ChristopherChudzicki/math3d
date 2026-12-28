@@ -29,7 +29,7 @@ def _items(position: str, value: str, coords: str, bound: str) -> list:
 
 def _stored(is_legacy=False) -> Scene:
     scene = SceneFactory.create()
-    items = _items("[1.23456789e-05,1,1]", "4e-16", "[t,2e-9t,r1E1]", "1E150")
+    items = _items("[1.23456789e-05,3e-12,1]", "4e-16", "[t,2e-9t,r1E1]", "1E150")
     # Bypasses the items validator, which wants every property.
     Scene.objects.filter(pk=scene.pk).update(items=items, is_legacy=is_legacy)
     return scene
@@ -49,7 +49,7 @@ def test_forwards_rewrites_each_kind_of_value_in_native_scenes(monkeypatch):
 
     for scene in native:
         assert Scene.objects.get(pk=scene.pk).items == _items(
-            "[0.0000123457,1,1]",
+            "[0.0000123457,0.000000000003,1]",
             "0.0000000000000004",
             "[t,\\left(2\\cdot10^{-9}\\right)t,r1E1]",
             "10^{150}",

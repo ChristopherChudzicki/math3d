@@ -78,7 +78,6 @@ def _written(number: str, style: Style, before: str, after: str | None) -> str:
         return "0"
     if style == "camera":
         number = re.sub(r"0+e", "e", f"{value:.5e}")
-        value = float(number)
     mantissa, _, exponent = number.lower().partition("e")
     mantissa = mantissa.rstrip(".")
     power = int(exponent)

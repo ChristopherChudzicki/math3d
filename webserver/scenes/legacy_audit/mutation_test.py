@@ -62,7 +62,7 @@ DEHYDRATED = {
         "axis-x": {"type": "AXIS", "max": "10"},
     },
     "mathSymbols": {
-        "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2"},
+        "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2e12"},
         "w": {"type": "VARIABLE", "name": "\\sec", "value": "3"},
         # A left side's parentheses, which only the grammar rewrite fences.
         "h": {"type": "VARIABLE", "name": "h(t)", "value": "t"},
