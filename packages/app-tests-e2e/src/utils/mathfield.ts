@@ -64,4 +64,24 @@ const reportedLatex = (mf: Locator) =>
       }),
   );
 
-export { focusCoords, focusEmptyCoords, focusStoredCoords, reportedLatex };
+/** The element inside a math field that has its error and description. */
+const textboxIn = (mf: Locator) => mf.getByRole("textbox");
+
+/**
+ * The texts that describe the textbox of a math field. They are outside its
+ * shadow root, referred to by `ariaDescribedByElements`, which
+ * `toHaveAccessibleDescription` doesn't read.
+ */
+const descriptionsOf = (textbox: Locator) =>
+  textbox.evaluate(
+    (el) => el.ariaDescribedByElements?.map((x) => x.textContent) ?? [],
+  );
+
+export {
+  descriptionsOf,
+  focusCoords,
+  focusEmptyCoords,
+  focusStoredCoords,
+  reportedLatex,
+  textboxIn,
+};

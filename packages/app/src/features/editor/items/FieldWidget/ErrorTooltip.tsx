@@ -21,7 +21,7 @@ interface Props {
   /** The field; it must pass these to its focusable element. */
   children: React.ReactElement<{
     "aria-describedby"?: string;
-    "aria-invalid"?: "true" | "false";
+    "aria-invalid"?: boolean;
   }>;
 }
 
@@ -76,10 +76,10 @@ const spokenError = (message: string | undefined, text: string) => {
  *   focus is elsewhere, and is cleared as soon as the error is fixed. By its
  *   source, NVDA speaks a focused element's description each time it changes,
  *   on top of the announcement.
- * - `announcement`: an error from an edit to this field, once typing pauses or
- *   focus leaves. While typing goes on, the previous one stays. An error from
- *   elsewhere isn't announced: renaming a variable can put one in every field
- *   that uses it.
+ * - `announcement`: an error that appears while the field has focus, once
+ *   typing pauses or focus leaves. While typing goes on, the previous one stays.
+ *   An error that appears without focus isn't announced: renaming a variable
+ *   can put one in every field that uses it.
  */
 const useErrorSpeech = (spoken: string, text: string, isFocused: boolean) => {
   const [description, setDescription] = useState("");
@@ -101,7 +101,6 @@ const useErrorSpeech = (spoken: string, text: string, isFocused: boolean) => {
   return {
     description,
     announcement,
-    onFocus: () => setAnnouncement(""),
     onBlur: () => {
       if (isNews) setAnnouncement(spoken);
     },
@@ -142,15 +141,12 @@ const ErrorTooltip: React.FC<Props> = ({
         setIsFocused.off();
         speech.onBlur();
       }}
-      onFocus={() => {
-        setIsFocused.on();
-        speech.onFocus();
-      }}
+      onFocus={setIsFocused.on}
     >
       {React.cloneElement(children, {
         "aria-describedby": describedBy || undefined,
-        // On a custom element, React writes `true` as "", which means false.
-        "aria-invalid": speech.description ? "true" : "false",
+        // Not before the user is told of the error: half-typed math has one.
+        "aria-invalid": !!(speech.description || speech.announcement),
       })}
       <span id={descriptionId} hidden>
         {speech.description}

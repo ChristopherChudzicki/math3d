@@ -10,7 +10,7 @@ const NAME_ID = "math3d-name";
  * `ariaLabelledByElements`: once a page has read it, Firefox crashes when a
  * script outside the page, such as Playwright's, reads it too.
  */
-const elementsOf = (ids: string | null) =>
+const elementsOf = (ids: string | null | undefined) =>
   (ids ?? "").split(/\s+/).flatMap((id) => document.getElementById(id) ?? []);
 
 /** What the app gives a field as its label, by reference or as text. */
@@ -40,16 +40,18 @@ const setName = (mf: MathfieldElement, latex: string) => {
  * MathLive gives the textbox an `aria-label` and rewrites it on focus, with
  * markup in it or without the math. `aria-labelledby` takes precedence.
  */
-const describeTextbox = (mf: MathfieldElement) => {
+const describeTextbox = (
+  mf: MathfieldElement,
+  describedBy: string | undefined,
+  invalid: React.AriaAttributes["aria-invalid"],
+) => {
   // A MathLive that renames the part only loses this. The E2E tests notice.
   const textbox = mf.shadowRoot?.querySelector("[part=keyboard-sink]");
   if (!textbox) return;
   textbox.setAttribute("aria-labelledby", NAME_ID);
   // By element: an ID can't refer to one outside the shadow root.
-  textbox.ariaDescribedByElements = elementsOf(
-    mf.getAttribute("aria-describedby"),
-  );
-  textbox.ariaInvalid = mf.ariaInvalid;
+  textbox.ariaDescribedByElements = elementsOf(describedBy);
+  textbox.ariaInvalid = String(invalid ?? false);
 };
 
 interface Options {
@@ -64,7 +66,7 @@ interface Options {
 
 /**
  * Lets a screen reader read a field when it gets focus: its label, its math,
- * and the description and invalid state it has from its ARIA attributes.
+ * its description and whether it is invalid.
  *
  * The name doesn't change while the field has focus. By its source, NVDA speaks
  * the focused element's name each time it changes: it would read the whole
@@ -91,7 +93,7 @@ const useTextboxAria = (
 
   useEffect(() => {
     if (!mf || readOnly) return undefined;
-    const describe = () => describeTextbox(mf);
+    const describe = () => describeTextbox(mf, describedBy, invalid);
     describe();
     // MathLive makes a new textbox when the field is moved in the DOM (e.g., a
     // keyed reorder), then fires "mount".

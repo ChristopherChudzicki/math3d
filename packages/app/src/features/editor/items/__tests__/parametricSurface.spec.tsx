@@ -261,7 +261,7 @@ test.each([{ paramIndex: 0 }, { paramIndex: 1 }])(
      * But we only want to display the error with the parameter.
      */
     expect(form.querySelectorAll(".has-error")).toHaveLength(1);
-    // A focused field's aria-invalid waits until focus leaves.
+    // A focused field's aria-invalid waits until typing pauses or focus leaves.
     act(() => paramInput.blur());
     expect(form.querySelectorAll("[aria-invalid=true]")).toHaveLength(1);
 

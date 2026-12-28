@@ -11,8 +11,11 @@ const SPEECH_TAGS = /<\/?(?:break|emphasis|mark|say-as)\b[^<>]*>/g;
 
 const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
 
-/** Not after a backslash: in `\\ne`, a row of `cases` ends and `ne` is a name. */
-const NOT_EQUAL = /(?<!\\)\\neq?(?![a-zA-Z])/g;
+/**
+ * `\ne`, unless its backslash ends a row break: `\\ne` starts a row of `cases`
+ * with the names `n` and `e`, and `\\\ne` starts one with `≠`.
+ */
+const NOT_EQUAL = /(?<=(?:^|[^\\])(?:\\\\)*)\\neq?(?![a-zA-Z])/g;
 
 /**
  * MathLive's spoken form of `latex`, as plain text. MathLive says nothing for

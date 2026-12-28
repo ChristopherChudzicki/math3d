@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import { test } from "@/fixtures/users";
-import { focusCoords } from "@/utils/mathfield";
+import { descriptionsOf, focusCoords } from "@/utils/mathfield";
 import AppPage from "@/utils/pages/AppPage";
 import { getByFieldLabel } from "@/utils/selectors";
 
@@ -23,12 +23,7 @@ const recordAnnouncements = (page: Page) =>
       );
       new Set(regions).forEach((region) => {
         if (!region) return;
-        // Not `textContent`, which has the typeset math next to its spoken form.
-        const spoken = region.cloneNode(true) as Element;
-        spoken.querySelectorAll("[aria-hidden=true]").forEach((el) => {
-          el.remove();
-        });
-        const text = spoken.textContent?.trim();
+        const text = region.textContent?.trim();
         if (text) announced.push(text);
       });
     }).observe(document, {
@@ -74,29 +69,34 @@ const chromiumFocus = async (page: Page) => {
 
 /**
  * Expects a screen reader to read this for the math field that has focus:
- * `name`, and its `error` if it has one.
+ * `name`, its `error` if it has one, and whether it is invalid.
  */
-const expectRead = async (page: Page, name: string, error = "") => {
+const expectRead = async (
+  page: Page,
+  name: string,
+  error = "",
+  isInvalid = !!error,
+) => {
   const focused = focusedIn(page);
-  const invalid = error ? "true" : "false";
+  const invalid = String(isInvalid);
   await expect(focused).toHaveAccessibleName(name);
   await expect(focused).toHaveAttribute("aria-invalid", invalid);
-  // The description is an element outside the shadow root, referred to by
-  // `ariaDescribedByElements`, which `toHaveAccessibleDescription` doesn't read.
   await expect
-    .poll(() =>
-      focused.evaluate(
-        (el) => el.ariaDescribedByElements?.map((x) => x.textContent) ?? [],
-      ),
-    )
+    .poll(() => descriptionsOf(focused))
     .toEqual(error ? [expect.stringContaining(error)] : []);
+  // By its source, NVDA reads the group around the focused element first, with
+  // its description: an error on both is read twice.
+  const group = page.locator("math-field", { has: page.locator(":focus") });
+  await expect(group).toHaveCount(1);
+  await expect(group).not.toHaveAttribute("aria-describedby");
+  await expect(group).not.toHaveAttribute("aria-invalid");
   if (page.context().browser()?.browserType().name() === "chromium") {
     await expect
       .poll(() => chromiumFocus(page))
       .toEqual({
         role: "textbox",
         name,
-        description: expect.stringContaining(error),
+        description: error ? expect.stringContaining(error) : "",
         invalid,
       });
   }
@@ -117,12 +117,19 @@ test("A math field's error is announced when typing pauses, and not after each k
   await page.clock.runFor(900);
   await page.keyboard.press("q");
   await page.clock.runFor(900);
+  // `[1,2,3]+2q` has the same error as `[1,2,3]+q`.
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("2");
+  await page.clock.runFor(900);
   await expect(page.getByRole("tooltip")).toHaveText(/^Undefined symbol/);
   expect(await announcements(page)).toEqual([]);
+  await expect(focusedIn(page)).toHaveAttribute("aria-invalid", "false");
   await page.clock.runFor(200);
   expect(await announcements(page)).toEqual(["Undefined symbol 'Q'"]);
 
   // Fixing it leaves nothing to announce.
+  await page.keyboard.press("End");
+  await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
   await page.clock.runFor(2000);
@@ -157,6 +164,17 @@ test("An error already in a math field is read, not announced, when focus return
   await expectRead(page, "Coordinates: 1 plus", "Unexpected end");
   await page.clock.runFor(2000);
   expect(await announcements(page)).toEqual([]);
+
+  // Another error, and then the first again, are both news.
+  await page.keyboard.press("End");
+  await page.keyboard.press("q");
+  await page.clock.runFor(1100);
+  await page.keyboard.press("Backspace");
+  await page.clock.runFor(1100);
+  expect(await announcements(page)).toEqual([
+    "Undefined symbol 'Q'",
+    expect.stringContaining("Unexpected end"),
+  ]);
 });
 
 // A screen reader's cursor scrolls to what it reads.
@@ -214,7 +232,7 @@ test("A focused math field is read with its label and its math, however focus re
 
 // By its source, NVDA speaks the focused element's name and description each
 // time they change.
-test("What a math field is read as doesn't change while it has focus, but for a fixed error", async ({
+test("A math field's name and description don't change while it has focus, but for a fixed error", async ({
   page,
   prepareScene,
 }) => {
@@ -229,7 +247,7 @@ test("What a math field is read as doesn't change while it has focus, but for a 
   await recordAnnouncements(page);
   await page.keyboard.type("+q", { delay: 50 });
   await expect.poll(() => announcements(page)).toHaveLength(1);
-  await expectRead(page, name);
+  await expectRead(page, name, "", true);
 
   await getByFieldLabel(page, "Description").last().focus();
   await mf.focus();
