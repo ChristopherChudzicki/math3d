@@ -4201,7 +4201,7 @@ __metadata:
     "@playwright/test": "npm:^1.65.2"
     "@types/node": "npm:^26.6.11"
     "@types/three": "npm:^0.146.0"
-    envalid: "npm:^8.2.0"
+    envalid: "npm:^9.0.0"
     eslint: "npm:^8.57.1"
     mathlive: "npm:@math3d/math-live@0.111.4-math3d.6"
     sharp: "npm:^0.35.6"
@@ -5366,12 +5366,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"envalid@npm:^8.2.0":
-  version: 8.2.0
-  resolution: "envalid@npm:8.2.0"
-  dependencies:
-    tslib: "npm:2.8.1"
-  checksum: 10/46bb91c8a0cfe3755d17be8c4e82a5872abf4679dafe3659883c74a205d39b7317304b3cc7a5e5589fadb48bf4ccfbad2919616d86d392a1b7cb06ba3b5abf1e
+"envalid@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "envalid@npm:9.0.0"
+  checksum: 10/3d28642d0c0918aa9382d2e83b44e195fda5ac77cdefe26ed3046123701afc75d67bbd19802471b30c097b3587e2cc38e95f5c8268315af9cff5f50b5dcb7df1
   languageName: node
   linkType: hard
 
@@ -10373,17 +10371,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:2.8.1, tslib@npm:^2.0.0, tslib@npm:^2.1.0, tslib@npm:^2.4.0":
-  version: 2.8.1
-  resolution: "tslib@npm:2.8.1"
-  checksum: 10/3e2e043d5c2316461cb54e5c7fe02c30ef6dccb3384717ca22ae5c6b5bc95232a6241df19c622d9c73b809bea33b187f6dbc73030963e29950c2141bc32a79f7
-  languageName: node
-  linkType: hard
-
 "tslib@npm:^1.8.1":
   version: 1.14.1
   resolution: "tslib@npm:1.14.1"
   checksum: 10/7dbf34e6f55c6492637adb81b555af5e3b4f9cc6b998fb440dac82d3b42bdc91560a35a5fb75e20e24a076c651438234da6743d139e4feabf0783f3cdfe1dddb
+  languageName: node
+  linkType: hard
+
+"tslib@npm:^2.0.0, tslib@npm:^2.1.0, tslib@npm:^2.4.0":
+  version: 2.8.1
+  resolution: "tslib@npm:2.8.1"
+  checksum: 10/3e2e043d5c2316461cb54e5c7fe02c30ef6dccb3384717ca22ae5c6b5bc95232a6241df19c622d9c73b809bea33b187f6dbc73030963e29950c2141bc32a79f7
   languageName: node
   linkType: hard
 
