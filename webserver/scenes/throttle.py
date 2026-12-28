@@ -6,6 +6,7 @@ from time import time
 import sentry_sdk
 from django.conf import settings
 from django.core.cache import cache
+from django.db import connection
 from django.http import HttpRequest
 from django.utils.crypto import salted_hmac
 from ninja.throttling import BaseThrottle
@@ -19,10 +20,12 @@ DAY = 24 * 60 * MINUTE
 
 # A request costs 1 point, plus 1 for each BYTES_PER_POINT of its body.
 BYTES_PER_POINT = 128 * 1024
-POINTS_PER_MINUTE = 30
-POINTS_PER_DAY = 300
+# Name, seconds and points. The day comes first: when both are used up, its wait
+# is usually the longer.
+LIMITS = [("day", DAY, 300), ("minute", MINUTE, 30)]
 
-# https://www.cloudflare.com/ips/
+# https://www.cloudflare.com/ips/. People arriving through a range missing here
+# share Cloudflare's address, and so a budget.
 CLOUDFLARE_NETWORKS = [
     ip_network(network)
     for network in [
@@ -79,23 +82,12 @@ def _keyed_hash(purpose: str, address: str) -> str:
     ).hexdigest()
 
 
-def _seconds_until_affordable(
-    history: list[tuple[float, float]],
-    cost: float,
-    now: float,
-    window: int,
-    budget: int,
-) -> float:
-    """0 if `cost` fits the budget now. `history` holds (time, cost), oldest first."""
-    recent = [(then, spent) for then, spent in history if then > now - window]
-    excess = sum(spent for _, spent in recent) + cost - budget
-    wait = 0.0
-    for then, spent in recent:
-        if excess <= 0:
-            break
-        excess -= spent
-        wait = then + window - now
-    return wait
+def _delete_expired_rows() -> None:
+    """Django deletes an expired row only when its key is read again or the table
+    is full, and each of the throttle's rows holds the times of one address's
+    saves."""
+    with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM django_cache WHERE expires < now()")
 
 
 class SceneCreationThrottle(BaseThrottle):
@@ -113,34 +105,41 @@ class SceneCreationThrottle(BaseThrottle):
         now = time()
         address = client_address(request)
         body_bytes = int(request.headers.get("Content-Length") or 0)
-        # Past the cap the body is refused unread.
-        costly_bytes = min(body_bytes, settings.DATA_UPLOAD_MAX_MEMORY_SIZE)
-        cost = 1 + costly_bytes / BYTES_PER_POINT
+        max_bytes = settings.DATA_UPLOAD_MAX_MEMORY_SIZE
+        # A body over the maximum is refused unread, so its size costs no more.
+        cost = 1 + min(body_bytes, max_bytes) / BYTES_PER_POINT
 
         key = f"scene_creation:{_keyed_hash('budget', address)}"
         history = [entry for entry in cache.get(key, []) if entry[0] > now - DAY]
-        day_wait = _seconds_until_affordable(history, cost, now, DAY, POINTS_PER_DAY)
-        minute_wait = _seconds_until_affordable(
-            history, cost, now, MINUTE, POINTS_PER_MINUTE
-        )
-        self._wait = max(day_wait, minute_wait)
-        if not self._wait:
-            cache.set(key, [*history, (now, cost)], DAY)
-            return True
+        for limit, window, budget in LIMITS:
+            recent = [(then, spent) for then, spent in history if then > now - window]
+            if sum(spent for _, spent in recent) + cost <= budget:
+                continue
+            # When the oldest save expires. A larger save than that one may have
+            # to wait longer.
+            self._wait = recent[0][0] + window - now
+            sentry_sdk.metrics.count(
+                REFUSED_METRIC,
+                1,
+                attributes={
+                    "limit": limit,
+                    "path": request.path,
+                    "body_bytes": body_bytes,
+                    "by_token": has_bearer_token(request),
+                    # Changes every day, so it can't follow anyone from one to
+                    # the next.
+                    "client": _keyed_hash(f"sentry.{now // DAY}", address),
+                },
+            )
+            if body_bytes <= max_bytes:
+                # Read it: gunicorn resets a connection whose body is unread,
+                # and the client may never see the 429.
+                _ = request.body
+            return False
 
-        sentry_sdk.metrics.count(
-            REFUSED_METRIC,
-            1,
-            attributes={
-                "limit": "day" if day_wait else "minute",
-                "path": request.path,
-                "body_bytes": body_bytes,
-                "by_token": has_bearer_token(request),
-                # Changes every day, so it can't follow anyone from one to the next.
-                "client": _keyed_hash(f"sentry.{now // DAY}", address),
-            },
-        )
-        return False
+        cache.set(key, [*history, (now, cost)], DAY)
+        _delete_expired_rows()
+        return True
 
     def wait(self) -> float:
         return self._wait

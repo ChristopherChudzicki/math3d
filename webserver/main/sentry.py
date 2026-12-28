@@ -28,7 +28,8 @@ def init_sentry(**options: Any) -> None:
     """`sentry_sdk.init` with what this app sends; the test fixture uses it too."""
     sentry_sdk.init(
         integrations=[
-            # Cache keys can embed client IPs (ninja's throttle keys do).
+            # Cache keys can identify a client: allauth's rate limits put the IP
+            # in theirs, and scenes/throttle.py a hash of it.
             DjangoIntegration(cache_spans=False),
             # Only errors become events. Warnings, such as rejected sign-in
             # input anyone can send, stay breadcrumbs.
@@ -48,12 +49,12 @@ def init_sentry(**options: Any) -> None:
             # A string local named for the user or the email may hold the address.
             "stack_frame_variables": {"mode": "denylist", "terms": ["user", "email"]},
         },
-        before_send=drop_sign_in_frame_locals,
+        before_send=drop_sensitive_frame_locals,
         **options,
     )
 
 
-def drop_sign_in_frame_locals(event, hint):
+def drop_sensitive_frame_locals(event, hint):
     """Sentry `before_send`: strip frame locals from events raised while
     serving a sign-in or OAuth server request, or inside the OAuth server's or
     the throttle's code on any route.

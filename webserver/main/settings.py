@@ -381,9 +381,10 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
-        # Past this many rows a write evicts a third of them, pending device
-        # codes included. Anyone can add two rows by asking for a code, and one
-        # per address by creating a scene (scenes/throttle.py).
+        # Past this many live rows a write evicts the third with the lowest
+        # keys, which includes every pending device code. Anyone can add two
+        # rows by asking for a code, and one per address by creating a scene
+        # (scenes/throttle.py).
         # Django's default is 300.
         "OPTIONS": {"MAX_ENTRIES": 10_000},
     }

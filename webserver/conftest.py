@@ -61,3 +61,22 @@ def sentry_events(_sentry_capture):
 def sentry_envelopes(_sentry_capture):
     """Everything that would leave for Sentry, spans included once flushed."""
     return _sentry_capture[0]
+
+
+@pytest.fixture
+def sentry_counts(sentry_envelopes):
+    """Reads the attributes of each count of a metric, as they would leave for
+    Sentry."""
+
+    def read(metric_name: str) -> list[dict]:
+        sentry_sdk.flush()
+        return [
+            {name: value["value"] for name, value in metric["attributes"].items()}
+            for envelope in sentry_envelopes
+            for item in envelope.items
+            if item.type == "trace_metric"
+            for metric in item.payload.json["items"]
+            if metric["name"] == metric_name
+        ]
+
+    return read

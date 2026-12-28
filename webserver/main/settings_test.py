@@ -14,7 +14,7 @@ from main.origins import (
     csrf_trusted_origins,
     dev_cors_allowed_origins,
 )
-from main.sentry import drop_sign_in_frame_locals
+from main.sentry import drop_sensitive_frame_locals
 from main.test_settings import (
     isolate_environ,
     require_postgres,
@@ -502,7 +502,7 @@ def test_sentry_initialized_with_full_tracing(monkeypatch):
     assert kwargs["environment"] == "production"
     assert kwargs["release"] == "1.2.3"
     assert kwargs["dsn"] == "https://abc123@o1.ingest.sentry.io/42"
-    assert kwargs["before_send"] is drop_sign_in_frame_locals
+    assert kwargs["before_send"] is drop_sensitive_frame_locals
 
 
 def test_isolate_environ_pins_the_suites_environment():

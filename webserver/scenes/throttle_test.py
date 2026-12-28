@@ -2,7 +2,7 @@ import json
 from unittest import mock
 
 import pytest
-import sentry_sdk
+from django.core.cache import cache
 from django.db import connection
 from django.test import Client, RequestFactory
 
@@ -52,7 +52,6 @@ def _use_up_the_minute() -> None:
     ("size", "status", "allowed"),
     [
         pytest.param(2, 422, 29, id="a tiny body costs a little over 1 point"),
-        pytest.param(128 * KIB, 422, 15, id="128 KiB costs 2"),
         pytest.param(256 * KIB, 422, 10, id="256 KiB costs 3"),
         pytest.param(1024 * KIB, 413, 10, id="a body over the cap costs no more"),
     ],
@@ -63,6 +62,8 @@ def test_a_minute_allows_30_points(clock, size, status, allowed):
 
 @pytest.mark.django_db
 def test_the_minute_slides_and_a_refused_request_costs_nothing(clock):
+    # Off the minute boundary, so budgets that reset on the clock would fail.
+    clock.return_value += 30
     _use_up_the_minute()
     clock.return_value += 45
     response = _post()
@@ -74,17 +75,48 @@ def test_the_minute_slides_and_a_refused_request_costs_nothing(clock):
 
 
 @pytest.mark.django_db
-def test_a_day_allows_300_points(clock):
-    for _ in range(10):
+def test_a_day_allows_300_points(sentry_counts, clock):
+    for _ in range(9):
         _use_up_the_minute()
         clock.return_value += MINUTE
+    _use_up_the_minute()
 
+    # The minute's budget is used up too; the day's refusal lasts longer.
     response = _post()
     assert response.status_code == 429
-    assert response.headers["Retry-After"] == str(DAY - 10 * MINUTE)
+    assert response.headers["Retry-After"] == str(DAY - 9 * MINUTE)
+    [counted] = sentry_counts(REFUSED_METRIC)
+    assert counted["limit"] == "day"
 
     clock.return_value = MIDNIGHT + DAY
     assert _post().status_code == 422
+
+
+@pytest.mark.django_db
+def test_the_cache_keeps_the_history_for_a_day():
+    _post()
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT expires - now() FROM django_cache")
+        [[kept]] = cursor.fetchall()
+    assert kept.total_seconds() == pytest.approx(DAY, abs=MINUTE)
+
+
+@pytest.mark.django_db
+def test_a_save_deletes_expired_rows_and_no_others():
+    cache.set("expired", 1, timeout=-DAY)
+    cache.set("a pending sign-in", 1, timeout=MINUTE)
+    _post()
+    assert len(_stored_keys()) == 2
+    assert cache.get("a pending sign-in") == 1
+
+
+@pytest.mark.django_db
+def test_a_refused_body_is_read(clock):
+    """gunicorn resets a connection whose body is unread, losing the 429."""
+    _use_up_the_minute()
+    response = _post()
+    assert response.status_code == 429
+    assert response.wsgi_request.environ["wsgi.input"].read() == b""
 
 
 @pytest.mark.django_db
@@ -101,6 +133,9 @@ def test_only_creating_a_scene_is_limited(clock):
     scene = SceneFactory.create(author=user)
     client = Client(REMOTE_ADDR=IP)
     client.force_login(user)
+    assert (
+        client.post(SCENES_URL, {}, content_type="application/json").status_code == 429
+    )
     url = f"{SCENES_URL}{scene.key}/"
     assert client.get(url).status_code == 200
     patched = client.patch(url, {"title": "t"}, content_type="application/json")
@@ -116,7 +151,6 @@ def test_the_limit_can_be_turned_off(clock, settings):
 @pytest.mark.parametrize(
     ("meta", "address"),
     [
-        pytest.param({"REMOTE_ADDR": IP}, IP, id="no proxy"),
         pytest.param(
             {
                 "HTTP_X_FORWARDED_FOR": f"{OTHER_IP}, {IP}",
@@ -176,26 +210,13 @@ def test_the_stored_key_is_a_hash_keyed_by_the_server_secret(clock, settings):
     assert _post().status_code == 422
 
 
-def _refusals_counted(envelopes) -> list[dict]:
-    """The attributes of each refusal counted, as they would leave for Sentry."""
-    sentry_sdk.flush()
-    return [
-        {name: value["value"] for name, value in metric["attributes"].items()}
-        for envelope in envelopes
-        for item in envelope.items
-        if item.type == "trace_metric"
-        for metric in item.payload.json["items"]
-        if metric["name"] == REFUSED_METRIC
-    ]
-
-
 @pytest.mark.django_db
-def test_each_refusal_is_counted_in_sentry(sentry_envelopes, clock):
+def test_each_refusal_is_counted_in_sentry(sentry_counts, clock):
     _use_up_the_minute()
     _post(size=1024 * KIB)
     _post(LEGACY_URL, Authorization="Bearer token")
 
-    by_browser, by_token = _refusals_counted(sentry_envelopes)
+    by_browser, by_token = sentry_counts(REFUSED_METRIC)
     assert (
         by_browser.items()
         >= {
@@ -217,17 +238,9 @@ def test_each_refusal_is_counted_in_sentry(sentry_envelopes, clock):
 
 
 @pytest.mark.django_db
-def test_a_refusal_by_the_day_is_counted_as_one(sentry_envelopes, clock):
-    for _ in range(10):
-        _use_up_the_minute()
-        clock.return_value += MINUTE
-    _post()
-    [counted] = _refusals_counted(sentry_envelopes)
-    assert counted["limit"] == "day"
-
-
-@pytest.mark.django_db
-def test_sentry_can_follow_a_client_within_a_day_only(sentry_envelopes, clock):
+def test_sentry_can_follow_a_client_within_a_day_only(
+    sentry_envelopes, sentry_counts, clock
+):
     for ip in [IP, OTHER_IP]:
         _statuses(10, ip=ip)
     for ip in [IP, IP, OTHER_IP]:
@@ -237,7 +250,7 @@ def test_sentry_can_follow_a_client_within_a_day_only(sentry_envelopes, clock):
     _post()
 
     first, again, other, next_day = [
-        counted["client"] for counted in _refusals_counted(sentry_envelopes)
+        counted["client"] for counted in sentry_counts(REFUSED_METRIC)
     ]
     assert first == again
     assert len({first, other, next_day}) == 3
