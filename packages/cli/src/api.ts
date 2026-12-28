@@ -28,10 +28,22 @@ const client = ({
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   });
 
+/** In minutes or hours, rounded up. */
+const roughly = (seconds: number): string =>
+  seconds > 60 * 60
+    ? `${Math.ceil(seconds / 60 / 60)} h`
+    : `${Math.ceil(seconds / 60)} min`;
+
 function refusal(response: Response, error: unknown): ReportedError {
   if (response.status === 401) {
     return new ReportedError(
       "Your sign-in is no longer valid. Run `math3d auth login` again.",
+    );
+  }
+  const retryAfter = response.headers.get("Retry-After");
+  if (response.status === 429 && retryAfter) {
+    return new ReportedError(
+      `Too many scenes were created from this address. Try again in about ${roughly(Number(retryAfter))}.`,
     );
   }
   return new ReportedError(
