@@ -11,6 +11,9 @@ from scenes.legacy_audit.normalize import equivalence, name_rewritten, rewritten
         ("1", 1, "number_vs_string"),
         ("[0.5, -2.0, 0.5]", "[0.5000000000001, -2, 0.5]", "numeric_tolerance"),
         (["x", "y"], ["x", "y"], "exact"),
+        # A slider's value is a plain decimal; `rewritten` writes a power.
+        ("10^{12}", "1000000000000", "numeric_tolerance"),
+        ("[10^{-9},1.5\\cdot10^{12}]", "[1e-09,1.5e+12]", "numeric_tolerance"),
     ],
 )
 def test_equivalent_values(expected, actual, kind):
@@ -23,6 +26,7 @@ def test_equivalent_values(expected, actual, kind):
         ("x^2", "x^3"),
         ("[0, -2, 0.5]", "[0.5, -2, 0.5]"),
         ("xy", "yz"),
+        ("210^{3}", "21000"),
         (True, "true"),
         (False, 0),
         (["u", "v"], ["v", "u"]),
