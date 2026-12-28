@@ -90,13 +90,17 @@ const useTextboxAria = (
 ) => {
   useEffect(() => {
     if (!mf) return undefined;
-    const update = () => setName(mf, labelText(label, labelledBy), value);
-    if (document.activeElement !== mf) update();
+    const name = (latex: string) =>
+      setName(mf, labelText(label, labelledBy), latex);
+    if (document.activeElement !== mf) name(value);
+    // The field's own value: `value` can be a render behind it.
+    const onFocusOut = () => name(mf.getValue());
     // Not the field's "blur", which doesn't fire when focus goes to MathLive's
-    // context menu, inside the shadow root, and comes back.
+    // context menu, inside the shadow root. The name is set as focus goes to
+    // the menu, so an edit made from the menu reaches it when focus leaves.
     const root = mf.shadowRoot;
-    root?.addEventListener("focusout", update);
-    return () => root?.removeEventListener("focusout", update);
+    root?.addEventListener("focusout", onFocusOut);
+    return () => root?.removeEventListener("focusout", onFocusOut);
   }, [mf, value, label, labelledBy]);
 
   useEffect(() => {
