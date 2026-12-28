@@ -42,12 +42,7 @@ import styles from "./SceneActions.module.css";
 const SAVE_FAILED = "Couldn’t save your changes. Try again.";
 
 type Action =
-  | "share"
-  | "save-new"
-  | "save"
-  | "save-copy"
-  | "copy-link"
-  | "duplicate";
+  "share" | "save-new" | "save" | "save-copy" | "copy-link" | "duplicate";
 
 // `icon` is phone only; desktop shows labels alone.
 const ACTIONS: Record<Action, { label: string; icon: typeof saveIcon }> = {

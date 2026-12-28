@@ -19,10 +19,7 @@ const { actions: itemActions } = sceneSlice;
  * - `"failed"`: anything else, plausibly our bug.
  */
 type SceneUnavailableStatus =
-  | "offline"
-  | "not-found"
-  | "unreachable"
-  | "failed";
+  "offline" | "not-found" | "unreachable" | "failed";
 
 type SceneLoad = {
   status: "loading" | "ready" | SceneUnavailableStatus;

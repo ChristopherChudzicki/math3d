@@ -32,8 +32,7 @@ export const summarize = (
   },
   pass1Flags: string[],
   pass2:
-    | { verdict: string; clusters?: string[]; pairs?: unknown[] }
-    | undefined,
+    { verdict: string; clusters?: string[]; pairs?: unknown[] } | undefined,
   realRoot = false,
 ): SceneSummary => {
   const items = legacy.migrated?.items ?? [];

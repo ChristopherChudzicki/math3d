@@ -5,6 +5,6 @@ import { DetailedAssignmentError } from "@math3d/parser";
  * that side's error, or the left side's when only the left has one.
  */
 const rhsError = (error?: Error): Error | undefined =>
-  error instanceof DetailedAssignmentError ? error.rhs ?? error.lhs : error;
+  error instanceof DetailedAssignmentError ? (error.rhs ?? error.lhs) : error;
 
 export default rhsError;

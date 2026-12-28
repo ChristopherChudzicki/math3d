@@ -16,8 +16,7 @@ const build = (
   shading: Shading,
 ) => {
   const builder = builders[spec.kind] as
-    | ((s: GraphicSpec, t: Transparency, sh: Shading) => Graphic)
-    | undefined;
+    ((s: GraphicSpec, t: Transparency, sh: Shading) => Graphic) | undefined;
   return builder?.(spec, transparency, shading) ?? null;
 };
 

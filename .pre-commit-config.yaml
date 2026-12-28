@@ -63,10 +63,13 @@ repos:
         args: [--no-progress, --offline, --min-severity=medium]
   - repo: local
     hooks:
+      # `yarn`, not `npx`: `yarn install` can leave node_modules/.bin/prettier
+      # non-executable after an upgrade. npx then fails, or runs another version
+      # from a parent folder.
       - id: prettier
         name: prettier
-        entry: npx prettier --write --no-error-on-unmatched-pattern
-        language: node
+        entry: yarn prettier --write --no-error-on-unmatched-pattern
+        language: system
         types_or:
           [
             javascript,
@@ -89,6 +92,6 @@ repos:
       # `check-json` cannot be used here, as it rejects comments.
       - id: prettier-jsonc
         name: prettier (jsonc)
-        entry: npx prettier --write --no-error-on-unmatched-pattern
-        language: node
+        entry: yarn prettier --write --no-error-on-unmatched-pattern
+        language: system
         files: \.jsonc$

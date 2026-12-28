@@ -37,8 +37,7 @@ if (rawLimit !== undefined && !(Number.isInteger(limit) && limit > 0)) {
   throw new Error(`LEGACY_EVAL_NEXT_LIMIT must be a positive integer`);
 }
 const convention = process.env.LEGACY_EVAL_NEXT_CONVENTION as
-  | Convention
-  | undefined;
+  Convention | undefined;
 if (convention && !Object.hasOwn(CONVENTIONS, convention)) {
   throw new Error(`Unknown LEGACY_EVAL_NEXT_CONVENTION: ${convention}`);
 }

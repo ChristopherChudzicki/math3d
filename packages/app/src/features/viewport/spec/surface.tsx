@@ -48,9 +48,7 @@ const SURFACE_PROPS = [
 ] as const;
 
 type SurfaceItem =
-  | MIT.ParametricSurface
-  | MIT.ExplicitSurface
-  | MIT.ExplicitSurfacePolar;
+  MIT.ParametricSurface | MIT.ExplicitSurface | MIT.ExplicitSurfacePolar;
 
 type XYZ = (u: number, v: number) => Coords;
 

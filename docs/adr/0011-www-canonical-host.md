@@ -82,6 +82,9 @@ _Opinion (owner's):_ complicated, potentially dangerous, hard to monitor, and mo
 - **Cloudflare redirect rules answering `302`,** as `math3d.org` does today. No code, but a weaker signal to search engines than a `301`.
 
 [^lifetime]: Chromium gives a `301` without freshness headers an unlimited lifetime, and WebKit one year (both read from source). The entry goes when the cache evicts it for space, the user clears browsing data, or the cache is reset.
+
 [^test]: Measured on 2026-11-25 and 2026-11-26 with fresh profiles against a local server answering for `.localhost` hostnames over plain HTTP, with entries minutes old: Google Chrome 158 driven by Playwright, Firefox 155 headless, Safari 27.0.1 in a `safaridriver` automation window. Not tested: HTTPS, real hostnames, a reload on Chrome's error page.
+
 [^probe]: Chrome 158: it misses a `301` cached by a click from another site, which Chromium keys separately, and it reports stale redirects such as today's `302`.
+
 [^traffic]: Cloudflare "Top hosts", a single reading whose window was not noted: `www.math3d.org` 8.51k requests, `math3d.org` 1.34k, `next.math3d.org` 635, `old.math3d.org` 160. A `www` visit is many requests and a `math3d.org` visit is one redirect, but bots inflate the `math3d.org` count.

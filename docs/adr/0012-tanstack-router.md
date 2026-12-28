@@ -230,6 +230,7 @@ is logged and dropped, never thrown.**
 - **The swap can't be staged:** two routers can't both own the URL.
 
 [^merge]: `router-core` `matchRoutesInternal`: `{ ...parentSearch, ...strictSearch }`.
+
 [^serializer]:
     `defaultStringifySearch = stringifySearchWith(JSON.stringify, JSON.parse)`
     (`router-core/src/searchParams.ts`). A string-typed value that parses as
