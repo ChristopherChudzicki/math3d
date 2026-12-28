@@ -8,7 +8,7 @@ import link2 from "@iconify-icons/lucide/link-2";
 import classNames from "classnames";
 import { Popover } from "@/ui/Popover";
 import { MathText } from "@/ui/MathLive";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import { visibilityMode } from "@/store/scene/state/util";
 import { useMathErrors } from "@/store/scene/evaluation/mathScope";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -67,7 +67,7 @@ const VisibilityBadge: React.FC<{ item: MathGraphic }> = ({ item }) => {
           <Popover.Description className={styles.text}>
             {badge.text}
           </Popover.Description>
-          <ReadonlyMathField
+          <StaticMath
             className={styles.expression}
             value={item.properties.calculatedVisibility}
           />

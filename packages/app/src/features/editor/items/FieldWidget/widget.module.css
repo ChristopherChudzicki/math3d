@@ -97,7 +97,30 @@ textarea.field-widget-input {
   width: 250px;
 }
 
-.readonly-mathfield {
-  border: none;
-  outline: none;
+.static-math {
+  position: relative;
+  /* A <math-field>'s own padding and text size (globals.css), so that the math
+     lines up with the fields beside it. */
+  padding: 6px 7px 6px 5px;
+  font-size: 1.25rem;
+}
+
+.typeset {
+  /* Not inline: a line box would add its own height around the math. */
+  display: flex;
+}
+/* MathLive makes its markup unselectable. */
+.typeset :global(.ML__latex) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* `\text{}` in the app's text size, as in MathField. */
+.typeset :global(.ML__text) {
+  font-size: 0.8em;
+}
+
+/* Keeps the spoken form out of a copied selection. */
+.spoken {
+  -webkit-user-select: none;
+  user-select: none;
 }

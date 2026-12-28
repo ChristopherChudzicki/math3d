@@ -18,7 +18,7 @@ import {
   useMathItemResults,
 } from "@/store/scene/evaluation/mathScope";
 import ItemTemplate from "@/features/editor/items/templates/ItemTemplate";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import { MathItemForm } from "./interfaces";
 import styles from "./Variable.module.css";
 
@@ -44,7 +44,7 @@ const ValueDisplay: React.FC<ValueDisplayProps> = ({ item, className }) => {
   const { value } = useMathItemResults(mathScope, item, valueNames);
   const latex = toLaTeX(value);
   if (!latex) return null;
-  return <ReadonlyMathField className={className} value={latex} />;
+  return <StaticMath className={className} value={latex} />;
 };
 
 const Variable: MathItemForm<MIT.Variable> = ({ item }) => {

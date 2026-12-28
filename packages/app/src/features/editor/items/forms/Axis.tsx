@@ -10,7 +10,7 @@ import FieldWidget, {
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathErrors } from "@/store/scene/evaluation/mathScope";
 import ItemTemplate from "@/features/editor/items/templates/ItemTemplate";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import rhsError from "@/features/editor/items/FieldWidget/rhsError";
 import { MathItemForm } from "./interfaces";
 import styles from "./Axis.module.css";
@@ -31,7 +31,7 @@ const Axis: MathItemForm<MIT.Axis> = ({ item }) => {
       <div className={styles.row}>
         <div className={styles.labeledGroup}>
           <span className={styles.label}>{configProps.axis.label}</span>
-          <ReadonlyMathField value={item.properties.axis} />
+          <StaticMath value={item.properties.axis} />
         </div>
         {mainRow.map((name) => (
           <div key={name} className={styles.labeledGroup}>

@@ -1,18 +1,12 @@
 import "./mathlive";
 
-import { convertLatexToMarkup, convertLatexToSpeakableText } from "mathlive";
+import { convertLatexToMarkup } from "mathlive";
 import classNames from "classnames";
 import React from "react";
 import { isTypesettable, LATEX_SPAN } from "@math3d/parser";
 import * as u from "@/util/styles/utils.module.css";
 import * as styles from "./MathText.module.css";
-
-/** MathLive's spoken form of `latex`, without the SSML breaks it adds. */
-const spoken = (latex: string): string =>
-  convertLatexToSpeakableText(latex)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+import spoken from "./spoken";
 
 /**
  * MathLive's markup of `latex`; none if it isn't typesettable. A shared scene's
