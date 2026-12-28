@@ -247,6 +247,19 @@ describe("Variable Slider", () => {
     expect(valueUpdates.at(-1)).toBe(0.25);
   });
 
+  test("Stepping stores a tiny value without an exponent", async () => {
+    const { el, item, store } = await setupTest({
+      fps: "10",
+      duration: "1",
+      range: range("0", "0.000001"),
+      value: valueObj("X=0"),
+    });
+    await user.click(el.btnIncrement);
+    expect(store.getState().scene.items[item.id].properties).toMatchObject({
+      value: valueObj("X=+0.0000001"),
+    });
+  });
+
   /**
    * Skipping this for now. @testing-library/user-event seems not to trigger
    * change events on range inputs when arrow keys are pressed.
