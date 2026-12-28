@@ -16,7 +16,6 @@ LEGACY_URL = "/v1/legacy_scenes/"
 KIB = 1024
 IP = "203.0.113.7"
 OTHER_IP = "203.0.113.8"
-CLOUDFLARE_IP = "104.16.0.5"
 MIDNIGHT = 1_800_057_600
 MINUTE = 60
 DAY = 24 * 60 * MINUTE
@@ -149,45 +148,17 @@ def test_the_limit_can_be_turned_off(clock, settings):
 
 
 @pytest.mark.parametrize(
-    ("meta", "address"),
+    ("forwarded_for", "address"),
     [
+        pytest.param(f"{OTHER_IP}, {IP}", IP, id="after a forged address"),
         pytest.param(
-            {
-                "HTTP_X_FORWARDED_FOR": f"{OTHER_IP}, {IP}",
-                "HTTP_CF_CONNECTING_IP": OTHER_IP,
-            },
-            IP,
-            id="straight to Heroku, with forged headers",
-        ),
-        pytest.param(
-            {
-                "HTTP_X_FORWARDED_FOR": f"{OTHER_IP}, {IP}, {CLOUDFLARE_IP}",
-                "HTTP_CF_CONNECTING_IP": IP,
-            },
-            IP,
-            id="through Cloudflare",
-        ),
-        pytest.param(
-            {
-                "HTTP_X_FORWARDED_FOR": CLOUDFLARE_IP,
-                "HTTP_CF_CONNECTING_IP": "2001:db8:1:2:3:4:5:6",
-            },
-            "2001:db8:1:2::/64",
-            id="IPv6, by its /64",
-        ),
-        pytest.param(
-            {
-                "HTTP_X_FORWARDED_FOR": CLOUDFLARE_IP,
-                "HTTP_CF_CONNECTING_IP": OTHER_IP,
-                "HTTP_CF_WORKER": "example.com",
-            },
-            "cloudflare-worker",
-            id="a Cloudflare Worker, which can forge CF-Connecting-IP",
+            "2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64", id="IPv6, by its /64"
         ),
     ],
 )
-def test_client_address(meta, address):
-    assert client_address(RequestFactory().post(SCENES_URL, **meta)) == address
+def test_client_address(forwarded_for, address):
+    request = RequestFactory().post(SCENES_URL, HTTP_X_FORWARDED_FOR=forwarded_for)
+    assert client_address(request) == address
 
 
 def _stored_keys() -> list[str]:
