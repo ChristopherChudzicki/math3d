@@ -71,8 +71,8 @@ const MathField = (props: MathfieldProps) => {
     defaultValue,
     options,
     ref,
-    // Only for MathLive's textbox. With them on the group around it too, NVDA, by
-    // its source, would read an error twice when focus arrives.
+    // Only for MathLive's textbox: on the group around it too, NVDA would read
+    // an error twice (see `useTextboxAria`).
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
     ...others
@@ -167,10 +167,11 @@ const MathField = (props: MathfieldProps) => {
   }, [mf, value, reports]);
 
   useTextboxAria(mf, {
-    ...others,
+    value: value ?? "",
+    "aria-label": others["aria-label"],
+    "aria-labelledby": others["aria-labelledby"],
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
-    value: value ?? "",
   });
 
   const handleInput: OnMathFieldChange = (e) => {

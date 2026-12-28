@@ -5,21 +5,21 @@ import { spoken } from "./spoken";
 /** Unique within a field's shadow root, which is all an ID there has to be. */
 const NAME_ID = "math3d-name";
 
-/**
- * The elements whose IDs are in `ids`. Not read from the field's
- * `ariaLabelledByElements`: once a page has read it, Firefox crashes when a
- * script outside the page, such as Playwright's, reads it too.
- */
-const elementsOf = (ids: string | null | undefined) =>
+/** The elements whose IDs are in `ids`. */
+const elementsOf = (ids: string | undefined) =>
   (ids ?? "").split(/\s+/).flatMap((id) => document.getElementById(id) ?? []);
 
-/** What the app gives a field as its label, by reference or as text. */
-const labelOf = (mf: MathfieldElement) =>
-  elementsOf(mf.getAttribute("aria-labelledby"))
+/** The field's label: by reference if it has one, as accessible names are. */
+const labelText = (label: string | undefined, labelledBy: string | undefined) =>
+  elementsOf(labelledBy)
     .map((el) => el.textContent)
-    .join(" ") || mf.getAttribute("aria-label");
+    .join(" ") || label;
 
-const setName = (mf: MathfieldElement, latex: string) => {
+const setName = (
+  mf: MathfieldElement,
+  label: string | undefined,
+  latex: string,
+) => {
   const root = mf.shadowRoot;
   if (!root) return;
   let name = root.getElementById(NAME_ID);
@@ -30,7 +30,7 @@ const setName = (mf: MathfieldElement, latex: string) => {
     root.append(name);
   }
   // As text: Firefox ignores an `aria-label` on a hidden element.
-  name.textContent = [labelOf(mf), spoken(latex)].filter(Boolean).join(": ");
+  name.textContent = [label, spoken(latex)].filter(Boolean).join(": ");
 };
 
 /**
@@ -45,13 +45,14 @@ const describeTextbox = (
   describedBy: string | undefined,
   invalid: React.AriaAttributes["aria-invalid"],
 ) => {
-  // A MathLive that renames the part only loses this. The E2E tests notice.
+  // If MathLive renames the part, the field works but is read with MathLive's
+  // own label and without its error. `mathfield-screen-reader.test.ts` fails.
   const textbox = mf.shadowRoot?.querySelector("[part=keyboard-sink]");
   if (!textbox) return;
   textbox.setAttribute("aria-labelledby", NAME_ID);
   // By element: an ID can't refer to one outside the shadow root.
   textbox.ariaDescribedByElements = elementsOf(describedBy);
-  textbox.ariaInvalid = String(invalid ?? false);
+  textbox.setAttribute("aria-invalid", String(invalid ?? false));
 };
 
 interface Options {
@@ -64,11 +65,18 @@ interface Options {
 
 /**
  * Lets a screen reader read a field when it gets focus: its label, its math,
- * its description and whether it is invalid.
+ * its description and whether it is invalid. MathLive (0.111.4-math3d.6) labels
+ * its textbox without the math after Tab and with speech markup after a click,
+ * and gives it no description or invalid state. If MathLive comes to do these
+ * itself, this hook can go.
  *
- * The name doesn't change while the field has focus. By its source, NVDA speaks
- * the focused element's name each time it changes: it would read the whole
- * formula after each key.
+ * The name doesn't change while the field has focus. NVDA's source
+ * (`NVDAObjects/__init__.py`) speaks a focused element's name and description
+ * each time one changes, which would read the whole formula after each key;
+ * callers keep the description still for the same reason. It also reads the
+ * group around the focused element with its description, so the description
+ * is on the textbox only. Both are from reading NVDA's code, not from
+ * listening to it.
  */
 const useTextboxAria = (
   mf: MathfieldElement | null,
@@ -82,10 +90,13 @@ const useTextboxAria = (
 ) => {
   useEffect(() => {
     if (!mf) return undefined;
-    const update = () => setName(mf, value);
+    const update = () => setName(mf, labelText(label, labelledBy), value);
     if (document.activeElement !== mf) update();
-    mf.addEventListener("blur", update);
-    return () => mf.removeEventListener("blur", update);
+    // Not the field's "blur", which doesn't fire when focus goes to MathLive's
+    // context menu, inside the shadow root, and comes back.
+    const root = mf.shadowRoot;
+    root?.addEventListener("focusout", update);
+    return () => root?.removeEventListener("focusout", update);
   }, [mf, value, label, labelledBy]);
 
   useEffect(() => {

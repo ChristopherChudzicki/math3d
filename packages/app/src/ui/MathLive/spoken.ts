@@ -3,32 +3,29 @@ import "./mathlive";
 import { convertLatexToSpeakableText } from "mathlive";
 import { LATEX_SPAN } from "@math3d/parser";
 
-/**
- * The tags for speech synthesizers that MathLive leaves in its text. Not any
- * tag: `\text{a<b}` has a `<` of its own.
- */
-const SPEECH_TAGS = /<\/?(?:break|emphasis|mark|say-as)\b[^<>]*>/g;
-
 const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
 
-/**
- * `\ne`, unless its backslash ends a row break: `\\ne` starts a row of `cases`
- * with the names `n` and `e`, and `\\\ne` starts one with `≠`.
- */
-const NOT_EQUAL = /(?<=(?:^|[^\\])(?:\\\\)*)\\neq?(?![a-zA-Z])/g;
+/** `\ne`, or a row break: `\\ne` starts a row of `cases` with `n` and `e`. */
+const ROW_BREAK_OR_NOT_EQUAL = /(\\\\)|\\neq?(?![a-zA-Z])/g;
 
 /**
- * MathLive's spoken form of `latex`, as plain text. MathLive says nothing for
- * `\ne`, so its words go in as text. Nor for `cases`, so they are read as a
- * matrix, which the stored-math grammar doesn't have, and named "cases" again.
+ * MathLive's spoken form of `latex`, as plain text. MathLive
+ * (0.111.4-math3d.6) says nothing for `\ne`, so its words go in as text. Nor
+ * for `cases`, so they are read as a matrix, which the stored-math grammar
+ * doesn't have, and named "cases" again. If MathLive comes to speak either,
+ * its rewrite here can go.
  */
 const spoken = (latex: string): string =>
   convertLatexToSpeakableText(
     latex
-      .replace(NOT_EQUAL, String.raw`\text{ is not equal to }`)
+      .replace(
+        ROW_BREAK_OR_NOT_EQUAL,
+        (_, rowBreak) => rowBreak ?? String.raw`\text{ is not equal to }`,
+      )
       .replace(CASES, "$1{matrix}"),
   )
-    .replace(SPEECH_TAGS, " ")
+    // The tags for speech synthesizers that MathLive leaves in its text.
+    .replace(/<[^>]*>/g, " ")
     .replace(/\b(begin|end) matrix\b/g, "$1 cases")
     .replace(/\s+/g, " ")
     .trim();
