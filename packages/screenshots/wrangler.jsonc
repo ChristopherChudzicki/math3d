@@ -3,12 +3,12 @@
   "name": "math3d-screenshots",
   "main": "./src/index.ts",
   "compatibility_date": "2026-07-04",
-  // Required: @cloudflare/puppeteer statically imports node:buffer (and other
-  // node builtins) from its Cloudflare entrypoint. Without this flag the bundle
+  // Required: @cloudflare/puppeteer and @sentry/cloudflare statically import node
+  // builtins (node:fs, node:async_hooks, ...). Without this flag the bundle
   // uploads with only a warning but the Worker fails to START ("No such module
-  // node:buffer") — 500ing EVERY request, including /health and the R2 cache-hit
-  // path. @cloudflare/vitest-plugin can't catch it (it resolves node:buffer via
-  // Vite, not the wrangler bundle), so this must not be removed.
+  // node:async_hooks") — 500ing EVERY request, including /health and the R2
+  // cache-hit path. @cloudflare/vitest-plugin can't catch it (it resolves node
+  // builtins via Vite, not the wrangler bundle), so this must not be removed.
   "compatibility_flags": ["nodejs_compat"],
   // workers.dev subdomain for the free-tier experiment (zero DNS). The deployed
   // URL becomes the app Worker's SCREENSHOTS_ORIGIN (Task 7). A branded custom

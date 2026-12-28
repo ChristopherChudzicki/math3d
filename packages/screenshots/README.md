@@ -122,8 +122,8 @@ them. Before the Worker can render, provision on the Cloudflare account:
 - **CI token scopes:** `CLOUDFLARE_API_TOKEN` needs Browser Rendering (edit) and
   R2 (edit) in addition to Workers Scripts, or the deploy/runtime fails.
 
-`compatibility_flags: ["nodejs_compat"]` is required (`@cloudflare/puppeteer`
-imports node builtins) and is set in `wrangler.jsonc`. Do not remove it — the
+`compatibility_flags: ["nodejs_compat"]` is required (`@cloudflare/puppeteer` and
+`@sentry/cloudflare` import node builtins) and is set in `wrangler.jsonc`. Do not remove it — the
 bundle uploads with only a warning but the Worker then 500s on every request.
 
 ## Enabling / disabling the feature (the dark switches)

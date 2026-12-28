@@ -12,7 +12,7 @@
  * Bindings (wrangler.jsonc): BROWSER (Browser Rendering), SCREENSHOTS_BUCKET (R2
  * bucket `math3d-screenshots`). FRAME_ORIGIN is a deploy-injected var (see
  * deploy-reusable.yml). Requires the nodejs_compat compatibility flag
- * (@cloudflare/puppeteer imports node builtins).
+ * (see wrangler.jsonc).
  *
  * Wired into the app Worker (og:image) and the backend (render nudges, My Scenes
  * thumbnail URLs) via their `SCREENSHOTS_ORIGIN` vars; unset = that side is

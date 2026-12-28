@@ -59,7 +59,15 @@ export const renderScene = async (
 ): Promise<Uint8Array> => {
   // Only lab sessions, which Cloudflare calls experimental, have WebGL:
   // https://developers.cloudflare.com/browser-run/features/lab/
-  const browser = await launch(env.BROWSER, { lab: true });
+  //
+  // Pass only `fetch`: for lab sessions puppeteer calls `binding.launch` if it is
+  // a function, which every property of an RPC binding appears to be, and
+  // `wrangler dev`'s binding doesn't implement it. Over `fetch`, local and
+  // production renders send the same requests.
+  const browser = await launch(
+    { fetch: (input, init) => env.BROWSER.fetch(input, init) },
+    { lab: true },
+  );
   try {
     return await withTimeout(deadlineMs, async () => {
       const page = await browser.newPage();
@@ -79,12 +87,6 @@ export const renderScene = async (
         el.getAttribute("data-scene-error"),
       );
       if (error) throw new Error(`scene error: ${error}`);
-      // @cloudflare/puppeteer 1.3.0's `screenshot({ type: "png" })` resolves a
-      // Node `Buffer`, not a plain `Uint8Array` (its .d.ts pulls in `@types/node`
-      // via a triple-slash reference). `Buffer` extends `Uint8Array`, so this is
-      // a safe upcast rather than an unchecked `as` — no runtime conversion
-      // needed since `renderAndCache` only ever passes the result straight to
-      // `R2Bucket#put`, which accepts any `ArrayBufferView`.
       return page.screenshot({ type: "png" });
     });
   } finally {

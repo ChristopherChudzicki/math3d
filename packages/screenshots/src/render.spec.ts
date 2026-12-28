@@ -38,7 +38,21 @@ it("closes the browser and rejects when a render outlives the deadline", async (
 
 // Standard sessions have no WebGL since Chrome 159:
 // https://developers.cloudflare.com/changelog/post/2026-12-14-lab-webgl/
-it("screenshots a ready scene in a lab browser, the only kind with WebGL", async () => {
+it("asks for a lab browser over fetch, which `wrangler dev` also serves", async () => {
+  const BROWSER = {
+    fetch: vi.fn().mockResolvedValue(new Response("busy", { status: 429 })),
+    launch: vi.fn(),
+  };
+
+  await expect(
+    renderScene({ ...env, BROWSER } as never, "k", 1000),
+  ).rejects.toThrow("code: 429");
+  const [url, init] = BROWSER.fetch.mock.calls[0];
+  expect(new URL(url).searchParams.get("lab")).toBe("true");
+  expect(init.method).toBe("POST");
+});
+
+it("screenshots a ready scene", async () => {
   const png = new Uint8Array([1]);
   const fakeBrowser = {
     newPage: async () => ({
@@ -54,7 +68,6 @@ it("screenshots a ready scene in a lab browser, the only kind with WebGL", async
   await expect(
     renderScene(env as never, "k", 1000, launch as never),
   ).resolves.toBe(png);
-  expect(launch).toHaveBeenCalledWith(env.BROWSER, { lab: true });
 });
 
 it("rejects at once when the scene reports it can't draw", async () => {
