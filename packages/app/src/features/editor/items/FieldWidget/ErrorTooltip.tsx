@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useId, useState } from "react";
 import classNames from "classnames";
 import { Icon } from "@iconify/react/offline";
 import triangleAlert from "@iconify-icons/lucide/triangle-alert";
@@ -8,6 +8,7 @@ import { Tooltip } from "@/ui/Tooltip";
 import { MathText, spokenText } from "@/ui/MathLive";
 import * as u from "@/util/styles/utils.module.css";
 import styles from "./ErrorTooltip.module.css";
+import { useErrorSpeech } from "./useErrorSpeech";
 
 interface Props {
   error?: Error;
@@ -25,92 +26,11 @@ interface Props {
   }>;
 }
 
-/**
- * How long a focused field must be unchanged, in ms, before its error is
- * announced. Half-typed math is nearly always an error: without the pause, a
- * screen reader would speak one after each key.
- */
-const TYPING_PAUSE = 1000;
-
-const CRITICAL = {
-  label: "Critical error:",
-  text: "The scene cannot be saved until this is fixed.",
-};
-
-/**
- * Whether the API would refuse the field's text. The error's class wouldn't
- * tell: for some text outside the grammar, such as `2é`, the parser throws a
- * more specific error than `GrammarError`.
- */
-const preventsSaving = (text: string) => !checkGrammar(text).ok;
-
-const ErrorMessage: React.FC<{ message: string; text: string }> = ({
-  message,
-  text,
-}) => (
-  <>
-    <MathText text={message} />
-    {preventsSaving(text) && (
-      <div className={styles.critical}>
-        <Icon icon={triangleAlert} className={styles.icon} aria-hidden="true" />
-        <span>
-          <strong>{CRITICAL.label}</strong> {CRITICAL.text}
-        </span>
-      </div>
-    )}
-  </>
-);
-
-/** `ErrorMessage` as a screen reader should speak it; "" without an error. */
-const spokenError = (message: string | undefined, text: string) => {
-  if (!message) return "";
-  const critical = preventsSaving(text)
-    ? ` ${CRITICAL.label} ${CRITICAL.text}`
-    : "";
-  return `${spokenText(message)}${critical}`;
-};
-
-/**
- * What screen readers are told of a field's error, `spoken`:
- * - `description`: for when focus comes to the field. It changes only while
- *   focus is elsewhere, and is cleared as soon as the error is fixed. By its
- *   source, NVDA speaks a focused element's description each time it changes,
- *   on top of the announcement.
- * - `announcement`: an error that appears while the field has focus, once
- *   typing pauses or focus leaves. While typing goes on, the previous one stays.
- *   An error that appears without focus isn't announced: renaming a variable
- *   can put one in every field that uses it.
- */
-const useErrorSpeech = (spoken: string, text: string, isFocused: boolean) => {
-  const [description, setDescription] = useState("");
-  const [announcement, setAnnouncement] = useState("");
-  // An error that was there when focus came is known from the description.
-  const isNews = !!announcement || spoken !== description;
-
-  useEffect(() => {
-    if (!isFocused || !spoken) {
-      setDescription(spoken);
-      setAnnouncement((last) => (last === spoken ? last : ""));
-      return undefined;
-    }
-    if (!isNews) return undefined;
-    const timer = setTimeout(() => setAnnouncement(spoken), TYPING_PAUSE);
-    return () => clearTimeout(timer);
-  }, [spoken, text, isFocused, isNews]);
-
-  return {
-    description,
-    announcement,
-    onBlur: () => {
-      if (isNews) setAnnouncement(spoken);
-    },
-  };
-};
+const CRITICAL = "The scene cannot be saved until this is fixed.";
 
 /**
  * Shows `error` beside its field while focus is in the field or in the message.
- * Screen readers get it as the field's description, and as an announcement once
- * typing pauses.
+ * `useErrorSpeech` says what screen readers get.
  */
 const ErrorTooltip: React.FC<Props> = ({
   error,
@@ -123,7 +43,13 @@ const ErrorTooltip: React.FC<Props> = ({
   const descriptionId = useId();
   const message = error?.message;
   const showTooltip = isFocused && !!message;
-  const spoken = useMemo(() => spokenError(message, text), [message, text]);
+  // Whether the API would refuse the field's text. The error's class wouldn't
+  // tell: for some text outside the grammar, such as `2é`, the parser throws a
+  // more specific error than `GrammarError`.
+  const preventsSaving = !!message && !checkGrammar(text).ok;
+  const spoken = message
+    ? `${spokenText(message)}${preventsSaving ? ` Critical error: ${CRITICAL}` : ""}`
+    : "";
   const speech = useErrorSpeech(spoken, text, isFocused);
   const describedBy = [
     children.props["aria-describedby"],
@@ -137,16 +63,12 @@ const ErrorTooltip: React.FC<Props> = ({
       // The announcement is absolutely positioned. Without a positioned parent it
       // doesn't scroll with its field, and can scroll the whole app instead.
       className={classNames(u.positionRelative, className)}
-      onBlur={() => {
-        setIsFocused.off();
-        speech.onBlur();
-      }}
+      onBlur={setIsFocused.off}
       onFocus={setIsFocused.on}
     >
       {React.cloneElement(children, {
         "aria-describedby": describedBy || undefined,
-        // Not before the user is told of the error: half-typed math has one.
-        "aria-invalid": !!(speech.description || speech.announcement),
+        "aria-invalid": speech.invalid,
       })}
       <span id={descriptionId} hidden>
         {speech.description}
@@ -165,7 +87,19 @@ const ErrorTooltip: React.FC<Props> = ({
         {/* React also passes a press on the message to the sortable item around
             the field, which would drag it as the user selects text. */}
         <Tooltip.Popup anchor={anchor} side="bottom" data-dndkit-no-drag>
-          {showTooltip && <ErrorMessage message={message} text={text} />}
+          {message && <MathText text={message} />}
+          {preventsSaving && (
+            <div className={styles.critical}>
+              <Icon
+                icon={triangleAlert}
+                className={styles.icon}
+                aria-hidden="true"
+              />
+              <span>
+                <strong>Critical error:</strong> {CRITICAL}
+              </span>
+            </div>
+          )}
         </Tooltip.Popup>
       </Tooltip.Root>
     </span>

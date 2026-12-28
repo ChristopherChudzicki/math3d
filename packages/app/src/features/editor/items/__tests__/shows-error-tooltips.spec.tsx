@@ -58,7 +58,7 @@ test.each([
   //   errMatcher: /Unexpected end of expression/,
   // },
 ])(
-  "Widgets display error message in tooltip only when focused, and always as their description",
+  "An error shows in a tooltip only while its field has focus, and describes the field after focus leaves",
   async ({ getInput, item, errMatcher }) => {
     const scene = await seedDb.withSceneFromItems([item]);
     await renderTestApp(`/${scene.key}`);
@@ -106,6 +106,11 @@ test.each([
     const critical =
       "Critical error: The scene cannot be saved until this is fixed.";
     expect(tooltip.textContent?.includes(critical)).toBe(isCritical);
+    expect(theInput).toHaveAccessibleDescription(
+      isCritical
+        ? expect.stringContaining(critical)
+        : expect.not.stringContaining(critical),
+    );
   },
 );
 
