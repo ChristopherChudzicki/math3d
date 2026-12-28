@@ -221,6 +221,15 @@ const layoutZones = [
 module.exports = {
   // ESLint skips dot-directories unless un-ignored.
   ignorePatterns: ["!.storybook"],
+  settings: {
+    "import/resolver": {
+      typescript: {
+        // No "types" condition: all @iconify-icons/lucide icons share one types
+        // file, so import/no-duplicates would report two icons as one module.
+        conditionNames: ["import", "require", "node", "default"],
+      },
+    },
+  },
   rules: {
     "import/no-restricted-paths": [
       "error",

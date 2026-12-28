@@ -899,12 +899,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@iconify-icons/lucide@npm:^1.2.136":
-  version: 1.2.136
-  resolution: "@iconify-icons/lucide@npm:1.2.136"
+"@iconify-icons/lucide@npm:^2.0.46":
+  version: 2.0.46
+  resolution: "@iconify-icons/lucide@npm:2.0.46"
   dependencies:
     "@iconify/types": "npm:*"
-  checksum: 10/da182ffffbb5f8eed339adca1cf6acbf333c25074e46a9822103c37a7a00cd40be48fe183bf8b9341efce8de930969ad0eecd5fcd43c264eff9022f4064e7208
+  checksum: 10/43d0e115801b0d139b5b71985abc064f5e327e134266ff9f092669f52462ff8064adf8caf94ba91df19db42b9170b1f064a30a0de934c7009ae743ec028796a1
   languageName: node
   linkType: hard
 
@@ -4170,7 +4170,7 @@ __metadata:
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
     "@faker-js/faker": "npm:^10.6.0"
-    "@iconify-icons/lucide": "npm:^1.2.136"
+    "@iconify-icons/lucide": "npm:^2.0.46"
     "@iconify/react": "npm:^6.0.5"
     "@julr/vite-plugin-validate-env": "npm:^2.2.2"
     "@math3d/api": "workspace:^"
