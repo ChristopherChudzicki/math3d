@@ -621,6 +621,57 @@ def test_point():
     assert expected_out == actual_out
 
 
+@pytest.mark.parametrize(
+    ("coords", "expected"),
+    [
+        (r"\left[1,2,-3,\ 4.5\right]", r"\left[1,2,-3\right]"),
+        # A plain `[…]`, and coordinates that aren't numbers.
+        ("[a+1,f(1,2),3,0,0]", r"\left[a+1,f\left(1,2\right),3\right]"),
+    ],
+)
+def test_a_point_of_4_or_5_coordinates_keeps_its_first_3(coords, expected):
+    migrator = ItemMigrator()
+    item = migrator.translate_item({"type": "POINT", "coords": coords}, "some-id")
+    assert item.model_dump()["properties"]["coords"] == expected
+    assert "Removed coordinates past the third" in migrator.log.issues()[0].message
+
+
+@pytest.mark.parametrize(
+    "coords",
+    [
+        r"\left[A,B,C,D\right]",  # may be a list of points
+        r"\left[1,2,3;4,5,6\right]",  # two points
+        r"\left[1,2,3,4,5,6\right]",  # two points in math3d-react
+    ],
+)
+def test_point_coordinates_that_may_be_several_points_are_kept(coords):
+    migrator = ItemMigrator()
+    item = migrator.translate_item({"type": "POINT", "coords": coords}, "some-id")
+    assert item.model_dump()["properties"]["coords"] == coords
+    assert migrator.log.issues() == []
+
+
+@pytest.mark.parametrize(
+    ("coords", "expected"),
+    [
+        (
+            r"\left[\left[\left[a,0,0\right],P\right]\right]",
+            r"\left[\left[a,0,0\right],P\right]",
+        ),
+        ("[[P,Q,R,S]]", r"\left[P,Q,R,S\right]"),
+        # Already a line, or possibly one point.
+        (
+            r"\left[\left[1,2,3\right],P\right]",
+            r"\left[\left[1,2,3\right],P\right]",
+        ),
+        (r"\left[\left[a,b,c\right]\right]", r"\left[\left[a,b,c\right]\right]"),
+    ],
+)
+def test_an_extra_outer_bracket_around_a_line_is_removed(coords, expected):
+    item = ItemMigrator().translate_item({"type": "LINE", "coords": coords}, "some-id")
+    assert item.model_dump()["properties"]["coords"] == expected
+
+
 def test_variable():
     migrator = ItemMigrator()
     data_in = {

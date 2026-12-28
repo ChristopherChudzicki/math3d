@@ -696,14 +696,36 @@ def _grid(item: dict, ctx: Context) -> list[Expectation]:
     return out.items
 
 
+def _point_coords(text: Any) -> Any:
+    """4 or 5 coordinates, the extras plain numbers, become the first 3, as
+    math3d-react draws them (owner decision 2026-12-28)."""
+    parts = _split_vector(text) or []
+    extras = parts[3:]
+    if (
+        len(extras) not in (1, 2)
+        or ";" in text  # a matrix, whose rows are points
+        or not all(re.fullmatch(_NUMBER, extra) for extra in extras)
+    ):
+        return text
+    return f"\\left[{','.join(parts[:3])}\\right]"
+
+
 def _point(item: dict, ctx: Context) -> list[Expectation]:
     out = _Out()
     _universal(out, item, ctx)
     _label(out, item)
     # react:components/MathBox/MathBoxComponents.js:620-635
-    out.add("coords", _text(item.get("coords")), "render", "coords")
+    out.add("coords", _point_coords(_text(item.get("coords"))), "render", "coords")
     out.add("size", _text(item.get("size")), "render", "size")
     return out.items
+
+
+def _line_coords(text: Any) -> Any:
+    """An extra outer bracket is removed, as math3d-react draws the points in
+    it: ``[[p, q]]`` becomes ``[p, q]``. ``[[1, 2, 3]]`` is one point."""
+    outer = _split_vector(text) or []
+    inner = _split_vector(outer[0]) if len(outer) == 1 else None
+    return text if inner is None or len(inner) == 3 else outer[0]
 
 
 def _line(item: dict, ctx: Context) -> list[Expectation]:
@@ -711,7 +733,7 @@ def _line(item: dict, ctx: Context) -> list[Expectation]:
     _universal(out, item, ctx)
     _label(out, item)
     _line_like(out, item)
-    out.add("coords", _text(item.get("coords")), "render", "coords")
+    out.add("coords", _line_coords(_text(item.get("coords"))), "render", "coords")
     return out.items
 
 
@@ -1070,14 +1092,14 @@ COVERAGE: dict[str, dict[str, str]] = {
     "POINT": {
         **_UNIVERSAL_COVERAGE,
         **_LABEL_COVERAGE,
-        "coords": "coords (identity)",
+        "coords": "coords (4 or 5 numbers -> the first 3)",
         "size": "size (identity)",
     },
     "LINE": {
         **_UNIVERSAL_COVERAGE,
         **_LABEL_COVERAGE,
         **_LINE_COVERAGE,
-        "coords": "coords (identity)",
+        "coords": "coords (an extra outer bracket is removed)",
     },
     "VECTOR": {
         **_UNIVERSAL_COVERAGE,

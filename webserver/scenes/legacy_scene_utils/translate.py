@@ -162,6 +162,32 @@ def capped_samples(count: str, cap: int) -> str:
     return count
 
 
+_PLAIN_NUMBER = re.compile(r"(?:\s|\\ )*[-+]?(?:\d+\.?\d*|\.\d+)(?:\s|\\ )*")
+
+
+def first_three_coords(coords: str) -> str:
+    """math3d-react draws ``[1,2,3,4,5]`` as the point (1,2,3) (owner decision,
+    2026-12-28), but 6 numbers as two points. The extras must be plain numbers,
+    and the text must have no ``;``: ``[A,B,C,D]`` and ``[1,2,3;4,5,6]`` can be
+    lists of points, which math3d-next draws."""
+    parts = split_top_level(coords)
+    if parts is None or len(parts) not in (4, 5) or ";" in coords:
+        return coords
+    if not all(_PLAIN_NUMBER.fullmatch(extra) for extra in parts[3:]):
+        return coords
+    return f"\\left[{','.join(parts[:3])}\\right]"
+
+
+def unwrapped_line(coords: str) -> str:
+    """``[[p,q]]`` as ``[p,q]``, the line math3d-react draws; math3d-next rejects
+    the extra bracket. ``[[a,b,c]]`` is kept, as it can be a list of one point."""
+    outer = split_top_level(coords)
+    if outer is None or len(outer) != 1:
+        return coords
+    inner = split_top_level(outer[0])
+    return coords if inner is None or len(inner) == 3 else outer[0].strip()
+
+
 def vector_text(components: list[float | str]) -> str:
     if all(isinstance(c, float) for c in components):
         return str(components)
@@ -351,7 +377,7 @@ class ItemMigrator:
             first, second, third = (p.replace("\\ ", " ").strip() for p in parts)
             return first, second, third
         # A number isn't one sample count per direction; indexing it fails.
-        is_number = re.fullmatch(r"\s*[-+]?(?:\d+\.?\d*|\.\d+)\s*", arr)
+        is_number = _PLAIN_NUMBER.fullmatch(arr)
         if (
             parts is not None
             or is_number
@@ -589,7 +615,7 @@ class ItemMigrator:
         x = self.legacy(old.LineProperties, props)
         return LineProperties(
             color=x.color,
-            coords=x.coords,
+            coords=unwrapped_line(x.coords),
             description=x.description,
             end=stringify(x.end),
             label=x.label,
@@ -656,9 +682,12 @@ class ItemMigrator:
 
     def translate_point(self, props) -> PointProperties:
         x = self.legacy(old.PointProperties, props)
+        coords = first_three_coords(x.coords)
+        if coords != x.coords:
+            self.log.warning(f"Removed coordinates past the third: {x.coords}")
         return PointProperties(
             color=x.color,
-            coords=x.coords,
+            coords=coords,
             description=x.description,
             label=x.label,
             labelVisible=stringify(x.labelVisible),

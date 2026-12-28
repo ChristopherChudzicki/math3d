@@ -219,9 +219,15 @@ def test_only_a_rainbow_surface_color_pairs_by_hue(color, rule):
     assert pair.rule == rule
 
 
-@pytest.mark.parametrize("legacy", [[1, 2, 3], [[1], [2], [3]]])
+@pytest.mark.parametrize("legacy", [[1, 2, 3], [[1], [2], [3]], [1, 2, 3, 4, 5]])
 def test_a_legacy_point_equals_math3d_next_one_element_list_of_it(legacy):
     pair = label(spec("coords"), Side(OK, legacy), Side(OK, [[1, 2, 3]]), TOL)
+    assert pair.outcome == "equal"
+
+
+def test_a_legacy_line_equals_the_points_inside_its_extra_bracket():
+    line = [[1, 2, 3], [4, 5, 6]]
+    pair = label(spec("line"), Side(OK, [line]), Side(OK, line), TOL)
     assert pair.outcome == "equal"
 
 
