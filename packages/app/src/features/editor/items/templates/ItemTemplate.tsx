@@ -14,6 +14,7 @@ import ColorStatus from "@/features/editor/items/ColorStatus";
 import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
+import itemLabel from "@/features/editor/items/itemLabel";
 import { actions } from "@/store/scene/state/scene.slice";
 import * as select from "@/store/scene/state/selectors";
 import CloseButton from "./CloseButton";
@@ -74,7 +75,7 @@ const ItemTemplate = <T extends MIT>({
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onMouseDown only keeps focus for the buttons inside */}
       <form
         data-testid={`settings-${item.id}`}
-        aria-label={`Settings for ${item.properties.description}`}
+        aria-label={`Settings for ${itemLabel(item)}`}
         className={classNames(styles.container, {
           [styles.childItem]: childItem,
         })}

@@ -17,12 +17,12 @@ test("An item's drag wrapper is a named group with instructions", async () => {
   expect(wrapper).toHaveAccessibleDescription(/press the space bar/);
 });
 
-test("The drag wrapper of an item without a description is named by its type", async () => {
+test("An item without a description is named by its type", async () => {
   const item = makeItem(MIT.Point, { description: "" });
   const scene = await seedDb.withSceneFromItems([item]);
   await renderTestApp(`/${scene.key}`);
   const form = await findItemByTestId(item.id);
-  expect(
-    screen.getByRole("group", { name: configs[MIT.Point].label }),
-  ).toContainElement(form);
+  const { label } = configs[MIT.Point];
+  expect(screen.getByRole("group", { name: label })).toContainElement(form);
+  expect(form).toHaveAccessibleName(`Settings for ${label}`);
 });

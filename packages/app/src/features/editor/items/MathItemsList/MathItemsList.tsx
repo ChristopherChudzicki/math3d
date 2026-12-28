@@ -1,10 +1,6 @@
 import React, { useMemo, useCallback, useRef } from "react";
 import classNames from "classnames";
-import {
-  mathItemConfigs,
-  MathItemType,
-  MathItem,
-} from "@math3d/mathitem-configs";
+import { MathItemType, MathItem } from "@math3d/mathitem-configs";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import {
   MultiContainerDndContext,
@@ -24,6 +20,7 @@ import type {
 import { useCollapsible } from "@/util/hooks";
 import invariant from "tiny-invariant";
 import MathItemUI from "@/features/editor/items/MathItem";
+import itemLabel from "@/features/editor/items/itemLabel";
 import * as select from "@/store/scene/state/selectors";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -63,9 +60,6 @@ const assertSortable: <T extends Active | Over>(
     throw new Error("Should have SortableData");
   }
 };
-
-const sortableLabel = (item: MathItem) =>
-  item.properties.description || mathItemConfigs[item.type].label;
 
 const placeholderId = (folderId: string) => `placeholder-${folderId}`;
 
@@ -118,7 +112,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
               <SortableItem
                 key={item.id}
                 id={item.id}
-                label={sortableLabel(item)}
+                label={itemLabel(item)}
                 disabled={permanent}
                 data={itemData}
                 draggingClassName={style.dragging}
@@ -241,7 +235,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               disabled={permanent}
               key={folderItem.id}
               id={folderItem.id}
-              label={sortableLabel(folderItem)}
+              label={itemLabel(folderItem)}
               data={folderData}
               draggingClassName={style.dragging}
             >
