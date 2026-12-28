@@ -171,7 +171,6 @@ const MathField = (props: MathfieldProps) => {
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
     value: value ?? "",
-    readOnly: !!options?.readOnly,
   });
 
   const handleInput: OnMathFieldChange = (e) => {

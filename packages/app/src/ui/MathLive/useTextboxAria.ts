@@ -56,8 +56,6 @@ const describeTextbox = (
 
 interface Options {
   value: string;
-  /** A read-only field keeps MathLive's name. */
-  readOnly: boolean;
   "aria-label"?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
@@ -76,7 +74,6 @@ const useTextboxAria = (
   mf: MathfieldElement | null,
   {
     value,
-    readOnly,
     "aria-label": label,
     "aria-labelledby": labelledBy,
     "aria-describedby": describedBy,
@@ -84,22 +81,22 @@ const useTextboxAria = (
   }: Options,
 ) => {
   useEffect(() => {
-    if (!mf || readOnly) return undefined;
+    if (!mf) return undefined;
     const update = () => setName(mf, value);
     if (document.activeElement !== mf) update();
     mf.addEventListener("blur", update);
     return () => mf.removeEventListener("blur", update);
-  }, [mf, readOnly, value, label, labelledBy]);
+  }, [mf, value, label, labelledBy]);
 
   useEffect(() => {
-    if (!mf || readOnly) return undefined;
+    if (!mf) return undefined;
     const describe = () => describeTextbox(mf, describedBy, invalid);
     describe();
     // MathLive makes a new textbox when the field is moved in the DOM (e.g., a
     // keyed reorder), then fires "mount".
     mf.addEventListener("mount", describe);
     return () => mf.removeEventListener("mount", describe);
-  }, [mf, readOnly, describedBy, invalid]);
+  }, [mf, describedBy, invalid]);
 };
 
 export default useTextboxAria;
