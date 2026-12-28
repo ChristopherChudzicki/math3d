@@ -66,6 +66,8 @@ const checkCases = (): string => {
     "\\left(".repeat(tooDeep),
     // The stray closer buys no extra depth.
     `}${"x^{".repeat(tooDeep)}`,
+    // A fence's end closes it.
+    "\\left(x\\right)".repeat(tooDeep),
     // An environment is a group, and its end closes it.
     `\\begin{cases}1&2\\end{cases}${"\\begin{cases}1&".repeat(MAX_DEPTH)}`,
     // An escaped brace opens no group.
