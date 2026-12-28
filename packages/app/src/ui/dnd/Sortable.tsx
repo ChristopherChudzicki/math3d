@@ -34,6 +34,8 @@ interface SortableItemProps {
   data?: Data;
   /** A disabled item can't be dragged, and its wrapper is a plain element. */
   disabled?: boolean;
+  /** Dragged items ignore it: they can't be dropped at its place. */
+  noDrop?: boolean;
   draggingClassName?: string;
   className?: string;
   children?: React.ReactNode;
@@ -52,7 +54,7 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
   } = useSortable({
     id: props.id,
     data: props.data,
-    disabled: props.disabled,
+    disabled: { draggable: props.disabled, droppable: props.noDrop },
     // dnd-kit's default is "button", and WebKit leaves a button's descendants
     // out of the accessibility tree: Safari's screen readers would find none of
     // the controls inside the item.
@@ -205,6 +207,7 @@ interface DroppableAreaProps {
   children: React.ReactNode;
   className?: string;
   noDrag?: boolean;
+  noDrop?: boolean;
 }
 
 const DroppableArea: React.FC<DroppableAreaProps> = ({
@@ -213,8 +216,9 @@ const DroppableArea: React.FC<DroppableAreaProps> = ({
   id,
   className,
   noDrag,
+  noDrop,
 }) => {
-  const { setNodeRef } = useDroppable({ id, data });
+  const { setNodeRef } = useDroppable({ id, data, disabled: noDrop });
   return (
     <div data-dndkit-no-drag={noDrag} className={className} ref={setNodeRef}>
       {children}

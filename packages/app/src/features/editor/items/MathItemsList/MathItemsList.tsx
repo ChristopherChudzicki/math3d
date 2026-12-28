@@ -82,6 +82,10 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
   const isOpen = !evaluated.isCollapsed;
   const hasEvaluated = evaluated.isCollapsed !== undefined;
   const collapseRef = useCollapsible(isOpen);
+  // Collapsed contents keep their size, unseen, over the folder below. If they
+  // took drops, an item dragged there would vanish into this folder, or bounce
+  // between the two folders until React throws.
+  const noDrop = !isOpen;
   const itemIds = useMemo(() => items.map((item) => item.id), [items]);
   return (
     <>
@@ -102,6 +106,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
                   for: folder.id,
                 }}
                 noDrag
+                noDrop={noDrop}
                 className={style.placeholder}
                 id={placeholderId(folder.id)}
               >
@@ -114,6 +119,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
                 id={item.id}
                 label={itemLabel(item)}
                 disabled={permanent}
+                noDrop={noDrop}
                 data={itemData}
                 draggingClassName={style.dragging}
               >
@@ -207,6 +213,8 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
         actionRef.current = action;
         return;
       }
+      // A move stored earlier in the drag would undo this one on dragEnd.
+      actionRef.current = null;
       dispatch(action);
     },
     [dispatch],

@@ -77,9 +77,9 @@ const initialOrder = [
   "P3b",
 ];
 
-const makeFolderScene = () => {
+const makeFolderScene = (f1Properties = {}) => {
   const scene = new SceneBuilder();
-  const f1 = scene.folder({ description: "F1" });
+  const f1 = scene.folder({ description: "F1", ...f1Properties });
   f1.point({ description: "P1a" });
   f1.point({ description: "P1b" });
   const f2 = scene.folder({ description: "F2" });
@@ -158,6 +158,78 @@ test("Dragging folder X before folder Y", async ({ page }) => {
   await drag(page, source, target, { targetOffset: { x: 5, y: -40 } });
   const after = await getAllItemDescriptions(page);
   expect(after).toEqual("F1 P1a P1b F3 P3a P3b F2 P2a P2b".split(" "));
+});
+
+test("Items can be reordered below a collapsed folder", async ({
+  page,
+  prepareScene,
+}) => {
+  const collapsedKey = await prepareScene(
+    makeFolderScene({ isCollapsed: "true" }),
+  );
+  await page.goto(`/${collapsedKey}`);
+  const source = getItem(page, "F2", "P2a");
+  await source.waitFor();
+  await drag(page, source, getItem(page, "F2", "P2b"), {
+    targetOffset: { x: 100, y: 25 },
+  });
+  expect(await getAllItemDescriptions(page)).toEqual(
+    "F1 P1a P1b F2 P2b P2a F3 P3a P3b".split(" "),
+  );
+});
+
+[
+  { name: "collapsed folder", contents: ["P1"] },
+  { name: "collapsed empty folder", contents: [] },
+].forEach(({ name, contents }) => {
+  test(`An item can't be dropped in a ${name}`, async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    const f1 = scene.folder({ description: "F1", isCollapsed: "true" });
+    contents.forEach((description) => f1.point({ description }));
+    const f2 = scene.folder({ description: "F2" });
+    f2.point({ description: "P2a" });
+    f2.point({ description: "P2b" });
+    await page.goto(`/${await prepareScene(scene.json())}`);
+    const source = getItem(page, "F2", "P2a");
+    await source.waitFor();
+    await drag(page, source, getItem(page, "F1"), {
+      targetOffset: { x: 100, y: 5 },
+    });
+    expect(await getAllItemDescriptions(page, contents.length + 4)).toEqual([
+      "F1",
+      ...contents,
+      ..."F2 P2a P2b".split(" "),
+    ]);
+  });
+});
+
+test("An item can be moved to the next folder with the keyboard", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  // Taller than the points, so that it is still over P2b once it has moved.
+  scene.folder({ description: "F1" }).explicitSurface({ description: "Tall" });
+  const f2 = scene.folder({ description: "F2" });
+  f2.point({ description: "P2a" });
+  f2.point({ description: "P2b" });
+  await page.goto(`/${await prepareScene(scene.json())}`);
+
+  const press = async (keyName: string) => {
+    await page.keyboard.press(keyName);
+    await sleep(300);
+  };
+  await getItem(page, "F1", "Tall").focus();
+  await press("Space");
+  await press("ArrowDown"); // over F2 itself
+  await press("ArrowDown"); // over P2b
+  await press("Space");
+  expect(await getAllItemDescriptions(page, 5)).toEqual(
+    "F1 F2 P2a Tall P2b".split(" "),
+  );
 });
 
 test("A reordered item's fields keep the app's shortcuts and keybindings", async ({
