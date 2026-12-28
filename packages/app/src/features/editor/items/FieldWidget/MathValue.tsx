@@ -47,7 +47,6 @@ const MathValue: React.FC<
         { [styles["has-error"]]: error },
         className,
       )}
-      aria-invalid={error ? "true" : "false"}
       onChange={handleChange}
       value={value}
       options={{ placeholder }}

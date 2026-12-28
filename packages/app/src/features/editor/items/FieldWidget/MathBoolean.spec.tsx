@@ -118,7 +118,7 @@ describe("When the switch is initially enabled", () => {
     expect(await findToggle()).toHaveAttribute("aria-disabled", "true");
   });
   test("a computed switch explains why it is disabled", async () => {
-    const { findToggle } = await setup("!false");
+    const { findToggle } = await setup("1<2");
     const toggle = await findToggle();
     const note =
       "Value is computed by expression. Reset to re-enable toggle switch control.";

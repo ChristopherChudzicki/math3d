@@ -259,7 +259,6 @@ test.each([{ paramIndex: 0 }, { paramIndex: 1 }])(
      *
      * But we only want to display the error with the parameter.
      */
-    expect(form.querySelectorAll("[aria-invalid=true]")).toHaveLength(1);
     expect(form.querySelectorAll(".has-error")).toHaveLength(1);
 
     await user.clear(paramInput);

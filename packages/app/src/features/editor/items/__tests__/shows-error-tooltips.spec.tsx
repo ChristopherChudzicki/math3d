@@ -58,7 +58,7 @@ test.each([
   //   errMatcher: /Unexpected end of expression/,
   // },
 ])(
-  "Widgets display error message in tooltip, as their description, only when focused",
+  "Widgets display error message in tooltip only when focused, and always as their description",
   async ({ getInput, item, errMatcher }) => {
     const scene = await seedDb.withSceneFromItems([item]);
     await renderTestApp(`/${scene.key}`);
@@ -77,9 +77,35 @@ test.each([
     // not shown after blur
     act(() => theInput.blur());
     await waitFor(() => expect(tooltip).not.toBeInTheDocument());
-    expect(theInput).not.toHaveAttribute("aria-describedby");
+    expect(theInput).toHaveAccessibleDescription(errMatcher);
+    expect(theInput).toBeInvalid();
   },
 );
+
+test("An error is announced once typing pauses, and not while math is half typed", async () => {
+  const item = makeItem(MIT.Axis, { min: "1" });
+  const scene = await seedDb.withSceneFromItems([item]);
+  await renderTestApp(`/${scene.key}`);
+  const theInput = await screen.findByLabelText("Min");
+
+  await user.click(theInput);
+  await user.keyboard("{End}+");
+  await findTooltip();
+  expect(theInput).toBeValid();
+  await user.keyboard("2");
+  await waitFor(() => expect(queryTooltip()).not.toBeInTheDocument());
+
+  await user.keyboard("+");
+  await waitFor(() => expect(theInput).toBeInvalid(), { timeout: 2000 });
+  const announcer = screen.getByText(/Unexpected end/, {
+    selector: "[aria-live]",
+  });
+  expect(announcer).toHaveAttribute("aria-live", "polite");
+
+  // An error is no longer news once focus has left the field.
+  act(() => theInput.blur());
+  expect(announcer).toHaveAttribute("aria-live", "off");
+});
 
 const halfTypedName = makeItem(MIT.Variable, {
   value: { lhs: "a+", rhs: "2é+1", type: "assignment" },

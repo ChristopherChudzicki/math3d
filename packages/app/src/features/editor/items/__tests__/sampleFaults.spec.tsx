@@ -33,11 +33,14 @@ const sample = (call: () => unknown) =>
     call();
   });
 
-/** Focuses `input` and waits for the tooltip that describes it to say `text`. */
+/** Focuses `input` and waits for its description, its error, to say `text`. */
 const expectDescribedBy = async (input: HTMLElement, text: string) => {
   act(() => input.focus());
-  await waitFor(() =>
-    expect(input).toHaveAccessibleDescription(expect.stringContaining(text)),
+  await waitFor(
+    () =>
+      expect(input).toHaveAccessibleDescription(expect.stringContaining(text)),
+    // A focused field's description waits for a pause in typing.
+    { timeout: 2000 },
   );
 };
 
