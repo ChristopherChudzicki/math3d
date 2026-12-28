@@ -1,12 +1,36 @@
 import "./mathlive";
 
 import { convertLatexToSpeakableText } from "mathlive";
+import { LATEX_SPAN } from "@math3d/parser";
 
-/** MathLive's spoken form of `latex`, without the SSML breaks it adds. */
+/**
+ * The tags for speech synthesizers that MathLive leaves in its text. Not any
+ * tag: `\text{a<b}` has a `<` of its own.
+ */
+const SPEECH_TAGS = /<\/?(?:break|emphasis|mark|say-as)\b[^<>]*>/g;
+
+const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
+
+/**
+ * MathLive's spoken form of `latex`, as plain text. MathLive says nothing for
+ * `cases`, so they are read as a matrix, which the stored-math grammar doesn't
+ * have, and named "cases" again.
+ */
 const spoken = (latex: string): string =>
-  convertLatexToSpeakableText(latex)
-    .replace(/<[^>]*>/g, " ")
+  convertLatexToSpeakableText(latex.replace(CASES, "$1{matrix}"))
+    .replace(SPEECH_TAGS, " ")
+    .replace(/\b(begin|end) matrix\b/g, "$1 cases")
     .replace(/\s+/g, " ")
     .trim();
 
-export { spoken };
+/**
+ * `text`, such as an error's message, with each `\(…\)` span (see `latexSpan` in
+ * `@math3d/parser`) in its spoken form. `MathText` is the typeset counterpart.
+ */
+const spokenText = (text: string): string =>
+  text
+    .split(LATEX_SPAN)
+    .map((piece, i) => (i % 2 === 0 ? piece : spoken(piece)))
+    .join("");
+
+export { spoken, spokenText };

@@ -52,7 +52,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("");
-    await expect(zOrder).toHaveText("7");
+    await expect(zOrder.locator("[part=content]")).toHaveText("7");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });
@@ -64,7 +64,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("");
-    await expect(zOrder).toHaveText("13");
+    await expect(zOrder.locator("[part=content]")).toHaveText("13");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });
@@ -76,7 +76,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("");
-    await expect(zOrder).toHaveText("11");
+    await expect(zOrder.locator("[part=content]")).toHaveText("11");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });
@@ -88,7 +88,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("100");
-    await expect(zOrder).toHaveText("100");
+    await expect(zOrder.locator("[part=content]")).toHaveText("100");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });

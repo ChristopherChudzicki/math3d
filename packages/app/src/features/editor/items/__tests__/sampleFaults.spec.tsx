@@ -33,16 +33,11 @@ const sample = (call: () => unknown) =>
     call();
   });
 
-/** Focuses `input` and waits for its description, its error, to say `text`. */
-const expectDescribedBy = async (input: HTMLElement, text: string) => {
-  act(() => input.focus());
-  await waitFor(
-    () =>
-      expect(input).toHaveAccessibleDescription(expect.stringContaining(text)),
-    // A focused field's description waits for a pause in typing.
-    { timeout: 2000 },
+/** Waits for the description of `input`, its error, to say `text`. */
+const expectDescribedBy = (input: HTMLElement, text: string) =>
+  waitFor(() =>
+    expect(input).toHaveAccessibleDescription(expect.stringContaining(text)),
   );
-};
 
 /**
  * Each sets up a field whose function has a fault from a sample, as a
@@ -176,5 +171,6 @@ test("a range that the other parameter doesn't change shows its fault without na
     input,
     "Expected a vector with 2 components, got a number",
   );
-  expect(screen.getByRole("tooltip")).not.toHaveTextContent("At");
+  act(() => input.focus());
+  expect(await screen.findByRole("tooltip")).not.toHaveTextContent("At");
 });

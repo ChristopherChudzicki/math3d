@@ -14,6 +14,7 @@ import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
 import { refusalNotices } from "./refusalNotices";
 import type { MathFieldWebComponentProps } from "./types";
+import useTextboxAria from "./useTextboxAria";
 
 type MathfieldPropsOptions = Pick<
   MathfieldElement,
@@ -160,6 +161,12 @@ const MathField = (props: MathfieldProps) => {
       vetoRef.current?.accept();
     }
   }, [mf, value, reports]);
+
+  useTextboxAria(mf, {
+    ...others,
+    value: value ?? "",
+    readOnly: !!options?.readOnly,
+  });
 
   const handleInput: OnMathFieldChange = (e) => {
     if (vetoRef.current?.checkEdit()) return;

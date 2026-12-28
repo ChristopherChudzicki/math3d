@@ -4,6 +4,7 @@ import {
   mathItemConfigs,
 } from "@math3d/mathitem-configs";
 import {
+  act,
   assertInstanceOf,
   nodeId,
   renderTestApp,
@@ -260,6 +261,9 @@ test.each([{ paramIndex: 0 }, { paramIndex: 1 }])(
      * But we only want to display the error with the parameter.
      */
     expect(form.querySelectorAll(".has-error")).toHaveLength(1);
+    // A focused field's aria-invalid waits until focus leaves.
+    act(() => paramInput.blur());
+    expect(form.querySelectorAll("[aria-invalid=true]")).toHaveLength(1);
 
     await user.clear(paramInput);
     paramInput.focus();

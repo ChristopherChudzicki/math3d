@@ -1,10 +1,11 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
+import classNames from "classnames";
 import { Icon } from "@iconify/react/offline";
 import triangleAlert from "@iconify-icons/lucide/triangle-alert";
 import { checkGrammar } from "@math3d/math-grammar";
 import { useToggle } from "@/util/hooks";
 import { Tooltip } from "@/ui/Tooltip";
-import { MathText } from "@/ui/MathLive";
+import { MathText, spokenText } from "@/ui/MathLive";
 import * as u from "@/util/styles/utils.module.css";
 import styles from "./ErrorTooltip.module.css";
 
@@ -25,62 +26,92 @@ interface Props {
 }
 
 /**
- * How long a focused field must be unchanged, in ms, before screen readers are
- * told of its error. Half-typed math is nearly always an error: without the
- * pause, they would speak one after each key.
+ * How long a focused field must be unchanged, in ms, before its error is
+ * announced. Half-typed math is nearly always an error: without the pause, a
+ * screen reader would speak one after each key.
  */
 const TYPING_PAUSE = 1000;
 
-type Problem = {
-  message: string;
-  /** Not told by the error's class: for some text outside the grammar, such as
-   * `2é`, the parser throws a more specific error than `GrammarError`. */
-  preventsSaving: boolean;
+const CRITICAL = {
+  label: "Critical error:",
+  text: "The scene cannot be saved until this is fixed.",
 };
 
-const getProblem = (message: string, text: string): Problem => ({
+/**
+ * Whether the API would refuse the field's text. The error's class wouldn't
+ * tell: for some text outside the grammar, such as `2é`, the parser throws a
+ * more specific error than `GrammarError`.
+ */
+const preventsSaving = (text: string) => !checkGrammar(text).ok;
+
+const ErrorMessage: React.FC<{ message: string; text: string }> = ({
   message,
-  preventsSaving: !checkGrammar(text).ok,
-});
-
-/** The field's error, once typing pauses; none as soon as it is fixed. */
-const useSettledProblem = (
-  message: string | undefined,
-  text: string,
-  isFocused: boolean,
-) => {
-  const [settled, setSettled] = useState<Problem | null>(null);
-  useEffect(() => {
-    const settle = () => setSettled(message ? getProblem(message, text) : null);
-    if (!message || !isFocused) {
-      settle();
-      return undefined;
-    }
-    const timer = setTimeout(settle, TYPING_PAUSE);
-    return () => clearTimeout(timer);
-  }, [message, text, isFocused]);
-  return settled;
-};
-
-const ProblemMessage: React.FC<Problem> = ({ message, preventsSaving }) => (
+  text,
+}) => (
   <>
     <MathText text={message} />
-    {preventsSaving && (
+    {preventsSaving(text) && (
       <div className={styles.critical}>
         <Icon icon={triangleAlert} className={styles.icon} aria-hidden="true" />
         <span>
-          <strong>Critical error:</strong> The scene cannot be saved until this
-          is fixed.
+          <strong>{CRITICAL.label}</strong> {CRITICAL.text}
         </span>
       </div>
     )}
   </>
 );
 
+/** `ErrorMessage` as a screen reader should speak it; "" without an error. */
+const spokenError = (message: string | undefined, text: string) => {
+  if (!message) return "";
+  const critical = preventsSaving(text)
+    ? ` ${CRITICAL.label} ${CRITICAL.text}`
+    : "";
+  return `${spokenText(message)}${critical}`;
+};
+
+/**
+ * What screen readers are told of a field's error, `spoken`:
+ * - `description`: for when focus comes to the field. It changes only while
+ *   focus is elsewhere, and is cleared as soon as the error is fixed. By its
+ *   source, NVDA speaks a focused element's description each time it changes,
+ *   on top of the announcement.
+ * - `announcement`: an error from an edit to this field, once typing pauses or
+ *   focus leaves. While typing goes on, the previous one stays. An error from
+ *   elsewhere isn't announced: renaming a variable can put one in every field
+ *   that uses it.
+ */
+const useErrorSpeech = (spoken: string, text: string, isFocused: boolean) => {
+  const [description, setDescription] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  // An error that was there when focus came is known from the description.
+  const isNews = !!announcement || spoken !== description;
+
+  useEffect(() => {
+    if (!isFocused || !spoken) {
+      setDescription(spoken);
+      setAnnouncement((last) => (last === spoken ? last : ""));
+      return undefined;
+    }
+    if (!isNews) return undefined;
+    const timer = setTimeout(() => setAnnouncement(spoken), TYPING_PAUSE);
+    return () => clearTimeout(timer);
+  }, [spoken, text, isFocused, isNews]);
+
+  return {
+    description,
+    announcement,
+    onFocus: () => setAnnouncement(""),
+    onBlur: () => {
+      if (isNews) setAnnouncement(spoken);
+    },
+  };
+};
+
 /**
  * Shows `error` beside its field while focus is in the field or in the message.
- * For screen readers, the message is the field's description, and is announced
- * when it appears or changes while focus is there.
+ * Screen readers get it as the field's description, and as an announcement once
+ * typing pauses.
  */
 const ErrorTooltip: React.FC<Props> = ({
   error,
@@ -90,33 +121,43 @@ const ErrorTooltip: React.FC<Props> = ({
 }) => {
   const [isFocused, setIsFocused] = useToggle(false);
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
-  const problemId = useId();
+  const descriptionId = useId();
   const message = error?.message;
   const showTooltip = isFocused && !!message;
-  const settled = useSettledProblem(message, text, isFocused);
-  const describedBy = [children.props["aria-describedby"], settled && problemId]
+  const spoken = useMemo(() => spokenError(message, text), [message, text]);
+  const speech = useErrorSpeech(spoken, text, isFocused);
+  const describedBy = [
+    children.props["aria-describedby"],
+    speech.description && descriptionId,
+  ]
     .filter(Boolean)
     .join(" ");
   return (
     <span
       ref={setAnchor}
-      className={className}
-      onBlur={setIsFocused.off}
-      onFocus={setIsFocused.on}
+      // The announcement is absolutely positioned. Without a positioned parent it
+      // doesn't scroll with its field, and can scroll the whole app instead.
+      className={classNames(u.positionRelative, className)}
+      onBlur={() => {
+        setIsFocused.off();
+        speech.onBlur();
+      }}
+      onFocus={() => {
+        setIsFocused.on();
+        speech.onFocus();
+      }}
     >
       {React.cloneElement(children, {
         "aria-describedby": describedBy || undefined,
         // On a custom element, React writes `true` as "", which means false.
-        "aria-invalid": settled ? "true" : "false",
+        "aria-invalid": speech.description ? "true" : "false",
       })}
+      <span id={descriptionId} hidden>
+        {speech.description}
+      </span>
       {/* Always rendered: a live region announces only what changes in it. */}
-      <span
-        id={problemId}
-        className={u.visuallyHidden}
-        aria-live={isFocused ? "polite" : "off"}
-        aria-atomic="true"
-      >
-        {settled && <ProblemMessage {...settled} />}
+      <span className={u.visuallyHidden} aria-live="polite" aria-atomic="true">
+        {speech.announcement}
       </span>
       {/* Inside the span so that React passes it the message's focus and blur:
           a click on the message, to select its text, keeps it open. */}
@@ -128,7 +169,7 @@ const ErrorTooltip: React.FC<Props> = ({
         {/* React also passes a press on the message to the sortable item around
             the field, which would drag it as the user selects text. */}
         <Tooltip.Popup anchor={anchor} side="bottom" data-dndkit-no-drag>
-          {showTooltip && <ProblemMessage {...getProblem(message, text)} />}
+          {showTooltip && <ErrorMessage message={message} text={text} />}
         </Tooltip.Popup>
       </Tooltip.Root>
     </span>

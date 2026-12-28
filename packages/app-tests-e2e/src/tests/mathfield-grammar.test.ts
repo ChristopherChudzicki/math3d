@@ -296,10 +296,10 @@ test("A * with no keydown reaches the scene", async ({
   const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
   const mf = await focusCoords(page, prepareScene, coords);
   await page.keyboard.press("End");
-  await expect(mf).toHaveAttribute("aria-invalid", "false");
+  await expect(mf).not.toHaveClass(/has-error/);
   await page.keyboard.insertText("*");
   // The field's error is read from the scene's copy of its value.
-  await expect(mf).toHaveAttribute("aria-invalid", "true");
+  await expect(mf).toHaveClass(/has-error/);
 });
 
 /** The region a field's notices show in. */
@@ -793,9 +793,9 @@ test.describe("The caret stays out of a function's name", () => {
     const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
     const mf = await focusCoords(page, prepareScene, coords);
     await pressAll(page, ["End", ..."floor"]);
-    await expect(mf).toHaveAttribute("aria-invalid", "true");
+    await expect(mf).toHaveClass(/has-error/);
     await page.keyboard.press("Alt+Backspace");
-    await expect(mf).toHaveAttribute("aria-invalid", "false");
+    await expect(mf).not.toHaveClass(/has-error/);
     expect(await mf.evaluate(getLatex)).toBe(coords);
   });
 
@@ -1089,12 +1089,12 @@ test.describe("Text pasted into a math field", () => {
     const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
     const mf = await focusCoords(page, prepareScene, coords);
     await pressAll(page, ["End", "Shift+Home"]);
-    await expect(mf).toHaveAttribute("aria-invalid", "false");
+    await expect(mf).not.toHaveClass(/has-error/);
     await paste(page, "```latex\n\\sin{x}\n```");
     // The field's error is read from the scene's copy of its value.
-    await expect(mf).toHaveAttribute("aria-invalid", "true");
+    await expect(mf).toHaveClass(/has-error/);
     await pressAll(page, ["End", "Shift+Home", ...[..."[4,5,6]"].map(chord)]);
-    await expect(mf).toHaveAttribute("aria-invalid", "false");
+    await expect(mf).not.toHaveClass(/has-error/);
   });
 
   // Compared with the text less its padding, `é` would count as not rewritten,
@@ -1218,13 +1218,13 @@ test.describe("Text pasted into a math field", () => {
       const mf = await focusEmptyCoords(page, prepareScene);
       await page.getByRole("button", { name: "Enable math keyboard" }).click();
       await pressAll(page, ["x", "Shift+Home"]);
-      await expect(mf).toHaveAttribute("aria-invalid", "true");
+      await expect(mf).toHaveClass(/has-error/);
       await pasteByKey(page, "[1,2,3]");
       await expect
         .poll(() => mf.evaluate(getLatex))
         .toBe(String.raw`\left[1,2,3\right]`);
       // The field's error is read from the scene's copy of its value.
-      await expect(mf).toHaveAttribute("aria-invalid", "false");
+      await expect(mf).not.toHaveClass(/has-error/);
     });
   });
 });
