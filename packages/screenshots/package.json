@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^3.0.0",
-    "@sentry/cloudflare": "^11.21.0"
+    "@sentry/cloudflare": "^11.29.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
