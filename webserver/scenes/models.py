@@ -151,9 +151,10 @@ class Scene(TimestampedModel):
     archived = models.BooleanField(default=False)
 
     times_accessed = models.IntegerField(default=0)
-    # When the scene was last opened (record_access), or when this column was
-    # added, if later. While is_legacy, LegacyScene.last_accessed goes back
-    # further. db_default serves old dynos' inserts during release.
+    # When the scene was last opened (record_access). Until then, when its row was
+    # created or this column was added, whichever is later. While is_legacy,
+    # LegacyScene.last_accessed goes back further. db_default serves old dynos'
+    # inserts during release.
     last_accessed = models.DateTimeField(default=timezone.now, db_default=Now())
 
     # True while the row is a provisional translation of a LegacyScene (banner
