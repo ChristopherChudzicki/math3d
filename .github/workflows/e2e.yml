@@ -45,7 +45,7 @@ jobs:
       VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
       TEST_USER_STATIC_EMAIL: ${{ vars.TEST_USER_STATIC_EMAIL }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # The app/API origins must agree with the backend's ALLOWED_HOSTS default
@@ -79,7 +79,7 @@ jobs:
           } > "$RUNNER_TEMP/image.log" 2>&1 &
       # Before setup-node, so `cache: yarn` sees Yarn 4 rather than the runner's Yarn 1.
       - run: corepack enable
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "yarn"
