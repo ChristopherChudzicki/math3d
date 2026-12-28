@@ -25,7 +25,7 @@ const renderViewport = async (url = "/") => {
   loadScene(store);
   await renderWithRouter(
     <Provider store={store}>
-      <ThreeViewport />
+      <ThreeViewport label="3D view" />
     </Provider>,
     { url },
   );
@@ -79,9 +79,10 @@ test("shows the loading knot until the first draw, then closes it and stops its 
 
   await act(() => vi.advanceTimersByTimeAsync(400));
 
-  expect(
+  // Screen readers skip what's inside an img.
+  expect(screen.getByRole("img", { name: "3D view" })).not.toContainElement(
     screen.getByRole("progressbar", { name: "Loading scene" }),
-  ).toBeInTheDocument();
+  );
   expect(posted).toContainEqual({ type: "stage", stage: "building" });
 
   // No onReady: a scene animating a slider is drawn but never settles.
@@ -116,16 +117,16 @@ test("a scene drawn within 400 ms never shows the loading knot", async () => {
   expect(posted).toEqual([]);
 });
 
-test("a render error marks the scene failed", async () => {
+test("a render error marks the scene failed and is announced", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   threeViewport.Component = () => {
     throw new Error("lost the device");
   };
   await renderViewport();
 
-  expect(
-    await screen.findByText("This scene couldn't be drawn."),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This scene couldn't be drawn.",
+  );
   expect(screen.getByTestId("scene")).toHaveAttribute(
     "data-scene-error",
     "error",
@@ -145,6 +146,8 @@ test("an unsupported browser gets a way to the legacy renderer", async () => {
   expect(
     await screen.findByText("This browser can't run the default 3D renderer."),
   ).toBeInTheDocument();
+  // An img would hide the message and its button from screen readers.
+  expect(screen.queryByRole("img")).toBeNull();
   expect(screen.getByTestId("scene")).toHaveAttribute(
     "data-scene-error",
     "unsupported",

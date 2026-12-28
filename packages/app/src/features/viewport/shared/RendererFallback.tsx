@@ -29,7 +29,9 @@ const RendererFallback: React.FC<{ renderer: Renderer; message: string }> = ({
         padding: "1em",
       }}
     >
-      <p style={{ margin: 0 }}>{message}</p>
+      <p role="alert" style={{ margin: 0 }}>
+        {message}
+      </p>
       <Button
         onClick={() =>
           switchRenderer(isDefault ? LEGACY_RENDERER : DEFAULT_RENDERER)

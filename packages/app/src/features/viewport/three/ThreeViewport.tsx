@@ -76,11 +76,16 @@ const ThreeViewportContent: React.FC<ContentProps> = ({
 
 type Props = {
   className?: string;
+  label?: string;
   /** Show the loading knot until the scene is drawn. */
   loader?: boolean;
 };
 
-const ThreeViewport: React.FC<Props> = ({ className, loader = true }) => {
+const ThreeViewport: React.FC<Props> = ({
+  className,
+  label,
+  loader = true,
+}) => {
   const [unsupported, setUnsupported] = useState(false);
   const [ready, onReady] = useLoadFlag();
   // The knot waits for the first draw, not for ready: a scene animating a
@@ -109,6 +114,7 @@ const ThreeViewport: React.FC<Props> = ({ className, loader = true }) => {
       unsupported={unsupported}
       unsupportedMessage="This browser can't run the default 3D renderer."
       className={className}
+      label={label}
       overlay={overlay}
     >
       <ThreeViewportContent

@@ -32,7 +32,7 @@ export const waitForAppReady = async (queryClient: QueryClient) => {
   await waitFor(
     () => {
       const busy = document.querySelector(
-        '[aria-busy="true"], [data-renderer-loading]',
+        '[aria-busy="true"], [data-testid="renderer-loading"]',
       );
       if (busy !== null) {
         throw new Error("Some elements are still loading.");
