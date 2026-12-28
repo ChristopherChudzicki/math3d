@@ -35,8 +35,8 @@ def test_the_length_limit():
 
 def test_the_deepest_text_leaves_stack_for_the_caller():
     """The API calls this with Django's own frames below it."""
-    # Of the groups that nest, a subscript after a bracket takes the most calls.
-    nested = "(x_{" * MAX_DEPTH + "}" * MAX_DEPTH
+    # A superscript after a bracket and a subscript takes the most calls.
+    nested = "(x_1^{" * MAX_DEPTH + "}" * MAX_DEPTH
 
     def under(frames: int):
         return under(frames - 1) if frames else check_grammar(nested)

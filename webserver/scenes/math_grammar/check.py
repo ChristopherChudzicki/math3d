@@ -1,11 +1,12 @@
 """The grammar's reader in Python. It gives the answers of ``checkGrammar`` in
-packages/math-grammar, whose comments say why the limits and the offset are as
-they are. That package writes ``grammar.json`` and the cases that hold this
-reader to its own.
+packages/math-grammar, whose comments say why the offset is as it is; ADR-0014
+says where the limits come from. That package writes ``grammar.json`` and the
+cases that hold this reader to its own.
 
-``checkGrammar`` walks the grammar's nodes as it reads. Doing that in Python
-takes about ten times as long as calling a closure made once for each node, so
-this reader compiles the grammar at import."""
+``checkGrammar`` walks the grammar's nodes as it reads. This reader compiles
+each node into a closure at import, and a choice tries only the alternatives
+that can start with the next character. In Python each of the two makes a check
+about three times as fast."""
 
 import json
 import re
@@ -47,8 +48,8 @@ MAX_DEPTH = 40
 
 _NON_ASCII = re.compile(r"[^\x00-\x7F]")
 _TOKEN = re.compile(r"\\[a-zA-Z]+|\\.|.", re.DOTALL)
-# The tokens above that can open or close a group. A command and an escaped
-# character are matched whole, so that the brace of `\{` is not taken for one.
+# `_TOKEN` without the plain characters: skipping them makes a check over 10%
+# faster. An escaped character stays, or the brace of `\{` would open a group.
 _NESTING = re.compile(r"\\[a-zA-Z]+|\\.|[{}]", re.DOTALL)
 _OPENS = {"{", "\\left", "\\begin"}
 _CLOSES = {"}", "\\right", "\\end"}
@@ -84,7 +85,7 @@ type _Read = Callable[[str, int, list[int]], int]
 
 
 def _fail(_text: str, at: int, furthest: list[int]) -> int:
-    # The hottest line of a check: `max()` makes the whole check 10% slower.
+    # `max()` makes the whole check 10% slower.
     if at > furthest[0]:  # noqa: PLR1730
         furthest[0] = at
     return -1
@@ -99,53 +100,34 @@ def _class_chars(node: dict) -> set[str]:
     }
 
 
-def _first_chars(node: dict) -> set[str] | None:
-    """The characters ``node`` can start with; at any other, and at the end of
-    the text, it only records a failure there. None for a node that may read
-    nothing or that starts with a lookahead (a ``&`` that fails records none)."""
+# Every character that `_NON_ASCII` lets through, and "" for the end of the text.
+_NEXT_CHARS = {"", *map(chr, range(128))}
+
+
+def _first_chars(node: dict) -> set[str]:
+    """The next characters ``node`` has to be read at: at any other, all it does
+    is record a failure there. All of them for a node that may read nothing or
+    that starts with a lookahead (a ``&`` that fails records nothing)."""
     match node["type"]:
         case "rule_ref":
             return _first_chars(_RULES[node["name"]])
         case "group" | "one_or_more":
             return _first_chars(node["expression"])
         case "literal":
-            return {node["value"][0]} if node["value"] else None
+            return {node["value"][0]}
         case "class":
             return _class_chars(node)
         case "sequence":
             return _first_chars(node["elements"][0])
         case "choice":
-            chars: set[str] = set()
-            for alternative in node["alternatives"]:
-                if (firsts := _first_chars(alternative)) is None:
-                    return None
-                chars |= firsts
-            return chars
-    return None
-
-
-def _by_next_char(alternatives: list[dict]) -> dict[str, list[_Read]]:
-    """For each next character, and "" for the end of the text, the
-    alternatives to try there. The ones that cannot start with it are left out,
-    with ``_fail`` in place of the first: they would all fail at one index, and
-    that index can be the refusal's offset."""
-    readers = [(_compile(part), _first_chars(part)) for part in alternatives]
-    table: dict[str, list[_Read]] = {}
-    # Every character that `_NON_ASCII` lets through.
-    for char in ["", *map(chr, range(128))]:
-        table[char] = []
-        for read, firsts in readers:
-            if firsts is None or char in firsts:
-                table[char].append(read)
-            elif _fail not in table[char]:
-                table[char].append(_fail)
-    return table
+            return set().union(*map(_first_chars, node["alternatives"]))
+    return _NEXT_CHARS
 
 
 _readers: dict[str, _Read] = {}
 
 
-def _rule(name: str) -> _Read:
+def _rule_reader(name: str) -> _Read:
     if name not in _readers:
         # For a rule that refers to itself: found while the rule is being
         # compiled, and looks up the finished reader when called.
@@ -159,14 +141,14 @@ def _compile(node: dict) -> _Read:
         # These two add no closure of their own: with a call for each,
         # MAX_DEPTH nested groups take most of Python's recursion limit.
         case "rule_ref":
-            return _rule(node["name"])
+            return _rule_reader(node["name"])
         case "group":
             return _compile(node["expression"])
 
         case "literal":
             value, length = node["value"], len(node["value"])
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 if text.startswith(value, at):
                     return at + length
                 return _fail(text, at, furthest)
@@ -174,7 +156,7 @@ def _compile(node: dict) -> _Read:
         case "class":
             chars = _class_chars(node)
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 # A slice is "" at the end of the text, where an index raises.
                 if text[at : at + 1] in chars:
                     return at + 1
@@ -183,7 +165,7 @@ def _compile(node: dict) -> _Read:
         case "sequence":
             elements = [_compile(element) for element in node["elements"]]
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 for element in elements:
                     at = element(text, at, furthest)
                     if at < 0:
@@ -191,9 +173,23 @@ def _compile(node: dict) -> _Read:
                 return at
 
         case "choice":
-            by_next_char = _by_next_char(node["alternatives"])
+            alternatives = [
+                (_compile(part), _first_chars(part)) for part in node["alternatives"]
+            ]
+            # The alternatives to try at each next character, in order. The others
+            # would all fail at one index, which can be the refusal's offset, so
+            # `_fail` stands in for them; `fromkeys` drops all but the first one.
+            by_next_char = {
+                char: [
+                    *dict.fromkeys(
+                        reader if char in firsts else _fail
+                        for reader, firsts in alternatives
+                    )
+                ]
+                for char in _NEXT_CHARS
+            }
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 for alternative in by_next_char[text[at : at + 1]]:
                     end = alternative(text, at, furthest)
                     if end >= 0:
@@ -203,7 +199,7 @@ def _compile(node: dict) -> _Read:
         case "optional":
             expression = _compile(node["expression"])
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 end = expression(text, at, furthest)
                 return at if end < 0 else end
 
@@ -211,7 +207,7 @@ def _compile(node: dict) -> _Read:
             expression = _compile(node["expression"])
             needs_one = node["type"] == "one_or_more"
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 end = -1 if needs_one else at
                 while (at := expression(text, at, furthest)) >= 0:
                     end = at
@@ -220,13 +216,13 @@ def _compile(node: dict) -> _Read:
         case "simple_and":
             expression = _compile(node["expression"])
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 return at if expression(text, at, [0]) >= 0 else -1
 
         case "simple_not":
             expression = _compile(node["expression"])
 
-            def read(text, at, furthest):
+            def read(text: str, at: int, furthest: list[int]) -> int:
                 if expression(text, at, [0]) >= 0:
                     return _fail(text, at, furthest)
                 return at
@@ -236,14 +232,14 @@ def _compile(node: dict) -> _Read:
     return read
 
 
-_read = _rule(_START)
+_read_start = _rule_reader(_START)
 
 
 def _furthest_failure(text: str) -> int | None:
     """None when all of ``text`` reads, else the furthest index at which a
     literal, a class or a ``!`` failed outside a lookahead."""
     furthest = [0]
-    return None if _read(text, 0, furthest) == len(text) else furthest[0]
+    return None if _read_start(text, 0, furthest) == len(text) else furthest[0]
 
 
 def check_grammar(text: str) -> Refusal | None:
