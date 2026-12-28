@@ -9,7 +9,6 @@ from urllib.parse import parse_qs, urlsplit
 
 import pydantic
 import pytest
-import sentry_sdk
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.db.models import QuerySet
@@ -386,31 +385,18 @@ def test_post_refuses_math_outside_the_grammar_naming_item_field_and_position():
 
 
 @pytest.mark.django_db
-def test_post_lists_and_counts_no_more_than_the_first_errors(sentry_envelopes):
+def test_post_lists_and_counts_no_more_than_the_first_errors(sentry_counts):
     body = _body_with_formula("2*x")
     surface = body["items"][0]
     body["items"] = [{**surface, "id": str(n)} for n in range(MAX_ERRORS_LISTED + 1)]
     response = Client().post(SCENES_URL, data=body, content_type="application/json")
     listed = [error["loc"][3] for error in response.json()["detail"]]
     assert listed == list(range(MAX_ERRORS_LISTED))
-    assert len(_refusals_counted(sentry_envelopes)) == MAX_ERRORS_LISTED
-
-
-def _refusals_counted(envelopes) -> list[dict]:
-    """The attributes of each refusal counted, as they would leave for Sentry."""
-    sentry_sdk.flush()
-    return [
-        {name: value["value"] for name, value in metric["attributes"].items()}
-        for envelope in envelopes
-        for item in envelope.items
-        if item.type == "trace_metric"
-        for metric in item.payload.json["items"]
-        if metric["name"] == REFUSED_METRIC
-    ]
+    assert len(sentry_counts(REFUSED_METRIC)) == MAX_ERRORS_LISTED
 
 
 @pytest.mark.django_db
-def test_each_refused_field_is_counted_in_sentry(sentry_envelopes):
+def test_each_refused_field_is_counted_in_sentry(sentry_counts):
     body = _body_with_formula("2*x")
     Client().post(SCENES_URL, data=body, content_type="application/json")
     Client().post(
@@ -419,7 +405,7 @@ def test_each_refused_field_is_counted_in_sentry(sentry_envelopes):
         content_type="application/json",
         headers=_bearer(issue_access_token(_cli_user())),
     )
-    by_browser, by_token = _refusals_counted(sentry_envelopes)
+    by_browser, by_token = sentry_counts(REFUSED_METRIC)
     refused = {
         "item_type": "EXPLICIT_SURFACE",
         "field": "expr.rhs",
@@ -463,10 +449,10 @@ def test_each_refused_field_is_counted_in_sentry(sentry_envelopes):
         ),
     ],
 )
-def test_the_excerpt_counted_in_sentry_is_masked(sentry_envelopes, text, excerpt):
+def test_the_excerpt_counted_in_sentry_is_masked(sentry_counts, text, excerpt):
     body = _body_with_formula(text)
     Client().post(SCENES_URL, data=body, content_type="application/json")
-    [counted] = _refusals_counted(sentry_envelopes)
+    [counted] = sentry_counts(REFUSED_METRIC)
     assert counted["excerpt"] == excerpt
 
 

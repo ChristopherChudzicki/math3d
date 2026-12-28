@@ -38,6 +38,9 @@ URL are sent, with sensitive-looking query values redacted. Django's
 `data_collection` (`main/sentry.py`) sends no user info, cookies, request bodies
 or SQL parameters, and filters IP- and identity-bearing headers and query params
 and sensitive frame locals. No `set_user` / `setUser` code on any surface.
+The one per-client value is on the count of refused scene saves
+(`scenes/throttle.py`): a hash of the IP, keyed by the server's secret and
+different every day, so refusals can be counted per address within a day.
 
 **Source maps are uploaded to Sentry _and_ served publicly.** Math3d is open
 source, and public maps make browser devtools match what Sentry shows. Upload

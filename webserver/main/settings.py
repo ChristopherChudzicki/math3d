@@ -195,13 +195,24 @@ NINJA_PAGINATION_PER_PAGE = 20
 # Both scene POSTs accept anonymous bodies, and a legacy scene is re-translated
 # on every GET. The largest real body is 217 KiB, so this cannot go much
 # lower. It is also the only bound on the time spent checking a request's math
-# (`MathText`): a few tenths of a second on a laptop at this size.
-DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
+# (`MathText`): a few tenths of a second on a laptop at the default 256 KiB, and
+# more if this is raised.
+DATA_UPLOAD_MAX_MEMORY_SIZE = ENV.DATA_UPLOAD_MAX_MEMORY_SIZE
 
 # Seconds a scene GET may spend translating a legacy scene; the slowest real
 # scene takes about 0.15 s on a developer laptop. Enforced on the main thread
 # only, which is where gunicorn's default sync worker serves requests.
 LEGACY_TRANSLATION_TIME_LIMIT = 2.0
+
+# The limit on creating scenes (scenes/throttle.py).
+SCENE_RATE_LIMIT_POINTS_PER_MINUTE = ENV.SCENE_RATE_LIMIT_POINTS_PER_MINUTE
+SCENE_RATE_LIMIT_POINTS_PER_DAY = ENV.SCENE_RATE_LIMIT_POINTS_PER_DAY
+SCENE_RATE_LIMIT_BYTES_PER_POINT = ENV.SCENE_RATE_LIMIT_BYTES_PER_POINT
+DISABLE_SCENE_RATE_LIMIT = ENV.DISABLE_SCENE_RATE_LIMIT
+if DISABLE_SCENE_RATE_LIMIT and IS_DEPLOYMENT:
+    raise ImproperlyConfigured(
+        "DISABLE_SCENE_RATE_LIMIT must not be enabled on a deployment."
+    )
 
 MIDDLEWARE = [
     # Must precede CorsMiddleware; see the class docstring.
@@ -374,8 +385,10 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
-        # Past this many rows a write evicts a third of them, pending device
-        # codes included, and anyone can add two rows by asking for a code.
+        # Past this many live rows a write evicts the third with the lowest
+        # keys, which includes every pending device code. Anyone can add two
+        # rows by asking for a code, and one per address by creating a scene
+        # (scenes/throttle.py).
         # Django's default is 300.
         "OPTIONS": {"MAX_ENTRIES": 10_000},
     }

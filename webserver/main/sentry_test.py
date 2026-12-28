@@ -165,7 +165,7 @@ def test_a_crash_event_names_no_client_ip(sentry_events):
 
 @pytest.mark.django_db
 def test_cache_keys_stay_out_of_traces(sentry_envelopes):
-    """Throttle keys embed the client IP."""
+    """allauth's rate limits put the client's IP in theirs."""
 
     # Sentry instruments a cache connection when it is created, and in
     # production every connection is created after init.

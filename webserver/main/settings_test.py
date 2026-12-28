@@ -14,7 +14,7 @@ from main.origins import (
     csrf_trusted_origins,
     dev_cors_allowed_origins,
 )
-from main.sentry import drop_sign_in_frame_locals
+from main.sentry import drop_sensitive_frame_locals
 from main.test_settings import (
     isolate_environ,
     require_postgres,
@@ -216,6 +216,62 @@ def test_rate_limit_disable_allowed_in_local_dev(monkeypatch):
         monkeypatch, IS_DEPLOYMENT="False", DISABLE_ALLAUTH_RATE_LIMITS="True"
     )
     assert loaded.ACCOUNT_RATE_LIMITS is False
+
+
+def test_scene_rate_limit_disable_rejected_on_a_deployment(monkeypatch):
+    with pytest.raises(ImproperlyConfigured, match="DISABLE_SCENE_RATE_LIMIT"):
+        load_settings(monkeypatch, **DEPLOY_ENV, DISABLE_SCENE_RATE_LIMIT="True")
+
+
+def test_scene_rate_limit_disable_allowed_in_local_dev(monkeypatch):
+    loaded = load_settings(
+        monkeypatch, IS_DEPLOYMENT="False", DISABLE_SCENE_RATE_LIMIT="True"
+    )
+    assert loaded.DISABLE_SCENE_RATE_LIMIT is True
+
+
+def test_scene_limits_come_from_the_environment(monkeypatch):
+    loaded = load_settings(
+        monkeypatch,
+        IS_DEPLOYMENT="False",
+        # Exactly one body of the maximum size: 1 + 512 / 64.
+        SCENE_RATE_LIMIT_POINTS_PER_MINUTE="9",
+        SCENE_RATE_LIMIT_POINTS_PER_DAY="90",
+        SCENE_RATE_LIMIT_BYTES_PER_POINT="64KiB",
+        DATA_UPLOAD_MAX_MEMORY_SIZE="524288",
+    )
+    assert loaded.SCENE_RATE_LIMIT_POINTS_PER_MINUTE == 9
+    assert loaded.SCENE_RATE_LIMIT_POINTS_PER_DAY == 90
+    assert loaded.SCENE_RATE_LIMIT_BYTES_PER_POINT == 64 * 1024
+    assert loaded.DATA_UPLOAD_MAX_MEMORY_SIZE == 512 * 1024
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "reason"),
+    [
+        ("SCENE_RATE_LIMIT_POINTS_PER_MINUTE", "0", "greater than 0"),
+        ("SCENE_RATE_LIMIT_POINTS_PER_DAY", "0", "greater than 0"),
+        # 256KiB with its unit missing.
+        ("SCENE_RATE_LIMIT_BYTES_PER_POINT", "256", "greater than or equal to 1024"),
+        ("DATA_UPLOAD_MAX_MEMORY_SIZE", "256", "greater than or equal to 1024"),
+    ],
+)
+def test_a_scene_limit_that_is_too_small_is_refused(monkeypatch, name, value, reason):
+    with pytest.raises(ImproperlyConfigured, match=rf"{name}\n.*{reason}"):
+        load_settings(monkeypatch, IS_DEPLOYMENT="False", **{name: value})
+
+
+@pytest.mark.parametrize(
+    "name", ["SCENE_RATE_LIMIT_POINTS_PER_MINUTE", "SCENE_RATE_LIMIT_POINTS_PER_DAY"]
+)
+def test_scene_rate_limit_must_allow_the_largest_body(monkeypatch, name):
+    """Otherwise the largest scenes could never be saved, however long one waits."""
+    with pytest.raises(ImproperlyConfigured) as exc_info:
+        load_settings(monkeypatch, IS_DEPLOYMENT="False", **{name: "2"})
+    message = str(exc_info.value)
+    assert f"{name} (2)" in message
+    assert "DATA_UPLOAD_MAX_MEMORY_SIZE" in message
+    assert "SCENE_RATE_LIMIT_BYTES_PER_POINT" in message
 
 
 def test_csrf_disable_rejected_on_a_deployment(monkeypatch):
@@ -490,7 +546,7 @@ def test_sentry_initialized_with_full_tracing(monkeypatch):
     assert kwargs["environment"] == "production"
     assert kwargs["release"] == "1.2.3"
     assert kwargs["dsn"] == "https://abc123@o1.ingest.sentry.io/42"
-    assert kwargs["before_send"] is drop_sign_in_frame_locals
+    assert kwargs["before_send"] is drop_sensitive_frame_locals
 
 
 def test_isolate_environ_pins_the_suites_environment():

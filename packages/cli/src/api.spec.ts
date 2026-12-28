@@ -48,6 +48,25 @@ test("a 401 says to sign in again", async () => {
   await expect(createScene(api, body)).rejects.toThrow(/math3d auth login/);
 });
 
+test.each([
+  { seconds: 45, wait: "1 min" },
+  { seconds: 82_801, wait: "24 h" },
+])(
+  "a 429 for $seconds s says to wait about $wait",
+  async ({ seconds, wait }) => {
+    stubFetch(
+      new Response("{}", {
+        status: 429,
+        headers: { "Retry-After": `${seconds}` },
+      }),
+    );
+
+    await expect(createScene(api, body)).rejects.toThrow(
+      `Try again in about ${wait}.`,
+    );
+  },
+);
+
 test("a server that cannot be reached is named", async () => {
   stubFetch(new TypeError("fetch failed"));
 
