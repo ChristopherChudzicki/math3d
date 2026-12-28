@@ -109,6 +109,7 @@ def test_matching_translation_is_clean():
         "size": "match",
     }
     assert result.clusters(RENDER) == set()
+    assert "golden_ratio_defined" not in result.flags
 
 
 def test_render_mismatch_is_unclean_and_records_whether_legacy_value_was_default():

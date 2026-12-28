@@ -13,6 +13,7 @@ import pytest
 
 from scenes.legacy_audit import expected
 from scenes.legacy_audit.compare import SceneResult, compare_scene
+from scenes.legacy_audit.report import RENDER
 from scenes.legacy_scene_utils import (
     constants,
     e_numbers,
@@ -210,8 +211,8 @@ def test_a_skipped_golden_ratio_is_flagged(monkeypatch):
     result = _compare()
     assert (result.item_failures, result.order_failures) == ([], [])
     assert "golden_ratio_defined" in result.flags
-    # The translator's only: the audit calls `define` too.
+    # Replaced in the translator only: patching `golden_ratio.define` would
+    # disable the audit's check too.
     skipped = SimpleNamespace(define=lambda items, order: (items, order))
     monkeypatch.setattr(migrate_scene, "golden_ratio", skipped)
-    [(kind, *_)] = _compare().item_failures
-    assert kind == "golden_ratio"
+    assert _compare().clusters(RENDER) == {"item|golden_ratio|VARIABLE"}

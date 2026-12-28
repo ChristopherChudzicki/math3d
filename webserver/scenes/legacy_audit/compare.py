@@ -207,22 +207,19 @@ def compare_scene(
 
 
 def _without_golden_ratio(result: SceneResult, migrated: dict) -> dict:
-    """``migrated`` without the golden ratio the translator defines, which
-    math3d-react's scene doesn't hold; a failure if the translator didn't add
-    what ``define`` does. That is the translator's own code, so pass 2 checks
-    it, by evaluating the items that read ``phi``."""
-    added = {item["id"] for item in golden_ratio.ITEMS}
+    """``migrated`` without the golden ratio the translator adds, which would
+    count as extra items: math3d-react's scene has none. Records a failure if
+    the translator didn't add what ``define`` would, and a flag if it added it.
+    Pass 2 checks ``define`` itself, by evaluating the items that read ``phi``."""
+    added = (golden_ratio.FOLDER_ID, golden_ratio.VARIABLE_ID)
     items = [item for item in migrated["items"] if item["id"] not in added]
-    order = {
-        folder_id: [child for child in children if child not in added]
-        for folder_id, children in migrated["item_order"].items()
-        if folder_id not in added
-    }
+    order = {k: v for k, v in migrated["item_order"].items() if k not in added}
+    order["main"] = [f for f in order["main"] if f not in added]
     if golden_ratio.define(items, order) != (migrated["items"], migrated["item_order"]):
         result.item_failures.append(
             ("golden_ratio", "VARIABLE", golden_ratio.VARIABLE_ID, "render")
         )
-    elif len(items) != len(migrated["items"]):
+    elif items != migrated["items"]:
         result.flags.append("golden_ratio_defined")
     return {**migrated, "items": items, "item_order": order}
 

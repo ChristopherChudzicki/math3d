@@ -19,7 +19,7 @@ NAME = "phi"
 FOLDER_ID = "legacy-constants"
 VARIABLE_ID = "legacy-phi"
 
-ITEMS: list[dict] = [
+_ITEMS: list[dict] = [
     {
         "id": FOLDER_ID,
         "type": "FOLDER",
@@ -49,6 +49,7 @@ def _reads_undefined(items: list[dict]) -> bool:
 
     def look(_key: str, latex: str, params: Collection[str]) -> str:
         hidden = NAME in {name_of(param) for param in params}
+        # Not `names_in`, which reads `\phi1`, one name to the parser, as `\phi`.
         reads.append(not hidden and depends_on(latex, NAME))
         return latex
 
@@ -64,7 +65,7 @@ def define(
     in a folder of its own, the last, if the scene reads it undefined."""
     if not _reads_undefined(items):
         return items, item_order
-    return [*items, *copy.deepcopy(ITEMS)], {
+    return [*items, *copy.deepcopy(_ITEMS)], {
         **item_order,
         "main": [*item_order["main"], FOLDER_ID],
         FOLDER_ID: [VARIABLE_ID],

@@ -4,7 +4,8 @@ math3d-react's scope had every mathjs constant, so ``PI`` was π and ``E`` was
 e. Of mathjs's constants, math3d-next keeps only ``pi``, ``e``, ``tau``, ``i``
 and ``Infinity``, so both are undefined. A constant stays as written where
 the scene defines it or the name it becomes (``pi``, ``e``), and in a
-definition that takes either as a parameter.
+definition that takes either as a parameter. A scene that reads ``phi``
+undefined gets a variable for it instead (``golden_ratio.py``).
 
 Only the whole name is rewritten: not ``PIx``, ``E_1``, ``\\Epsilon``, a
 subscript's letter (``x_E``, ``x_{E}``), ``\\operatorname{E}`` or ``\\text{…}``,
