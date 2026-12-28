@@ -18,7 +18,8 @@ def _items(position: str, value: str, coords: str, bound: str) -> list:
         "CAMERA": {"position": position},
         "VARIABLE_SLIDER": {"value": slider, "range": limits},
         "PARAMETRIC_CURVE": {
-            "color": "#1e5e90",
+            # Read as math, it would become `#0ff`.
+            "color": "#00e5ff",
             "expr": {"type": "function", "params": ["t"], "rhs": coords},
             "domain": domain,
         },

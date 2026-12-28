@@ -10,6 +10,10 @@ from scenes.legacy_scene_utils.e_numbers import rewrite, rewrite_scene
         ("1.00000000e+00", "1.00000000"),
         ("a-1.5E-11", "a-1.5\\cdot10^{-11}"),
         ("\\left[2e12,\\ 1e-10\\right]", "\\left[2\\cdot10^{12},\\ 10^{-10}\\right]"),
+        (
+            "\\frac{2e12}{x+2e12}+\\left(2e12\\right)",
+            "\\frac{2\\cdot10^{12}}{x+2\\cdot10^{12}}+\\left(2\\cdot10^{12}\\right)",
+        ),
         # 6.83 * 10^-9 isn't exactly 6.83e-9.
         ("6.83e-9", "0.00000000683"),
         # Below the smallest float: written out, it would fill the memory.
@@ -92,5 +96,5 @@ def test_a_slider_value_is_always_a_plain_decimal():
 
 
 def test_leaves_plain_text_alone():
-    properties = {"color": "#1e5e90", "description": "1e-7 m"}
+    properties = {"color": "#00e5ff", "description": "1e-7 m"}
     assert _rewritten("POINT", **properties) == properties

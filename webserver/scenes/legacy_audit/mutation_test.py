@@ -64,8 +64,7 @@ DEHYDRATED = {
     "mathSymbols": {
         "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2"},
         "w": {"type": "VARIABLE", "name": "\\sec", "value": "3"},
-        # A left side's parentheses, which only the translator's last rewrite
-        # fences.
+        # A left side's parentheses, which only the grammar rewrite fences.
         "h": {"type": "VARIABLE", "name": "h(t)", "value": "t"},
         "e": {"type": "VARIABLE", "name": "E", "value": "2e-11x"},
     },

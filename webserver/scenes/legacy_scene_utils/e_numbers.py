@@ -2,8 +2,9 @@
 also Euler's number, so ``1e-7`` could be read as e - 7.
 
 Up to an exponent of 8, positive or negative, it becomes a plain decimal,
-``0.0000000285``. Past it, a power of ten, ``1.5\\cdot10^{-11}``, unless that has a
-slightly different value or could be read differently where it stands.
+``0.0000000285``. Past it, a power of ten, ``1.5\\cdot10^{-11}``, unless rounding in
+the multiplication would change the last digit, or it could be read differently
+where it stands.
 """
 
 import math
@@ -15,7 +16,8 @@ from scenes.legacy_scene_utils.definitions import map_math
 
 # `plain` never writes a power: a slider's field rounds its value to two
 # decimals only if it is a plain number. `camera` rounds to six significant
-# digits, as the app does when the camera moves.
+# digits, as the app does when the camera moves, but only the numbers written
+# with an exponent.
 type Style = Literal["math", "plain", "camera"]
 
 # Possessive, so a long run of digits isn't scanned again from each digit.
@@ -63,8 +65,9 @@ _NEXT = re.compile(
 
 
 def _written(number: str, style: Style, before: str, after: str | None) -> str:
-    """``number`` without its exponent. ``before`` is the token before it and its
-    sign, and ``after`` the group of ``_NEXT`` that follows it."""
+    """``number`` without its exponent. ``before`` is the token before it: ``-`` in
+    ``a-1.5E-11``, but ``/`` in ``1/-2e-9``, where the minus is the number's own
+    sign. ``after`` is the group of ``_NEXT`` that follows it."""
     value = float(number)
     # Too large for a float: written out, `1e1000000000` would fill the memory.
     # And `int` refuses an exponent of thousands of digits.

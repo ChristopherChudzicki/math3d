@@ -12,7 +12,8 @@ from scenes.migrations._0029_brackets import NOT_MATH
 
 # `plain` never writes a power: a slider's field rounds its value to two
 # decimals only if it is a plain number. `camera` rounds to six significant
-# digits, as the app does when the camera moves.
+# digits, as the app does when the camera moves, but only the numbers written
+# with an exponent.
 type Style = Literal["math", "plain", "camera"]
 
 # Possessive, so a long run of digits isn't scanned again from each digit.
@@ -60,8 +61,9 @@ _NEXT = re.compile(
 
 
 def _written(number: str, style: Style, before: str, after: str | None) -> str:
-    """``number`` without its exponent. ``before`` is the token before it and its
-    sign, and ``after`` the group of ``_NEXT`` that follows it."""
+    """``number`` without its exponent. ``before`` is the token before it: ``-`` in
+    ``a-1.5E-11``, but ``/`` in ``1/-2e-9``, where the minus is the number's own
+    sign. ``after`` is the group of ``_NEXT`` that follows it."""
     value = float(number)
     # Too large for a float: written out, `1e1000000000` would fill the memory.
     # And `int` refuses an exponent of thousands of digits.
