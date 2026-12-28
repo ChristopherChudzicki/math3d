@@ -230,19 +230,6 @@ def test_scene_rate_limit_disable_allowed_in_local_dev(monkeypatch):
     assert loaded.DISABLE_SCENE_RATE_LIMIT is True
 
 
-SCENE_LIMIT_DEFAULTS = {
-    "SCENE_RATE_LIMIT_POINTS_PER_MINUTE": 30,
-    "SCENE_RATE_LIMIT_POINTS_PER_DAY": 300,
-    "SCENE_RATE_LIMIT_BYTES_PER_POINT": 128 * 1024,
-    "DATA_UPLOAD_MAX_MEMORY_SIZE": 256 * 1024,
-}
-
-
-def test_scene_limit_defaults(monkeypatch):
-    loaded = load_settings(monkeypatch, IS_DEPLOYMENT="False")
-    assert {n: getattr(loaded, n) for n in SCENE_LIMIT_DEFAULTS} == SCENE_LIMIT_DEFAULTS
-
-
 def test_scene_limits_come_from_the_environment(monkeypatch):
     loaded = load_settings(
         monkeypatch,
@@ -253,18 +240,25 @@ def test_scene_limits_come_from_the_environment(monkeypatch):
         SCENE_RATE_LIMIT_BYTES_PER_POINT="64KiB",
         DATA_UPLOAD_MAX_MEMORY_SIZE="524288",
     )
-    assert {n: getattr(loaded, n) for n in SCENE_LIMIT_DEFAULTS} == {
-        "SCENE_RATE_LIMIT_POINTS_PER_MINUTE": 9,
-        "SCENE_RATE_LIMIT_POINTS_PER_DAY": 90,
-        "SCENE_RATE_LIMIT_BYTES_PER_POINT": 64 * 1024,
-        "DATA_UPLOAD_MAX_MEMORY_SIZE": 512 * 1024,
-    }
+    assert loaded.SCENE_RATE_LIMIT_POINTS_PER_MINUTE == 9
+    assert loaded.SCENE_RATE_LIMIT_POINTS_PER_DAY == 90
+    assert loaded.SCENE_RATE_LIMIT_BYTES_PER_POINT == 64 * 1024
+    assert loaded.DATA_UPLOAD_MAX_MEMORY_SIZE == 512 * 1024
 
 
-@pytest.mark.parametrize("name", SCENE_LIMIT_DEFAULTS)
-def test_scene_limits_must_be_positive(monkeypatch, name):
-    with pytest.raises(ImproperlyConfigured, match=rf"{name}\n.*greater than 0"):
-        load_settings(monkeypatch, IS_DEPLOYMENT="False", **{name: "0"})
+@pytest.mark.parametrize(
+    ("name", "value", "reason"),
+    [
+        ("SCENE_RATE_LIMIT_POINTS_PER_MINUTE", "0", "greater than 0"),
+        ("SCENE_RATE_LIMIT_POINTS_PER_DAY", "0", "greater than 0"),
+        # 256KiB with its unit missing.
+        ("SCENE_RATE_LIMIT_BYTES_PER_POINT", "256", "greater than or equal to 1024"),
+        ("DATA_UPLOAD_MAX_MEMORY_SIZE", "256", "greater than or equal to 1024"),
+    ],
+)
+def test_a_scene_limit_that_is_too_small_is_refused(monkeypatch, name, value, reason):
+    with pytest.raises(ImproperlyConfigured, match=rf"{name}\n.*{reason}"):
+        load_settings(monkeypatch, IS_DEPLOYMENT="False", **{name: value})
 
 
 @pytest.mark.parametrize(

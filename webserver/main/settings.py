@@ -195,7 +195,8 @@ NINJA_PAGINATION_PER_PAGE = 20
 # Both scene POSTs accept anonymous bodies, and a legacy scene is re-translated
 # on every GET. The largest real body is 217 KiB, so this cannot go much
 # lower. It is also the only bound on the time spent checking a request's math
-# (`MathText`): a few tenths of a second on a laptop at this size.
+# (`MathText`): a few tenths of a second on a laptop at the default 256 KiB, and
+# more if this is raised.
 DATA_UPLOAD_MAX_MEMORY_SIZE = ENV.DATA_UPLOAD_MAX_MEMORY_SIZE
 
 # Seconds a scene GET may spend translating a legacy scene; the slowest real

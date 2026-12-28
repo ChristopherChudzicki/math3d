@@ -21,8 +21,9 @@ from pydantic import (
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sentry_sdk.utils import BadDsn, Dsn
 
-# A number of bytes, or a size such as 256KiB. (256KB is 256,000 bytes.)
-PositiveByteSize = Annotated[ByteSize, Field(gt=0)]
+# A number of bytes, or a size such as 256KiB. (256KB is 256,000 bytes.) At least
+# 1 KiB, so that a size missing its unit is refused.
+ByteSizeSetting = Annotated[ByteSize, Field(ge=1024)]
 
 
 class EnvConfig(BaseSettings):
@@ -77,11 +78,11 @@ class EnvConfig(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     CSRF_COOKIE_DOMAIN: str = ""
     DISABLE_ALLAUTH_RATE_LIMITS: bool = False
-    DATA_UPLOAD_MAX_MEMORY_SIZE: PositiveByteSize = ByteSize(256 * 1024)
+    DATA_UPLOAD_MAX_MEMORY_SIZE: ByteSizeSetting = ByteSize(256 * 1024)
     # The limit on creating scenes; SceneCreationThrottle explains the points.
     SCENE_RATE_LIMIT_POINTS_PER_MINUTE: PositiveInt = 30
     SCENE_RATE_LIMIT_POINTS_PER_DAY: PositiveInt = 300
-    SCENE_RATE_LIMIT_BYTES_PER_POINT: PositiveByteSize = ByteSize(128 * 1024)
+    SCENE_RATE_LIMIT_BYTES_PER_POINT: ByteSizeSetting = ByteSize(128 * 1024)
     # For E2E runs, which create many scenes from one address.
     DISABLE_SCENE_RATE_LIMIT: bool = False
     # Local-only, for hand-testing Google sign-in on bare `localhost`, which
