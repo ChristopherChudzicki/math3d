@@ -6,7 +6,7 @@ import {
 import React from "react";
 import * as u from "@/util/styles/utils.module.css";
 import FieldWidget from "@/features/editor/items/FieldWidget";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import { ExpressionProps } from "./expressionHelpers";
 import styles from "./ImplicitSurface.module.css";
 import { MathItemForm } from "./interfaces";
@@ -32,7 +32,7 @@ const ImplicitSurfaceExpressions: React.FC<ExpressionProps> = ({
         value={functions[0].rhs}
         onChange={handlers.rhs[0]}
       />
-      <ReadonlyMathField value="=" />
+      <StaticMath value="=" />
       <div className={u.flex1}>
         <FieldWidget
           widget={WidgetType.MathValue}

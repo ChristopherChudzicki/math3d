@@ -4,7 +4,7 @@ import {
   MathItemType as MIT,
 } from "@math3d/mathitem-configs";
 import ItemTemplate from "@/features/editor/items/templates/ItemTemplate";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import { MathItemForm } from "./interfaces";
 import styles from "./Grid.module.css";
 
@@ -18,7 +18,7 @@ const Grid: MathItemForm<MIT.Grid> = ({ item }) => {
       <div className={styles.row}>
         <div className={styles.labeledGroup}>
           <span>{configProps.axes.label}</span>
-          <ReadonlyMathField value={item.properties.axes} />
+          <StaticMath value={item.properties.axes} />
         </div>
       </div>
     </ItemTemplate>

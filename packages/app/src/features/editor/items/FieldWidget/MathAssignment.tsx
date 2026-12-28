@@ -7,7 +7,7 @@ import { round } from "lodash-es";
 
 import plainDecimal from "@/util/plainDecimal";
 import u from "@/util/styles/utils.module.css";
-import ReadonlyMathField from "./ReadonlyMathField";
+import StaticMath from "./StaticMath";
 import type { IWidgetProps, WidgetChangeEvent } from "./types";
 import ErrorTooltip from "./ErrorTooltip";
 import style from "./widget.module.css";
@@ -111,7 +111,7 @@ const MathAssignment: React.FC<MathAssignmentProps> = (props) => {
       </ErrorTooltip>
       {/** Wrapper div similar to ErrorTooltips */}
       <div>
-        <ReadonlyMathField className={separatorClassName} value="=" />
+        <StaticMath className={separatorClassName} value="=" />
       </div>
       <ErrorTooltip
         error={errors.rhs}

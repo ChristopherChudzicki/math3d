@@ -17,7 +17,7 @@ import MathValue from "@/features/editor/items/FieldWidget/MathValue";
 import { OnWidgetChange } from "@/features/editor/items/FieldWidget/types";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathErrors } from "@/store/scene/evaluation/mathScope";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import { useSampleFaultErrors } from "@/features/editor/items/forms/useSampleFaultErrors";
 import styles from "./ColorDialog.module.css";
 
@@ -59,7 +59,7 @@ const ColorExprInput: React.FC<ColorExprProps> = (props) => {
   const lhs = `f(${item.properties.colorExpr.params.join(", ")}) =`;
   return (
     <div>
-      <ReadonlyMathField value={lhs} />
+      <StaticMath value={lhs} />
       <ErrorTooltip error={colorExpr} text={item.properties.colorExpr.rhs}>
         <MathValue
           label="Color Expression"

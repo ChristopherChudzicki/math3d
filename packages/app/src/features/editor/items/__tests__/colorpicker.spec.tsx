@@ -228,7 +228,7 @@ test("Setting colorExpr for surfaces", async () => {
 
   await user.click(within(dialog).getByRole("tab", { name: "Color Map" }));
 
-  within(dialog).getByText("f(a, b, z) =");
+  within(dialog).getByText("f(a, b, z) =", { selector: ".ML__latex" });
 
   const exprInput = within(dialog).getByRole("math", {
     name: "Color Expression",

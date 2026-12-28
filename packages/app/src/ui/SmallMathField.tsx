@@ -28,14 +28,9 @@ const SmallMathField: React.FC<
 > = (props) => {
   const [mf, setMf] = useState<MathfieldElement | null>(null);
   const { className, ref, ...others } = props;
-  // A read-only field is never edited, so it gets no piece commands.
-  const readOnly = !!props.options?.readOnly;
-  const menuItems = useMemo(
-    () => mf && (readOnly ? [] : casesMenuItems(mf)),
-    [mf, readOnly],
-  );
+  const menuItems = useMemo(() => mf && casesMenuItems(mf), [mf]);
   useEffect(() => {
-    if (!mf || readOnly) return undefined;
+    if (!mf) return undefined;
     const onKeydown = (event: KeyboardEvent) => handleCasesKeydown(mf, event);
     // MathLive leaves the caret where it was on a right-click, but the menu's
     // piece commands act at the caret: move it to the pointer first.
@@ -49,7 +44,7 @@ const SmallMathField: React.FC<
       mf.removeEventListener("keydown", onKeydown, { capture: true });
       mf.removeEventListener("contextmenu", onContextMenu, { capture: true });
     };
-  }, [mf, readOnly]);
+  }, [mf]);
   const options: MathfieldProps["options"] = menuItems
     ? {
         ...props.options,
@@ -68,7 +63,7 @@ const SmallMathField: React.FC<
         ref={composedRef}
         className={classNames("small-math-field", className)}
       />
-      {mf && !readOnly && <CasesToolbar mf={mf} />}
+      {mf && <CasesToolbar mf={mf} />}
     </>
   );
 };

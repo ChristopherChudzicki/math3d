@@ -4,7 +4,8 @@ declare const styles: {
   readonly "field-widget": string;
   readonly "field-widget-input": string;
   readonly "has-error": string;
-  readonly "readonly-mathfield": string;
+  readonly "static-math": string;
+  readonly "typeset": string;
 };
 export = styles;
 

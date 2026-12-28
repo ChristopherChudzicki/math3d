@@ -11,7 +11,7 @@ import invariant from "tiny-invariant";
 import ordinal from "@/util/ordinal";
 import u from "@/util/styles/utils.module.css";
 import classNames from "classnames";
-import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import {
   OnWidgetChange,
   WidgetChangeEvent,
@@ -40,7 +40,7 @@ const ParameterForm: React.FC<ParameterFormProps> = (props) => {
   return (
     <>
       {props.nameInput}
-      <ReadonlyMathField value="\in" />
+      <StaticMath value="\in" />
       <div className={u.dFlex}>{props.rangeInput}</div>
     </>
   );

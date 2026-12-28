@@ -1,4 +1,4 @@
-/* MathLive makes its markup unselectable, so a copied message would hold the
+/* MathLive makes its markup unselectable, so a copied selection would hold the
    spoken form ('Q' for q) instead. */
 .typeset :global(.ML__latex) {
   -webkit-user-select: text;

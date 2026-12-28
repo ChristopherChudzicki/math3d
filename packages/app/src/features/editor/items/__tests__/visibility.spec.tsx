@@ -226,8 +226,11 @@ describe("Visible and calculatedVisibility", () => {
     );
     const popover = await screen.findByRole("dialog");
     expect(
-      within(popover).getByText("v_{\\theta}", { selector: ".ML__latex" }),
+      within(popover).getByText("v_{\\theta}", { selector: "p .ML__latex" }),
     ).toBeInTheDocument();
+    expect(popover).toHaveAccessibleDescription(
+      expect.stringContaining("Undefined symbol"),
+    );
   });
 
   test("The badge's popover explains it and can hand visibility back", async () => {
@@ -241,7 +244,7 @@ describe("Visible and calculatedVisibility", () => {
     );
     const popover = await screen.findByRole("dialog");
     expect(popover).toHaveAccessibleDescription(
-      "Shown or hidden by hand until its Calculated Visibility changes value:",
+      "Shown or hidden by hand until its Calculated Visibility changes value: foo",
     );
 
     await user.click(
