@@ -206,6 +206,34 @@ test("Items can be reordered below a collapsed folder", async ({
   });
 });
 
+[
+  {
+    name: "past an open empty folder",
+    source: "F1",
+    target: "F2",
+    expected: "F2 F1 P1 F3",
+  },
+  {
+    name: "that is open and empty",
+    source: "F2",
+    target: "F3",
+    expected: "F1 P1 F3 F2",
+  },
+].forEach(({ name, source, target, expected }) => {
+  test(`Dragging a folder ${name}`, async ({ page, prepareScene }) => {
+    const scene = new SceneBuilder();
+    scene.folder({ description: "F1" }).point({ description: "P1" });
+    scene.folder({ description: "F2" });
+    scene.folder({ description: "F3" });
+    await page.goto(`/${await prepareScene(scene.json())}`);
+    await getItem(page, source).waitFor();
+    await drag(page, getItem(page, source), getItem(page, target), {
+      targetOffset: { x: 100, y: 60 },
+    });
+    expect(await getAllItemDescriptions(page, 4)).toEqual(expected.split(" "));
+  });
+});
+
 test("An item can be moved to the next folder with the keyboard", async ({
   page,
   prepareScene,

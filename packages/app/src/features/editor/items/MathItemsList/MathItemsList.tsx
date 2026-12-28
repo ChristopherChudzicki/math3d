@@ -178,6 +178,8 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
       let newContainer: string;
       let newIndex: number;
       if (over.data.current.type === "placeholder") {
+        // A folder in a folder isn't shown, nor are its items.
+        if (activeData.type !== "item") return;
         newContainer = over.data.current.for;
         newIndex = 0;
       } else {
