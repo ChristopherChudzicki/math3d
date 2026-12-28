@@ -80,6 +80,7 @@ const ViewportShell: React.FC<Props> = ({
               aria-label={label}
               style={{ width: "100%", height: "100%" }}
             >
+              {/* The unit tests' waitForAppReady waits for this test ID to go. */}
               <Suspense fallback={<div data-testid="renderer-loading" />}>
                 {children}
               </Suspense>

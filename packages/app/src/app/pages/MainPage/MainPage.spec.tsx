@@ -137,6 +137,15 @@ test("names the 3D view after its scene and says where the objects are listed", 
       name: `3D view of ${scene.title}. Its objects are listed in the Controls sidebar.`,
     }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Controls" })).toBeInTheDocument();
+});
+
+test("the 3D view of a scene with no title is called Untitled", async () => {
+  await renderTestApp("/");
+
+  expect(
+    await screen.findByRole("img", { name: /^3D view of Untitled\./ }),
+  ).toBeInTheDocument();
 });
 
 const sceneControls = () =>
