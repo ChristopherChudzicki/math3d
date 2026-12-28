@@ -72,5 +72,5 @@ dependencies.
   toast (`ui/Toast/toasts`); a message that needs a decision is an
   `AlertDialog`. `NotificationsContext`'s remaining notices ("Not found",
   "Account Deleted") are still `AlertDialog`s.
-- **Storybook 10,** with one omnibus story per component, showing every
+- **Storybook,** with one omnibus story per component, showing every
   variant in a labeled grid.

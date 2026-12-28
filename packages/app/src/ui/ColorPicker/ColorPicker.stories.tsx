@@ -13,6 +13,7 @@ const colorsAndGradients = [
 export default {
   title: "ColorPicker",
   component: ColorPicker,
+  parameters: { controls: { disable: false } },
   argTypes: { onChange: { action: "onChange" } },
   // The picker fills its container; the app's color popover is 18rem wide.
   decorators: [
