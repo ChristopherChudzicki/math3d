@@ -15,7 +15,7 @@ Full-stack monorepo: React 19 + Redux Toolkit frontend, Django (django-ninja) + 
 ```bash
 yarn install              # Install all dependencies
 yarn start                # Dev server at http://math3d.localhost:3000
-yarn build                # Production build
+yarn build                # Production build (ANALYZE=true opens a bundle-size chart)
 yarn lint                 # Lint all packages (via Turbo)
 yarn typecheck            # TypeScript checking (via Turbo)
 yarn test                 # Run all Vitest tests (via Turbo)
@@ -136,7 +136,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 
 ### Testing
 
-- **Frontend unit tests**: Vitest + Testing Library + MSW mocks. Config in `packages/app/vite.config.ts`
+- **Frontend unit tests**: Vitest + Testing Library + MSW mocks. Config in `packages/app/vitest.config.ts`
 - **Backend tests**: pytest + pytest-django + factory-boy. Config in `webserver/pyproject.toml`. They run against PostgreSQL, like dev and production — `just be test` supplies `DATABASE_URL`. `main/test_settings.py` refuses to start on any other engine, and settings have no SQLite fallback — an unset `DATABASE_URL` leaves Django's dummy backend, which fails on any query. See "Running backend tests" below. `test_settings.py` also clears every variable in the `EnvConfig` schema except `DATABASE_URL` before loading `main.settings`, then pins `IS_DEPLOYMENT=False` (clearing it alone would leave the suite in deployment posture, which refuses to boot). So the suite behaves identically everywhere, and a local `.env` — `DISABLE_CSRF=True`, say — cannot change what it asserts.
 - **E2E**: Playwright in `packages/app-tests-e2e/`. Chromium runs every file, in two projects: files in `src/tests/viewport/` run in `chromium-3d`, which draws the 3D scene and has its own worker cap; every other test runs with 3D off. A test that needs the canvas goes in that folder. Firefox and WebKit run only the math-field files (`MATH_FIELD_TESTS` in `playwright.config.ts`), since key events and text insertion differ between browsers
 - **Seed scenes**: `webserver/scenes/seed_scenes/` (`qa/` per graphical feature, `examples/`), loaded by `./manage.py load_seed_scenes` (from a worktree, `scripts/manage_worktree.sh load_seed_scenes`). Compare renderers by hand (`?renderer=mathbox` against the default). A Django migration that rewrites `items` must re-dump the seed files, or their round-trip test fails
