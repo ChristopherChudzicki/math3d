@@ -59,6 +59,13 @@ describe("saveFailureMessage", () => {
     );
   });
 
+  test("says which axis, also when it is renamed", () => {
+    const axis = makeItem(MIT.Axis, { description: "Time", axis: "z" });
+    expect(saveFailureMessage(refusal([0, "min"]), [axis])).toBe(
+      "Couldn’t save. The math for Min in “Time z” has a critical error. Fix it, then save again.",
+    );
+  });
+
   test("is the usual message for any other failure, or the one given", () => {
     const error = new ApiError(500, { detail: "boom" }, new Response());
     expect(saveFailureMessage(error, items)).toBe(failureMessage(error));
