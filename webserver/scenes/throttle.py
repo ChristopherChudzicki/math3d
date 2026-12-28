@@ -109,8 +109,8 @@ class SceneCreationThrottle(BaseThrottle):
                 },
             )
             if body_bytes <= max_bytes:
-                # Read it: gunicorn resets a connection whose body is unread,
-                # and the client may never see the 429.
+                # Read it: gunicorn resets a connection with more than 64 KiB of
+                # body unread, and the client may never see the 429.
                 _ = request.body
             return False
 

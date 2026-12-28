@@ -126,7 +126,7 @@ def test_a_save_deletes_expired_rows_and_no_others():
 
 @pytest.mark.django_db
 def test_a_refused_body_is_read(clock):
-    """gunicorn resets a connection whose body is unread, losing the 429."""
+    """gunicorn resets a connection with a large body unread, losing the 429."""
     _use_up_the_minute()
     response = _post()
     assert response.status_code == 429
