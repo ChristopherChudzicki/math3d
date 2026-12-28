@@ -187,7 +187,7 @@ const test = base.extend<Fixtures, WorkerFixtures>({
     expect(cspViolations, "Content-Security-Policy violations").toEqual([]);
   },
   // eslint-disable-next-line no-empty-pattern
-  getPrepareScene: async ({}, user) => {
+  getPrepareScene: async ({}, use) => {
     const cleanups: (() => Promise<void>)[] = [];
     const getPrepareScene: Fixtures["getPrepareScene"] = ({
       sessionCookies: cookies,
@@ -228,12 +228,13 @@ const test = base.extend<Fixtures, WorkerFixtures>({
             }
           }
         };
-        cleanups.push(cleanup);
+        // A scene created signed out has no owner, so nobody may delete it.
+        if (cookies) cleanups.push(cleanup);
         return key;
       };
       return create;
     };
-    user(getPrepareScene);
+    await use(getPrepareScene);
     await Promise.all(cleanups.map((f) => f()));
   },
   /**

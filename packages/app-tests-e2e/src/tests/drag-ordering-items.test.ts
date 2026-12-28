@@ -98,6 +98,8 @@ const makeFolderScene = () => {
 };
 
 let key: string;
+// Outlives this hook only because nobody is signed in: a signed-in user's
+// scenes are deleted when the hook ends.
 test.beforeAll(async ({ prepareScene }) => {
   key = await prepareScene(makeFolderScene());
 });
