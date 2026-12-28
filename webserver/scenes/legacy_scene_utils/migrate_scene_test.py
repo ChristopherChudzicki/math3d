@@ -46,6 +46,15 @@ def test_an_undefined_mathjs_constant_is_rewritten():
     assert _items(translated)["v"]["value"]["rhs"] == "\\pi"
 
 
+def test_an_undefined_phi_is_defined():
+    translated = translate_legacy_scene(
+        _dehydrated(symbols={"v": {"type": "VARIABLE", "name": "a", "value": "\\phi"}})
+    )
+    folder_id = translated.item_order["main"][-1]
+    [variable_id] = translated.item_order[folder_id]
+    assert _items(translated)[variable_id]["value"]["lhs"] == "\\phi"
+
+
 def test_math_ends_in_the_stored_form():
     translated = translate_legacy_scene(
         _dehydrated(

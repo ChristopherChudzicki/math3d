@@ -16,6 +16,7 @@ from scenes.legacy_scene_utils import (
     accented_names,
     constants,
     e_numbers,
+    golden_ratio,
     math_grammar,
 )
 from scenes.legacy_scene_utils.default_data import set_defaults
@@ -190,9 +191,10 @@ def _translate_items(
         items = accented_names.decorate(items, migrator.log)
     items, renamed = rename_scene(items, migrator.log)
     items = constants.rewrite_scene(items)
-    # Last, so they read the text the rewrites above write.
+    # The last rewrites, so they read the text those above write.
     items = math_grammar.rewrite_scene(items)
     items = e_numbers.rewrite_scene(items)
+    items, item_order = golden_ratio.define(items, item_order)
 
     metadata = dehydrated["metadata"]
     creation_date = metadata.get("creationDate")
