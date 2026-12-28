@@ -194,6 +194,7 @@ const buildErrors = () => {
 
 const meta: Meta<Args> = {
   title: "editor/MathItemForms",
+  parameters: { controls: { disable: false } },
   args: { width: 375 },
   argTypes: { width: { control: { type: "range", min: 280, max: 600 } } },
 };

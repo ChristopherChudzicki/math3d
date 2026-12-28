@@ -81,3 +81,4 @@ export const Controlled: StoryFn<typeof MathField> = (args) => {
     </div>
   );
 };
+Controlled.parameters = { controls: { disable: false } };
