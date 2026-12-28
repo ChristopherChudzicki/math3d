@@ -27,7 +27,7 @@
     "@math3d/eslint-config": "workspace:^",
     "@math3d/tsconfig": "workspace:^",
     "eslint": "^8.57.1",
-    "vite": "^8.4.0",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "scripts": {

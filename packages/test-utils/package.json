@@ -8,7 +8,7 @@
     "@math3d/tsconfig": "workspace:^",
     "@types/react": "^19.3.4",
     "eslint": "^8.57.1",
-    "vite": "^8.4.0",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "scripts": {
