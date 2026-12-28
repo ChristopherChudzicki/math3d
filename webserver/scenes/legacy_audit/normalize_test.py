@@ -23,6 +23,8 @@ def test_equivalent_values(expected, actual, kind):
         ("x^2", "x^3"),
         ("[0, -2, 0.5]", "[0.5, -2, 0.5]"),
         ("xy", "yz"),
+        # A slider's field rounds only a plain number, so a power there is a bug.
+        ("10^{12}", "1000000000000"),
         (True, "true"),
         (False, 0),
         (["u", "v"], ["v", "u"]),

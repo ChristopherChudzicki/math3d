@@ -1,5 +1,5 @@
-"""The translator's last rewrites, to the one spelling of math text that
-MathLive writes: no idle spaces, ``\\cdot`` for ``*``, fenced parentheses. A
+"""The translator's rewrites to the one spelling of math text that MathLive
+writes: no idle spaces, ``\\cdot`` for ``*``, fenced parentheses. A
 ``\\text{…}`` is kept as written.
 
 The paren fence (``parens.py``) has fenced each value by now; here it reads a

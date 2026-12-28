@@ -12,7 +12,13 @@ import pytest
 
 from scenes.legacy_audit import expected
 from scenes.legacy_audit.compare import compare_scene
-from scenes.legacy_scene_utils import constants, math_grammar, primes, reserved_names
+from scenes.legacy_scene_utils import (
+    constants,
+    e_numbers,
+    math_grammar,
+    primes,
+    reserved_names,
+)
 from scenes.legacy_scene_utils.translate import ItemMigrator
 from scenes.management.commands.export_legacy_audit import export_line
 from scenes.models import LegacyScene
@@ -27,7 +33,7 @@ DEHYDRATED = {
     "metadata": {"title": "t", "creationDate": '"2020-01-01T00:00:00Z"'},
     "sortableTree": {
         "root": ["f"],
-        "f": ["s", "p", "v", "slider", "w", "q", "c", "k", "n", "h"],
+        "f": ["s", "p", "v", "slider", "w", "q", "c", "k", "n", "h", "e"],
     },
     "folders": {"f": {"description": "Mine"}},
     "mathGraphics": {
@@ -56,11 +62,11 @@ DEHYDRATED = {
         "axis-x": {"type": "AXIS", "max": "10"},
     },
     "mathSymbols": {
-        "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2"},
+        "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2e12"},
         "w": {"type": "VARIABLE", "name": "\\sec", "value": "3"},
-        # A left side's parentheses, which only the translator's last rewrite
-        # fences.
+        # A left side's parentheses, which only the grammar rewrite fences.
         "h": {"type": "VARIABLE", "name": "h(t)", "value": "t"},
+        "e": {"type": "VARIABLE", "name": "E", "value": "2e-11x"},
     },
     "sliderValues": {"slider": 2},
 }
@@ -183,3 +189,9 @@ def test_a_skipped_grammar_rewrite_is_flagged(monkeypatch):
     assert ("h", "value.lhs") not in _mismatches()
     monkeypatch.setattr(math_grammar, "rewrite_scene", lambda items: items)
     assert ("h", "value.lhs") in _mismatches()
+
+
+def test_a_skipped_e_number_rewrite_is_flagged(monkeypatch):
+    assert ("e", "value.rhs") not in _mismatches()
+    monkeypatch.setattr(e_numbers, "rewrite_scene", lambda items: items)
+    assert ("e", "value.rhs") in _mismatches()

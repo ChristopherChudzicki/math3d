@@ -14,6 +14,7 @@ from scenes.legacy_scene_utils import (
     brackets,
     constants,
     definitions,
+    e_numbers,
     exponents,
     log10,
     math_grammar,
@@ -109,7 +110,8 @@ def _decorated(value: str) -> tuple[str, list[str]]:
 
 _DECORATE: _Rewrite = ("accented_name", _decorated)
 _PAREN_FENCE: _Rewrite = ("paren_fence", lambda v: (parens.fence(v), []))
-# The translator's last three rewrites, of every math text and name.
+# The translator's last rewrites of math text and names. The `e` number rewrite
+# follows them, for math text only.
 _STAR_DOT: _Rewrite = ("star_dot", lambda v: (math_grammar.dot_stars(v), []))
 _SPACE_STRIP: _Rewrite = ("space_strip", lambda v: (math_grammar.strip_spaces(v), []))
 _LAST: list[_Rewrite] = [_STAR_DOT, _SPACE_STRIP, _PAREN_FENCE]
@@ -165,6 +167,7 @@ def rewritten(
     renames: reserved_names.Renames = _NO_RENAMES,
     rewritten_constants: Collection[str] = (),
     definition: bool = False,
+    number_style: e_numbers.Style = "math",
 ) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
@@ -185,8 +188,9 @@ def rewritten(
     # rewrite_operators, then translate_item's definition removal, bracket
     # fence, paren fence, script rewrite and prime rewrite, then
     # _translate_items' decorated names, renames, constants, star rewrite,
-    # space strip and second paren fence. The ASCII conversion and decorated
-    # names here are per value, so they skip the translator's scene-wide checks.
+    # space strip, second paren fence and `e` numbers. The ASCII conversion and
+    # decorated names here are per value, so they skip the translator's
+    # scene-wide checks.
     return _applied(
         value,
         [
@@ -211,6 +215,7 @@ def rewritten(
             _renamed(renames, params),
             _constants(rewritten_constants, params),
             *_LAST,
+            ("e_number", lambda v: (e_numbers.rewrite(v, number_style), [])),
         ],
     )
 

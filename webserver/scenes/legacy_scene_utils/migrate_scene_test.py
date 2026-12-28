@@ -60,6 +60,18 @@ def test_math_ends_in_the_stored_form():
     }
 
 
+def test_numbers_the_translator_writes_have_no_exponent():
+    translated = translate_legacy_scene(
+        _dehydrated(
+            graphics={"camera": {"type": "CAMERA", "relativePosition": [2e-5, -2, 1]}},
+            symbols={"T": {"type": "VARIABLE_SLIDER", "name": "T", "value": 4.4e-16}},
+        )
+    )
+    items = _items(translated)
+    assert items["camera"]["position"] == "\\left[0.00002,-2.0,2.0\\right]"
+    assert items["T"]["value"]["rhs"] == "0.00000000000000044"
+
+
 def test_customized_default_grid_keeps_its_axes_and_visibility():
     # math3d-react saves a built-in item as a diff against its initial state,
     # so a recolored yz grid is stored without `axes` or `visible`.
