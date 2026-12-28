@@ -61,6 +61,8 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
   const style = {
     transform: CSS.Translate.toString(transform),
     transition,
+    // A double tap that misses a control must not zoom the page.
+    touchAction: "manipulation",
   };
   return (
     <Component
@@ -74,8 +76,8 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
       )}
       ref={setNodeRef}
       style={style}
-      // dnd-kit's attributes for a disabled item include `aria-disabled`, which
-      // descendants inherit: its working controls would be announced as disabled.
+      // dnd-kit still gives a disabled item a Tab stop, and an `aria-disabled` that
+      // makes screen readers announce the working controls inside it as disabled.
       {...(props.disabled ? {} : { ...attributes, "aria-label": props.label })}
       {...listeners}
     >

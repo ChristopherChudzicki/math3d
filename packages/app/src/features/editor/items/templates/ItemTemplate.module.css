@@ -24,8 +24,6 @@
   Note: In some browsers, at some higher zoom levels, double borders show up sometimes.
   */
   outline: 1px solid var(--color-secondary-light);
-  /* A double tap that misses a control must not zoom the page. */
-  touch-action: manipulation;
   margin-top: 1px;
   margin-left: 1px;
   margin-right: 1px;

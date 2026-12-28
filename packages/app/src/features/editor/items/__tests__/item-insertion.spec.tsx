@@ -188,6 +188,8 @@ test.each(permanentItems)("Removing items", async ({ itemId }) => {
 /** Space on a movable item picks it up, which renders a second copy. */
 const countCopiesAfterSpace = async (item: HTMLElement) => {
   fireEvent.keyDown(item, { code: "Space" });
+  // The copy renders at once, but dnd-kit goes on updating state for a moment.
+  // Outside `act`, those updates log a console error, which fails the test.
   await act(async () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 50);

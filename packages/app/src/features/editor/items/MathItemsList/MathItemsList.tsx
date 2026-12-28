@@ -20,7 +20,7 @@ import type {
 import { useCollapsible } from "@/util/hooks";
 import invariant from "tiny-invariant";
 import MathItemUI from "@/features/editor/items/MathItem";
-import itemLabel from "@/features/editor/items/itemLabel";
+import itemLabel from "@/store/scene/itemLabel";
 import * as select from "@/store/scene/state/selectors";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";

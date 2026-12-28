@@ -14,7 +14,7 @@ import ColorStatus from "@/features/editor/items/ColorStatus";
 import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
-import itemLabel from "@/features/editor/items/itemLabel";
+import itemLabel from "@/store/scene/itemLabel";
 import { actions } from "@/store/scene/state/scene.slice";
 import * as select from "@/store/scene/state/selectors";
 import CloseButton from "./CloseButton";
