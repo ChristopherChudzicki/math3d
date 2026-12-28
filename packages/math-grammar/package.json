@@ -16,7 +16,7 @@
     "mathlive": "npm:@math3d/math-live@0.111.4-math3d.6",
     "peggy": "^5.1.1",
     "peggy-tracks": "^3.2.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "scripts": {
