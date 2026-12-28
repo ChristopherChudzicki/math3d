@@ -15,9 +15,9 @@ from typing import Literal
 from scenes.legacy_scene_utils.definitions import map_math
 
 # `plain` never writes a power: a slider's field rounds its value to two
-# decimals only if it is a plain number. `camera` rounds to six significant
-# digits, as the app does when the camera moves, but only the numbers written
-# with an exponent.
+# decimals only if it is a plain number. `camera` is plain too, and rounds each
+# number written with an exponent to six significant digits, as the app does
+# when the camera moves.
 type Style = Literal["math", "plain", "camera"]
 
 # Possessive, so a long run of digits isn't scanned again from each digit.
@@ -83,7 +83,7 @@ def _written(number: str, style: Style, before: str, after: str | None) -> str:
     mantissa = mantissa.rstrip(".")
     power = int(exponent)
     if (
-        style == "plain"
+        style != "math"
         or abs(power) <= 8
         or float(mantissa) * float(f"1e{power}") != value
         # mathjs reads `1/2x` as `(1/2)x`, but `1/(2)x` as `1/(2x)`, so a number
@@ -120,7 +120,7 @@ def rewrite(latex: str, style: Style = "math") -> str:
     return "".join(out)
 
 
-def _style(item_type: str, key: str) -> Style:
+def style_of(item_type: str, key: str) -> Style:
     if item_type == "CAMERA":
         return "camera"
     if item_type == "VARIABLE_SLIDER" and key == "value":
@@ -130,7 +130,7 @@ def _style(item_type: str, key: str) -> Style:
 
 def _rewrite_item(item: dict) -> dict:
     def apply(key: str, latex: str, _params) -> str:
-        return rewrite(latex, _style(item["type"], key))
+        return rewrite(latex, style_of(item["type"], key))
 
     return {**item, "properties": map_math(item["properties"], apply)}
 

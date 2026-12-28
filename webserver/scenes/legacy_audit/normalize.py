@@ -38,18 +38,12 @@ _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _VECTOR = re.compile(
     rf"^\s*(?:\\left)?\[\s*({_NUMBER}(?:\s*,\s*{_NUMBER})*)\s*(?:\\right)?\]\s*$"
 )
-# How the translator writes a number with a large or small exponent.
-_POWER = re.compile(r"(?<![\d.])(?:(\d+\.?\d*|\.\d+)\\cdot)?10\^\{(-?\d+)\}")
 REL_TOL = 1e-9
 ABS_TOL = 1e-9
 
 
 def _latex_compact(value: str) -> str:
     return _LATEX_SPACE.sub("", value)
-
-
-def _powers_as_e(value: str) -> str:
-    return _POWER.sub(lambda m: f"{m[1] or 1}e{m[2]}", value)
 
 
 def _as_number(value: Any) -> float | None:
@@ -59,7 +53,7 @@ def _as_number(value: Any) -> float | None:
         return float(value)
     if isinstance(value, str):
         try:
-            return float(_powers_as_e(value.strip()))
+            return float(value.strip())
         except ValueError:
             return None
     return None
@@ -69,7 +63,7 @@ def _as_vector(value: Any) -> list[float] | None:
     if isinstance(value, list) and all(_as_number(v) is not None for v in value):
         return [float(v) for v in value]
     if isinstance(value, str):
-        match = _VECTOR.match(_powers_as_e(value))
+        match = _VECTOR.match(value)
         if match:
             return [float(v) for v in match[1].split(",")]
     return None
@@ -173,6 +167,7 @@ def rewritten(
     renames: reserved_names.Renames = _NO_RENAMES,
     rewritten_constants: Collection[str] = (),
     definition: bool = False,
+    number_style: e_numbers.Style = "math",
 ) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
@@ -220,7 +215,7 @@ def rewritten(
             _renamed(renames, params),
             _constants(rewritten_constants, params),
             *_LAST,
-            ("e_number", lambda v: (e_numbers.rewrite(v), [])),
+            ("e_number", lambda v: (e_numbers.rewrite(v, number_style), [])),
         ],
     )
 

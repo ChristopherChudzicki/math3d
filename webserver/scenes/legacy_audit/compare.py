@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from scenes.legacy_audit.normalize import equivalence, name_rewritten, rewritten
-from scenes.legacy_scene_utils import constants
+from scenes.legacy_scene_utils import constants, e_numbers
 from scenes.legacy_scene_utils.reserved_names import Renames
 
 MISSING = "<missing>"
@@ -262,7 +262,12 @@ def _compare_item(
             # name with those a name gets; other text never gets them.
             if table.is_math(exp.source):
                 target, rewrites = rewritten(
-                    exp.value, exp.params, renames, rewritten_constants, exp.definition
+                    exp.value,
+                    exp.params,
+                    renames,
+                    rewritten_constants,
+                    exp.definition,
+                    e_numbers.style_of(item_type, exp.path.split(".")[0]),
                 )
             elif "name" in exp.source.split(","):
                 target, rewrites = name_rewritten(exp.value, renames)
