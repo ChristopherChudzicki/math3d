@@ -7,15 +7,17 @@ tests can run without math3d-react. The real audit uses math3d-react's own code.
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from scenes.legacy_audit import expected
-from scenes.legacy_audit.compare import compare_scene
+from scenes.legacy_audit.compare import SceneResult, compare_scene
 from scenes.legacy_scene_utils import (
     constants,
     e_numbers,
     math_grammar,
+    migrate_scene,
     primes,
     reserved_names,
 )
@@ -33,7 +35,7 @@ DEHYDRATED = {
     "metadata": {"title": "t", "creationDate": '"2020-01-01T00:00:00Z"'},
     "sortableTree": {
         "root": ["f"],
-        "f": ["s", "p", "v", "slider", "w", "q", "c", "k", "n", "h", "e"],
+        "f": ["s", "p", "v", "slider", "w", "q", "c", "k", "n", "h", "e", "g"],
     },
     "folders": {"f": {"description": "Mine"}},
     "mathGraphics": {
@@ -59,6 +61,8 @@ DEHYDRATED = {
         "k": {"type": "POINT", "coords": "\\left[PI,0,0\\right]"},
         # Primes math3d-react read as no-ops, which the translator drops.
         "n": {"type": "PARAMETRIC_CURVE", "expr": "_f(t)=\\left[t',1',0\\right]"},
+        # math3d-react's golden ratio, which the translator defines.
+        "g": {"type": "POINT", "coords": "\\left[\\phi,0,0\\right]"},
         "axis-x": {"type": "AXIS", "max": "10"},
     },
     "mathSymbols": {
@@ -107,10 +111,15 @@ def _rehydrate(dehydrated: dict) -> dict:
     }
 
 
-def _mismatches() -> set[tuple[str, str]]:
+def _compare() -> SceneResult:
     exported = export_line(LegacyScene(key="k", dehydrated=DEHYDRATED))
-    result = compare_scene(exported, _rehydrate(DEHYDRATED), DEFAULTS, expected)
-    return {(c.item_id, c.path) for c in result.comparisons if c.outcome == "mismatch"}
+    return compare_scene(exported, _rehydrate(DEHYDRATED), DEFAULTS, expected)
+
+
+def _mismatches() -> set[tuple[str, str]]:
+    return {
+        (c.item_id, c.path) for c in _compare().comparisons if c.outcome == "mismatch"
+    }
 
 
 def _swap_domain(props):
@@ -195,3 +204,14 @@ def test_a_skipped_e_number_rewrite_is_flagged(monkeypatch):
     assert ("e", "value.rhs") not in _mismatches()
     monkeypatch.setattr(e_numbers, "rewrite_scene", lambda items: items)
     assert ("e", "value.rhs") in _mismatches()
+
+
+def test_a_skipped_golden_ratio_is_flagged(monkeypatch):
+    result = _compare()
+    assert (result.item_failures, result.order_failures) == ([], [])
+    assert "golden_ratio_defined" in result.flags
+    # The translator's only: the audit calls `define` too.
+    skipped = SimpleNamespace(define=lambda items, order: (items, order))
+    monkeypatch.setattr(migrate_scene, "golden_ratio", skipped)
+    [(kind, *_)] = _compare().item_failures
+    assert kind == "golden_ratio"

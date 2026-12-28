@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from scenes.legacy_audit.normalize import equivalence, name_rewritten, rewritten
-from scenes.legacy_scene_utils import constants, e_numbers
+from scenes.legacy_scene_utils import constants, e_numbers, golden_ratio
 from scenes.legacy_scene_utils.reserved_names import Renames
 
 MISSING = "<missing>"
@@ -167,7 +167,7 @@ def compare_scene(
         result.crash = crash_template(exported["migrate_error"])
         return result
 
-    migrated = exported["migrated"]
+    migrated = _without_golden_ratio(result, exported["migrated"])
     renames = Renames(**migrated["renames"])
     rewritten_constants = constants.rewritten_in(migrated["items"])
     by_id = {item["id"]: item for item in migrated["items"]}
@@ -204,6 +204,27 @@ def compare_scene(
     _compare_order(result, rehydrated["sortableTree"], migrated["item_order"])
     _compare_scene_fields(result, exported, migrated)
     return result
+
+
+def _without_golden_ratio(result: SceneResult, migrated: dict) -> dict:
+    """``migrated`` without the golden ratio the translator defines, which
+    math3d-react's scene doesn't hold; a failure if the translator didn't add
+    what ``define`` does. That is the translator's own code, so pass 2 checks
+    it, by evaluating the items that read ``phi``."""
+    added = {item["id"] for item in golden_ratio.ITEMS}
+    items = [item for item in migrated["items"] if item["id"] not in added]
+    order = {
+        folder_id: [child for child in children if child not in added]
+        for folder_id, children in migrated["item_order"].items()
+        if folder_id not in added
+    }
+    if golden_ratio.define(items, order) != (migrated["items"], migrated["item_order"]):
+        result.item_failures.append(
+            ("golden_ratio", "VARIABLE", golden_ratio.VARIABLE_ID, "render")
+        )
+    elif len(items) != len(migrated["items"]):
+        result.flags.append("golden_ratio_defined")
+    return {**migrated, "items": items, "item_order": order}
 
 
 def _compare_item(
