@@ -7,7 +7,7 @@ from django.core.management.base import CommandError
 
 from scenes.factories import SceneFactory
 from scenes.management.commands.pull_scenes import Command, upsert_scene
-from scenes.models import Scene
+from scenes.models import LegacyScene, Scene
 
 
 @pytest.mark.django_db
@@ -17,6 +17,7 @@ def test_upsert_scene_keeps_source_dates(already_pulled):
         created_date=datetime.datetime(2019, 1, 2, tzinfo=datetime.UTC),
         modified_date=datetime.datetime(2020, 3, 4, tzinfo=datetime.UTC),
         content_modified_date=datetime.datetime(2020, 5, 6, tzinfo=datetime.UTC),
+        last_accessed=datetime.datetime(2021, 7, 8, tzinfo=datetime.UTC),
     )
     if already_pulled:
         SceneFactory.create(key=source.key)
@@ -25,6 +26,18 @@ def test_upsert_scene_keeps_source_dates(already_pulled):
     assert pulled.created_date == source.created_date
     assert pulled.modified_date == source.modified_date
     assert pulled.content_modified_date == source.content_modified_date
+    assert pulled.last_accessed == source.last_accessed
+
+
+@pytest.mark.django_db
+def test_fetch_legacy_scenes_does_not_restamp_last_accessed():
+    last_accessed = datetime.datetime(2021, 7, 8, tzinfo=datetime.UTC)
+    legacy = LegacyScene.objects.create(dehydrated={})
+    LegacyScene.objects.update(last_accessed=last_accessed)
+    # The source here is the same database, so every row is written over itself.
+    Command().fetch_legacy_scenes("default", chunk_size=500)
+    legacy.refresh_from_db()
+    assert legacy.last_accessed == last_accessed
 
 
 @pytest.mark.django_db
