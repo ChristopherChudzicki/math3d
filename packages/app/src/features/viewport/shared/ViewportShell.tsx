@@ -70,9 +70,11 @@ const ViewportShell: React.FC<Props> = ({
               message={unsupported ? unsupportedMessage : errorMessage}
             />
           ) : (
-            // Busy until the renderer's chunk arrives, so waitForAppReady
-            // also waits for it.
-            <Suspense fallback={<div aria-busy="true" />}>{children}</Suspense>
+            // Only unit tests read this: waitForAppReady waits until the
+            // renderer's chunk has arrived.
+            <Suspense fallback={<div data-renderer-loading />}>
+              {children}
+            </Suspense>
           )}
           {failure ? null : overlay}
         </Sentry.ErrorBoundary>

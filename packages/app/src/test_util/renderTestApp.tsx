@@ -12,8 +12,9 @@ import { createQueryClient } from "@/services/react-query/react-query";
 import { memoryHistory, renderRouter, testLocation } from "./routerTesting";
 
 /**
- * Wait until the app has settled: no `[aria-busy="true"]` element remains and
- * the `["me"]` auth query is no longer `pending`.
+ * Wait until the app has settled: no `[aria-busy="true"]` element remains, the
+ * viewport's renderer has loaded, and the `["me"]` auth query is no longer
+ * `pending`.
  *
  * Prefer awaiting a positive observable at the assertion instead — `findBy*`
  * (which is `getBy*` + `waitFor`) names what's missing when it times out. Use
@@ -30,7 +31,9 @@ import { memoryHistory, renderRouter, testLocation } from "./routerTesting";
 export const waitForAppReady = async (queryClient: QueryClient) => {
   await waitFor(
     () => {
-      const busy = document.querySelector('[aria-busy="true"]');
+      const busy = document.querySelector(
+        '[aria-busy="true"], [data-renderer-loading]',
+      );
       if (busy !== null) {
         throw new Error("Some elements are still loading.");
       }
