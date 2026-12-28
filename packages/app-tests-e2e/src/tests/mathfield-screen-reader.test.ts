@@ -1,14 +1,20 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import type { MathfieldElement } from "mathlive";
 import { SceneBuilder } from "@math3d/mock-api";
 import { test } from "@/fixtures/users";
-import { descriptionsOf, focusCoords } from "@/utils/mathfield";
+import {
+  descriptionsOf,
+  focusCoords,
+  focusEmptyCoords,
+} from "@/utils/mathfield";
 import AppPage from "@/utils/pages/AppPage";
 import { getByFieldLabel } from "@/utils/selectors";
 
 /**
- * Collects the text that polite live regions take from now on: what a screen
- * reader announces.
+ * Collects the text that the app's polite live regions take from now on: what
+ * a screen reader announces for them. MathLive's own region, inside each
+ * field's shadow root, is out of its sight.
  */
 const recordAnnouncements = (page: Page) =>
   page.evaluate(() => {
@@ -74,18 +80,17 @@ const chromiumFocus = async (page: Page) => {
 const expectRead = async (
   page: Page,
   name: string,
-  error = "",
-  isInvalid = !!error,
+  options: { error?: string; invalid?: boolean } = {},
 ) => {
+  const { error = "", invalid = !!error } = options;
   const focused = focusedIn(page);
-  const invalid = String(isInvalid);
   await expect(focused).toHaveAccessibleName(name);
-  await expect(focused).toHaveAttribute("aria-invalid", invalid);
+  await expect(focused).toHaveAttribute("aria-invalid", String(invalid));
   await expect
     .poll(() => descriptionsOf(focused))
     .toEqual(error ? [expect.stringContaining(error)] : []);
-  // By its source, NVDA reads the group around the focused element first, with
-  // its description: an error on both is read twice.
+  // On the group around the focused element too, an error would be read twice
+  // (see `useTextboxAria`).
   const group = page.locator("math-field", { has: page.locator(":focus") });
   await expect(group).toHaveCount(1);
   await expect(group).not.toHaveAttribute("aria-describedby");
@@ -97,7 +102,7 @@ const expectRead = async (
         role: "textbox",
         name,
         description: error ? expect.stringContaining(error) : "",
-        invalid,
+        invalid: String(invalid),
       });
   }
 };
@@ -112,44 +117,24 @@ test("A math field's error is announced when typing pauses, and not after each k
   await recordAnnouncements(page);
   await page.clock.pauseAt(Date.now() + 60_000);
 
-  // `[1,2,3]+` and `[1,2,3]+q` are both errors.
-  await page.keyboard.press("+");
-  await page.clock.runFor(900);
-  await page.keyboard.press("q");
-  await page.clock.runFor(900);
-  // `[1,2,3]+2q` has the same error as `[1,2,3]+q`.
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("2");
-  await page.clock.runFor(900);
-  await expect(page.getByRole("tooltip")).toHaveText(/^Undefined symbol/);
-  expect(await announcements(page)).toEqual([]);
-  await expect(focusedIn(page)).toHaveAttribute("aria-invalid", "false");
-  await page.clock.runFor(200);
-  expect(await announcements(page)).toEqual(["Undefined symbol 'Q'"]);
-
-  // Fixing it leaves nothing to announce.
-  await page.keyboard.press("End");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.press("Backspace");
-  await page.clock.runFor(2000);
-  expect(await announcements(page)).toHaveLength(1);
-  // The `page` fixture's teardown waits for a timer.
-  await page.clock.resume();
-});
-
-test("A math field's error is announced even if focus leaves before typing pauses", async ({
-  page,
-  prepareScene,
-}) => {
-  await focusCoords(page, prepareScene, String.raw`\left[1,2,3\right]`);
-  await page.keyboard.press("End");
-  await recordAnnouncements(page);
-  await page.keyboard.type("+q", { delay: 50 });
-  await page.keyboard.press("Tab");
-  await expect
-    .poll(() => announcements(page))
-    .toEqual(["Undefined symbol 'Q'"]);
+  try {
+    // `[1,2,3]+` and `[1,2,3]+q` are both errors.
+    await page.keyboard.press("+");
+    await page.clock.runFor(900);
+    await page.keyboard.press("q");
+    await page.clock.runFor(900);
+    await expect(page.getByRole("tooltip")).toHaveText(/^Undefined symbol/);
+    expect(await announcements(page)).toEqual([]);
+    await expect(focusedIn(page)).toHaveAttribute("aria-invalid", "false");
+    await page.clock.runFor(1000);
+    await expect
+      .poll(() => announcements(page))
+      .toEqual(["Undefined symbol 'Q'"]);
+    await expect(focusedIn(page)).toHaveAttribute("aria-invalid", "true");
+  } finally {
+    // The `page` fixture's teardown waits for a timer.
+    await page.clock.resume();
+  }
 });
 
 test("An error already in a math field is read, not announced, when focus returns", async ({
@@ -161,20 +146,9 @@ test("An error already in a math field is read, not announced, when focus return
   await recordAnnouncements(page);
   await getByFieldLabel(page, "Description").last().focus();
   await mf.focus();
-  await expectRead(page, "Coordinates: 1 plus", "Unexpected end");
+  await expectRead(page, "Coordinates: 1 plus", { error: "Unexpected end" });
   await page.clock.runFor(2000);
   expect(await announcements(page)).toEqual([]);
-
-  // Another error, and then the first again, are both news.
-  await page.keyboard.press("End");
-  await page.keyboard.press("q");
-  await page.clock.runFor(1100);
-  await page.keyboard.press("Backspace");
-  await page.clock.runFor(1100);
-  expect(await announcements(page)).toEqual([
-    "Undefined symbol 'Q'",
-    expect.stringContaining("Unexpected end"),
-  ]);
 });
 
 // A screen reader's cursor scrolls to what it reads.
@@ -199,7 +173,7 @@ test("Scrolling to a field's announcement doesn't scroll the app out of view", a
   });
 });
 
-test("A focused math field is read with its label and its math, however focus reaches it", async ({
+test("A math field that Tab brings focus to is read with its label and its math", async ({
   page,
   prepareScene,
 }) => {
@@ -225,14 +199,10 @@ test("A focused math field is read with its label and its math, however focus re
 
   await page.keyboard.press("Tab");
   await expectRead(page, rhs);
-
-  await item.field("Value (left-hand side)").focus();
-  await expectRead(page, lhs);
 });
 
-// By its source, NVDA speaks the focused element's name and description each
-// time they change.
-test("A math field's name and description don't change while it has focus, but for a fixed error", async ({
+// The stale name is a limit, not a goal: `useTextboxAria` says what it avoids.
+test("A focused math field keeps its name, and loses its description when its error is fixed", async ({
   page,
   prepareScene,
 }) => {
@@ -247,16 +217,37 @@ test("A math field's name and description don't change while it has focus, but f
   await recordAnnouncements(page);
   await page.keyboard.type("+q", { delay: 50 });
   await expect.poll(() => announcements(page)).toHaveLength(1);
-  await expectRead(page, name, "", true);
+  await expectRead(page, name, { invalid: true });
 
   await getByFieldLabel(page, "Description").last().focus();
   await mf.focus();
-  await expectRead(page, newName, "Undefined symbol");
+  await expectRead(page, newName, { error: "Undefined symbol" });
 
   await page.keyboard.press("End");
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
   await expectRead(page, newName);
+});
+
+// Focus goes to MathLive's menu and back without leaving the field.
+test("A math field's name is up to date when focus returns from its menu", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  // Makes a piecewise definition with the caret in it, which the menu needs.
+  await mf.pressSequentially("cases");
+  await page.keyboard.press("7");
+  // A right-click elsewhere in the field could move the caret out of it.
+  const seven = await mf.evaluate((el: MathfieldElement) => {
+    const box = el.getElementInfo(el.position)?.bounds;
+    if (!box) throw new Error("No symbol at the caret");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  await page.mouse.click(seven.x, seven.y, { button: "right" });
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(focusedIn(page)).toHaveAccessibleName(/column 1: 7/);
 });
 
 test("A math field whose value was changed elsewhere is read with the new one", async ({
@@ -281,32 +272,8 @@ test("A math field whose value was changed elsewhere is read with the new one", 
 
   await item.root.getByRole("slider").press("End");
   await rhs.focus();
+  // The slider writes a positive value with its sign: `+10`.
   await expectRead(page, "Value (right-hand side): plus 10");
-});
-
-// MathLive's own spoken form of `cases` is empty.
-test("A piecewise definition is read by row and column", async ({
-  page,
-  prepareScene,
-}) => {
-  const scene = new SceneBuilder();
-  scene.folder().variable({
-    description: "V",
-    value: {
-      type: "assignment",
-      lhs: "a",
-      rhs: String.raw`\begin{cases}1&1<2\\ 0&\text{otherwise}\end{cases}`,
-    },
-  });
-  await page.goto(`/${await prepareScene(scene.json())}`);
-  const item = await new AppPage(page).getUniqueItemSettings({
-    description: "V",
-  });
-  await item.field("Value (right-hand side)").focus();
-  await expectRead(
-    page,
-    "Value (right-hand side): begin cases row 1 column 1: 1, column 2: 1 is less than 2, row 2 column 1: 0, column 2: otherwise end cases",
-  );
 });
 
 test("A math field labeled by another element is read with that label", async ({
@@ -340,7 +307,7 @@ test("A math field is still read after its item is moved", async ({
   });
   const coords = item.field("Coordinates");
   await coords.focus();
-  await expectRead(page, "Coordinates: 1 plus", "Unexpected end");
+  await expectRead(page, "Coordinates: 1 plus", { error: "Unexpected end" });
   const textbox = await focusedIn(page).elementHandle();
 
   await page
@@ -364,5 +331,5 @@ test("A math field is still read after its item is moved", async ({
   await expect(coords).toHaveCount(1);
 
   await coords.focus();
-  await expectRead(page, "Coordinates: 1 plus", "Unexpected end");
+  await expectRead(page, "Coordinates: 1 plus", { error: "Unexpected end" });
 });

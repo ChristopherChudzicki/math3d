@@ -146,9 +146,10 @@ const test = base.extend<Fixtures, WorkerFixtures>({
         localStorage.setItem("disable3dScene", "true");
       });
     }
-    // Firefox (159) crashes once this has been read for one element both in the
-    // page's world, as `toHaveJSProperty` does, and in Playwright's isolated
-    // one, as locators do. Without it Playwright reads `aria-labelledby`.
+    // Firefox (159) crashes once `ariaLabelledByElements` has been read for one
+    // element both in the page's world, as `toHaveJSProperty` does, and in
+    // Playwright's isolated one, as locators do. Without it Playwright reads
+    // `aria-labelledby`.
     if (browserName === "firefox") {
       await page.addInitScript(() => {
         Reflect.deleteProperty(Element.prototype, "ariaLabelledByElements");

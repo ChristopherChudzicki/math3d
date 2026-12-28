@@ -1,6 +1,7 @@
 import { test } from "@/fixtures/users";
 import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
+import { contentOf } from "@/utils/mathfield";
 import { getByFieldLabel, getItemForm, getLatex } from "@/utils/selectors";
 
 test("Check graphic zOrder values", async ({ page, prepareScene }) => {
@@ -52,7 +53,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("");
-    await expect(zOrder.locator("[part=content]")).toHaveText("7");
+    await expect(contentOf(zOrder)).toHaveText("7");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });
@@ -64,7 +65,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("");
-    await expect(zOrder.locator("[part=content]")).toHaveText("13");
+    await expect(contentOf(zOrder)).toHaveText("13");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });
@@ -76,7 +77,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("");
-    await expect(zOrder.locator("[part=content]")).toHaveText("11");
+    await expect(contentOf(zOrder)).toHaveText("11");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });
@@ -88,7 +89,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
 
     const zOrder = getByFieldLabel(page, "Z-Order", { exact: true });
     expect(await zOrder.evaluate(getLatex)).toBe("100");
-    await expect(zOrder.locator("[part=content]")).toHaveText("100");
+    await expect(contentOf(zOrder)).toHaveText("100");
     await page.keyboard.press("Escape");
     await expect(zOrder).toHaveCount(0);
   });

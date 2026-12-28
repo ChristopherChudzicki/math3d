@@ -1,7 +1,7 @@
 import { test } from "@/fixtures/users";
 import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
-import { descriptionsOf, textboxIn } from "@/utils/mathfield";
+import { expectDescriptions } from "@/utils/mathfield";
 import AppPage from "@/utils/pages/AppPage";
 import { getByFieldLabel } from "@/utils/selectors";
 
@@ -36,11 +36,9 @@ test("Settings details toggle", async ({ page, prepareScene }) => {
 
   await expect(descriptionToggle).toBeVisible();
   await expect(descriptionToggle).toHaveAttribute("aria-pressed", "false");
-  expect(await descriptionsOf(textboxIn(zBias))).toEqual([]);
+  await expectDescriptions(zBias, []);
   await descriptionToggle.click();
 
   await expect(descriptionToggle).toHaveAttribute("aria-pressed", "true");
-  await expect
-    .poll(() => descriptionsOf(textboxIn(zBias)))
-    .toEqual([expect.stringMatching(/Offset the object/)]);
+  await expectDescriptions(zBias, [/Offset the object/]);
 });

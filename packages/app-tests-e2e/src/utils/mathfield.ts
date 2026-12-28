@@ -77,8 +77,31 @@ const descriptionsOf = (textbox: Locator) =>
     (el) => el.ariaDescribedByElements?.map((x) => x.textContent) ?? [],
   );
 
+/** Expects a math field to have one description to match each of `patterns`. */
+const expectDescriptions = (mf: Locator, patterns: RegExp[]) =>
+  expect
+    .poll(() => descriptionsOf(textboxIn(mf)))
+    .toEqual(patterns.map((pattern) => expect.stringMatching(pattern)));
+
+/**
+ * Expects a math field to show that it has an error, as it does at once. Its
+ * `aria-invalid` waits for a pause in typing.
+ */
+const expectError = (mf: Locator) => expect(mf).toHaveClass(/has-error/);
+const expectNoError = (mf: Locator) => expect(mf).not.toHaveClass(/has-error/);
+
+/**
+ * What a math field shows: its math, or its placeholder. The field's own text
+ * also has its name for screen readers.
+ */
+const contentOf = (mf: Locator) => mf.locator("[part=content]");
+
 export {
+  contentOf,
   descriptionsOf,
+  expectDescriptions,
+  expectError,
+  expectNoError,
   focusCoords,
   focusEmptyCoords,
   focusStoredCoords,
