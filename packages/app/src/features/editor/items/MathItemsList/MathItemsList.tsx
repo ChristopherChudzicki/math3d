@@ -1,6 +1,10 @@
 import React, { useMemo, useCallback, useRef } from "react";
 import classNames from "classnames";
-import { MathItemType, MathItem } from "@math3d/mathitem-configs";
+import {
+  mathItemConfigs,
+  MathItemType,
+  MathItem,
+} from "@math3d/mathitem-configs";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import {
   MultiContainerDndContext,
@@ -60,6 +64,9 @@ const assertSortable: <T extends Active | Over>(
   }
 };
 
+const sortableLabel = (item: MathItem) =>
+  item.properties.description || mathItemConfigs[item.type].label;
+
 const placeholderId = (folderId: string) => `placeholder-${folderId}`;
 
 interface FolderProps {
@@ -88,6 +95,9 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
       {hasEvaluated && (
         <div
           ref={collapseRef}
+          // Collapsing only sets the height to 0, which leaves the hidden
+          // controls in the tab order and the accessibility tree.
+          inert={!isOpen}
           className={classNames(style.folder, contentsClassName)}
         >
           <SortableList id={folder.id} items={itemIds}>
@@ -108,6 +118,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
               <SortableItem
                 key={item.id}
                 id={item.id}
+                label={sortableLabel(item)}
                 disabled={permanent}
                 data={itemData}
                 draggingClassName={style.dragging}
@@ -230,6 +241,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               disabled={permanent}
               key={folderItem.id}
               id={folderItem.id}
+              label={sortableLabel(folderItem)}
               data={folderData}
               draggingClassName={style.dragging}
             >

@@ -35,7 +35,8 @@ const FolderButton: React.FC<FolderButtonProps> = ({
         positioning["absolute-centered"],
         styles.toggleButton,
       )}
-      label="Expand/Collapse Folder"
+      label="Folder contents"
+      aria-expanded={!isCollapsed}
     >
       <span
         className={classNames(

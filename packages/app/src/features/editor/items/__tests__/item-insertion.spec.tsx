@@ -185,11 +185,14 @@ test.each(permanentItems)(
     const surface = await findItemByDescription("Explicit Surface");
     expect(
       surface.closest('[aria-roledescription="sortable"]'),
-    ).not.toHaveAttribute("aria-disabled", "true");
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Setup" }));
-    expect(
-      getItemByTestId(itemId).closest('[aria-roledescription="sortable"]'),
-    ).toHaveAttribute("aria-disabled", "true");
+    const item = getItemByTestId(itemId);
+    expect(item.closest('[aria-roledescription="sortable"]')).toBeNull();
+    // Assistive technology announces everything inside an aria-disabled
+    // element as disabled.
+    expect(item.closest('[aria-disabled="true"]')).toBeNull();
+    expect(item.closest("[tabindex]")).toHaveAttribute("role", "tabpanel");
   },
 );
 

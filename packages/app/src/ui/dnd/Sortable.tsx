@@ -29,7 +29,10 @@ import isDraggableElement from "./isDraggableElement";
 
 interface SortableItemProps {
   id: UniqueIdentifier;
+  /** Accessible name of the item, announced when its drag wrapper has focus. */
+  label: string;
   data?: Data;
+  /** A disabled item can't be dragged, and its wrapper is a plain element. */
   disabled?: boolean;
   draggingClassName?: string;
   className?: string;
@@ -50,6 +53,10 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
     id: props.id,
     data: props.data,
     disabled: props.disabled,
+    // dnd-kit's default is "button", and WebKit leaves a button's descendants
+    // out of the accessibility tree: Safari's screen readers would find none of
+    // the controls inside the item.
+    attributes: { role: "group" },
   });
   const style = {
     transform: CSS.Translate.toString(transform),
@@ -67,7 +74,9 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
       )}
       ref={setNodeRef}
       style={style}
-      {...attributes}
+      // dnd-kit's attributes for a disabled item include `aria-disabled`, which
+      // descendants inherit: its working controls would be announced as disabled.
+      {...(props.disabled ? {} : { ...attributes, "aria-label": props.label })}
       {...listeners}
     >
       {props.children}
