@@ -66,6 +66,10 @@ const checkCases = (): string => {
     "\\left(".repeat(tooDeep),
     // The stray closer buys no extra depth.
     `}${"x^{".repeat(tooDeep)}`,
+    // An escaped brace opens no group.
+    "\\{".repeat(tooDeep),
+    // The last ASCII character.
+    "\x7F",
     // One character to Python, two units to JavaScript.
     "x\u{1D465}+é",
   ];

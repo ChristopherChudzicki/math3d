@@ -33,10 +33,6 @@ def test_the_length_limit():
     assert check_grammar("1" * (MAX_LENGTH + 1)) == Refusal("length", MAX_LENGTH)
 
 
-def test_an_escaped_brace_is_not_a_group():
-    assert check_grammar("\\{" * (MAX_DEPTH + 1)) is None
-
-
 def test_the_deepest_text_leaves_stack_for_the_caller():
     """The API calls this with Django's own frames below it."""
     # Of the groups that nest, a subscript after a bracket takes the most calls.

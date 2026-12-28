@@ -101,20 +101,15 @@ def _class_chars(node: dict) -> set[str]:
 
 def _first_chars(node: dict) -> set[str] | None:
     """The characters ``node`` can start with; at any other, and at the end of
-    the text, it fails without reading further. None for a node that may read
-    nothing, or that starts with an optional part or a ``!``."""
+    the text, it only records a failure there. None for a node that may read
+    nothing or that starts with a lookahead (a ``&`` that fails records none)."""
     match node["type"]:
         case "rule_ref":
             return _first_chars(_RULES[node["name"]])
         case "group" | "one_or_more":
             return _first_chars(node["expression"])
-        case "simple_and":
-            # Read, a `&` that fails records no failure; left out of a choice,
-            # it does. The offset is the same while a choice that has a `&`
-            # also has a class or a literal, which fails at the same index.
-            return _first_chars(node["expression"])
         case "literal":
-            return {node["value"][0]}
+            return {node["value"][0]} if node["value"] else None
         case "class":
             return _class_chars(node)
         case "sequence":
@@ -136,6 +131,7 @@ def _by_next_char(alternatives: list[dict]) -> dict[str, list[_Read]]:
     that index can be the refusal's offset."""
     readers = [(_compile(part), _first_chars(part)) for part in alternatives]
     table: dict[str, list[_Read]] = {}
+    # Every character that `_NON_ASCII` lets through.
     for char in ["", *map(chr, range(128))]:
         table[char] = []
         for read, firsts in readers:
