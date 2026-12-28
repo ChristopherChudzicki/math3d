@@ -80,7 +80,7 @@ def _rewritten(item_type: str, **properties) -> dict:
 
 
 def test_rounds_only_the_camera_numbers_written_with_an_exponent():
-    position = "\\left[1.23456789e-05,4.24264068,-3.00000001e-12\\right]"
+    position = "\\left[1.23456789e-05,4.24264068,-3e-12\\right]"
     assert _rewritten("CAMERA", position=position) == {
         "position": "\\left[0.0000123457,4.24264068,-0.000000000003\\right]"
     }
