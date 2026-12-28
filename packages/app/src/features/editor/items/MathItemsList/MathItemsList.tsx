@@ -16,6 +16,8 @@ import type {
   Data,
   UniqueIdentifier,
   OnDragOver,
+  OnDragStart,
+  OnDragEnd,
 } from "@/ui/dnd";
 import { useCollapsible } from "@/util/hooks";
 import invariant from "tiny-invariant";
@@ -107,6 +109,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
                 }}
                 noDrag
                 noDrop={noDrop}
+                accepts={itemData.type}
                 className={style.placeholder}
                 id={placeholderId(folder.id)}
               >
@@ -159,12 +162,27 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
     },
     [mathItems, itemsByFolder],
   );
-  const actionRef = useRef<null | ReturnType<typeof actions.move>>(null);
 
+  /** Where the drag began, and how far it had gone when it last changed lists. */
+  const dragRef = useRef<{
+    start: ReturnType<typeof actions.move>;
+    movedAt?: { x: number; y: number };
+  } | null>(null);
+
+  const handleDragStart: OnDragStart = useCallback(({ active }) => {
+    if (!hasSortableData(active)) return;
+    const { containerId, index } = active.data.current.sortable;
+    dragRef.current = {
+      start: actions.move({
+        id: String(active.id),
+        newParent: String(containerId),
+        newIndex: index,
+      }),
+    };
+  }, []);
   const handleDragOver: OnDragOver = useCallback(
-    (e) => {
-      const { active, over } = e;
-      if (!over) return;
+    ({ active, over, delta }) => {
+      if (!over || !dragRef.current) return;
       assertTyped(active);
       assertTyped(over);
       if (typeof active.id !== "string" || typeof over.id !== "string") {
@@ -172,58 +190,55 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
       }
 
       assertSortable(active);
-      const activeData = active.data.current;
-      const activeContainer = activeData.sortable.containerId;
+      const activeContainer = active.data.current.sortable.containerId;
 
       let newContainer: string;
       let newIndex: number;
       if (over.data.current.type === "placeholder") {
-        // A folder in a folder isn't shown, nor are its items.
-        if (activeData.type !== "item") return;
         newContainer = over.data.current.for;
         newIndex = 0;
       } else {
         assertSortable(over);
-        const overData = over.data.current;
-        newContainer = overData.sortable.containerId;
-        if (overData.type !== activeData.type) {
-          return;
-        }
-        newIndex = overData.sortable.index;
+        const { containerId, index } = over.data.current.sortable;
+        newContainer = String(containerId);
+        newIndex = index;
       }
 
-      const action = actions.move({
-        id: active.id,
-        newParent: newContainer as string,
-        newIndex,
-      });
+      // Within a list, dnd-kit shows the new order, and the drop stores it.
+      if (activeContainer === newContainer) return;
 
-      if (activeContainer === newContainer) {
-        /**
-         * dnd-kit's "sortingStrategy" takes care of UI transitions within a
-         * container. So if the draggable didn't change containers, we can wait
-         * until dragEnd to dispatch the action that actually reorders stuff in
-         * the store.
-         *
-         * This prevents some jumping that I encountered, and also reduces the
-         * overall number of redux actions. (Which isn't really important,
-         * except for decluttering the logs.)
-         *
-         * We store the action in a ref for use onDragEnd because the endEvent
-         * might have over:null if cursor is moved off of a droppable.
-         */
-        actionRef.current = action;
-        return;
-      }
-      // A move stored earlier in the drag would undo this one on dragEnd.
-      actionRef.current = null;
-      dispatch(action);
+      // Changing lists shifts the ones below, which can put the dragged item
+      // over its old list again. Unless it has to be dragged further first, it
+      // can go back and forth until React throws.
+      const { movedAt } = dragRef.current;
+      if (movedAt?.x === delta.x && movedAt.y === delta.y) return;
+      dragRef.current.movedAt = delta;
+
+      dispatch(
+        actions.move({ id: active.id, newParent: newContainer, newIndex }),
+      );
     },
     [dispatch],
   );
-  const handleDragEnd = useCallback(() => {
-    if (actionRef.current) dispatch(actionRef.current);
-    actionRef.current = null;
+  const handleDragEnd: OnDragEnd = useCallback(
+    ({ active, over }) => {
+      dragRef.current = null;
+      if (!over || !hasSortableData(active) || !hasSortableData(over)) return;
+      const { containerId, index } = over.data.current.sortable;
+      if (active.data.current.sortable.containerId !== containerId) return;
+      dispatch(
+        actions.move({
+          id: String(active.id),
+          newParent: String(containerId),
+          newIndex: index,
+        }),
+      );
+    },
+    [dispatch],
+  );
+  const handleDragCancel = useCallback(() => {
+    if (dragRef.current) dispatch(dragRef.current.start);
+    dragRef.current = null;
   }, [dispatch]);
   const folderIds = useMemo(
     () => folders.map((folder) => folder.id),
@@ -231,8 +246,10 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
   );
   return (
     <MultiContainerDndContext
+      onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
       renderActive={renderActive}
     >
       <SortableList id={rootId} items={folderIds}>

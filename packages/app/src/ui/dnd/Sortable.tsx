@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   defaultDropAnimationSideEffects,
   DndContext,
@@ -11,6 +11,9 @@ import {
   Active,
   Over,
   Data,
+  CollisionDetection,
+  rectIntersection,
+  useDndContext,
   useDroppable,
 } from "@dnd-kit/core";
 import {
@@ -27,10 +30,17 @@ import PointerSensor from "./PointerSensor";
 import KeyboardSensor from "./KeyboardSensor";
 import isDraggableElement from "./isDraggableElement";
 
+/** Whether something is being dragged whose data has a `type` other than this. */
+const useIsOtherTypeDragged = (type?: string) => {
+  const { active } = useDndContext();
+  return !!active && !!type && active.data.current?.type !== type;
+};
+
 interface SortableItemProps {
   id: UniqueIdentifier;
   /** Accessible name of the item, announced when its drag wrapper has focus. */
   label: string;
+  /** If it has a `type`, only items of the same type can be dropped at its place. */
   data?: Data;
   /** A disabled item can't be dragged, and its wrapper is a plain element. */
   disabled?: boolean;
@@ -44,6 +54,7 @@ interface SortableItemProps {
 
 const SortableItem: React.FC<SortableItemProps> = (props) => {
   const { as: Component = "div", draggingClassName, className } = props;
+  const isOtherTypeDragged = useIsOtherTypeDragged(props.data?.type);
   const {
     isDragging,
     attributes,
@@ -54,7 +65,10 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
   } = useSortable({
     id: props.id,
     data: props.data,
-    disabled: { draggable: props.disabled, droppable: props.noDrop },
+    disabled: {
+      draggable: props.disabled,
+      droppable: props.noDrop || isOtherTypeDragged,
+    },
     // dnd-kit's default is "button", and WebKit leaves a button's descendants
     // out of the accessibility tree: Safari's screen readers would find none of
     // the controls inside the item.
@@ -184,14 +198,32 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
     },
     [onDragEnd],
   );
+  const handleDragCancel: OnDragCancel = useCallback(
+    (event) => {
+      setActiveItemId(null);
+      if (onDragCancel) {
+        onDragCancel(event);
+      }
+    },
+    [onDragCancel],
+  );
+  const lastOver = useRef<ReturnType<CollisionDetection>>([]);
+  // Away from every droppable, the drag stays over the last one: an item dragged
+  // past the end of a list goes at the end, not back where it was.
+  const detectCollisions: CollisionDetection = useCallback((args) => {
+    const collisions = rectIntersection(args);
+    if (collisions.length > 0) lastOver.current = collisions;
+    return lastOver.current;
+  }, []);
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={detectCollisions}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragMove={onDragMove}
       onDragOver={onDragOver}
-      onDragCancel={onDragCancel}
+      onDragCancel={handleDragCancel}
     >
       {children}
       <DragOverlay dropAnimation={dropAnimationConfig}>
@@ -208,6 +240,8 @@ interface DroppableAreaProps {
   className?: string;
   noDrag?: boolean;
   noDrop?: boolean;
+  /** Only items whose data has this `type` can be dropped here. */
+  accepts?: string;
 }
 
 const DroppableArea: React.FC<DroppableAreaProps> = ({
@@ -217,8 +251,14 @@ const DroppableArea: React.FC<DroppableAreaProps> = ({
   className,
   noDrag,
   noDrop,
+  accepts,
 }) => {
-  const { setNodeRef } = useDroppable({ id, data, disabled: noDrop });
+  const isOtherTypeDragged = useIsOtherTypeDragged(accepts);
+  const { setNodeRef } = useDroppable({
+    id,
+    data,
+    disabled: noDrop || isOtherTypeDragged,
+  });
   return (
     <div data-dndkit-no-drag={noDrag} className={className} ref={setNodeRef}>
       {children}
