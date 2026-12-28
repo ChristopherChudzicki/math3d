@@ -21,7 +21,7 @@ const isHidden = (el: HTMLElement | null): boolean => {
 };
 
 const getExpandCollapse = (folderElement: HTMLElement) =>
-  within(folderElement).getByLabelText("Expand/Collapse Folder");
+  within(folderElement).getByRole("button", { name: "Folder contents" });
 
 test.each([
   {
@@ -47,6 +47,10 @@ test.each([
 
     expect(isHidden(getItemByDescription("P2a"))).toBe(expectHidden);
     expect(isHidden(getItemByDescription("P2b"))).toBe(expectHidden);
+    expect(getExpandCollapse(getItemByDescription("F2"))).toHaveAttribute(
+      "aria-expanded",
+      String(!expectHidden),
+    );
   },
 );
 
@@ -62,11 +66,13 @@ test("Collapsing and expanding folders", async () => {
 
   expect(isHidden(getItemByDescription("P2a"))).toBe(true);
   expect(isHidden(getItemByDescription("P2b"))).toBe(true);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
 
   await user.click(toggle);
 
   expect(isHidden(getItemByDescription("P2a"))).toBe(false);
   expect(isHidden(getItemByDescription("P2b"))).toBe(false);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
 
   await user.click(toggle);
 

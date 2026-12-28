@@ -20,6 +20,7 @@ import type {
 import { useCollapsible } from "@/util/hooks";
 import invariant from "tiny-invariant";
 import MathItemUI from "@/features/editor/items/MathItem";
+import itemLabel from "@/store/scene/itemLabel";
 import * as select from "@/store/scene/state/selectors";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -88,6 +89,9 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
       {hasEvaluated && (
         <div
           ref={collapseRef}
+          // Collapsing only sets the height to 0, which leaves the hidden
+          // controls in the tab order and the accessibility tree.
+          inert={!isOpen}
           className={classNames(style.folder, contentsClassName)}
         >
           <SortableList id={folder.id} items={itemIds}>
@@ -108,6 +112,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
               <SortableItem
                 key={item.id}
                 id={item.id}
+                label={itemLabel(item)}
                 disabled={permanent}
                 data={itemData}
                 draggingClassName={style.dragging}
@@ -230,6 +235,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               disabled={permanent}
               key={folderItem.id}
               id={folderItem.id}
+              label={itemLabel(folderItem)}
               data={folderData}
               draggingClassName={style.dragging}
             >

@@ -1,5 +1,12 @@
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
-import { renderTestApp, screen, user, within } from "@/test_util";
+import {
+  act,
+  fireEvent,
+  renderTestApp,
+  screen,
+  user,
+  within,
+} from "@/test_util";
 import * as _ from "lodash-es";
 import { seedDb, makeItem } from "@math3d/mock-api";
 import { faker } from "@faker-js/faker/locale/en";
@@ -178,18 +185,38 @@ test.each(permanentItems)("Removing items", async ({ itemId }) => {
   expect(removeBtn).toBeDisabled();
 });
 
+/** Space on a movable item picks it up, which renders a second copy. */
+const countCopiesAfterSpace = async (item: HTMLElement) => {
+  fireEvent.keyDown(item, { code: "Space" });
+  // The copy renders at once, but dnd-kit goes on updating state for a moment.
+  // Outside `act`, those updates log a console error, which fails the test.
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  });
+  return document.querySelectorAll(`[data-testid="${item.dataset.testid}"]`)
+    .length;
+};
+
+test("Space picks up an item that can be moved", async () => {
+  await renderTestApp("/");
+  const surface = await findItemByDescription("Explicit Surface");
+  expect(await countCopiesAfterSpace(surface)).toBe(2);
+});
+
 test.each(permanentItems)(
   "Cannot move permanent folders or their items",
   async ({ itemId }) => {
     await renderTestApp("/");
-    const surface = await findItemByDescription("Explicit Surface");
-    expect(
-      surface.closest('[aria-roledescription="sortable"]'),
-    ).not.toHaveAttribute("aria-disabled", "true");
+    await findItemByDescription("Explicit Surface");
     await user.click(screen.getByRole("tab", { name: "Setup" }));
-    expect(
-      getItemByTestId(itemId).closest('[aria-roledescription="sortable"]'),
-    ).toHaveAttribute("aria-disabled", "true");
+    const item = getItemByTestId(itemId);
+    expect(item.closest('[aria-roledescription="sortable"]')).toBeNull();
+    // Assistive technology announces everything inside an aria-disabled
+    // element as disabled.
+    expect(item.closest('[aria-disabled="true"]')).toBeNull();
+    expect(await countCopiesAfterSpace(item)).toBe(1);
   },
 );
 

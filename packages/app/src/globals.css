@@ -17,7 +17,6 @@ body {
 a,
 area,
 button,
-[role="button"],
 input:not([type="range"]),
 label,
 select,
