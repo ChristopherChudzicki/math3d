@@ -908,14 +908,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@iconify/react@npm:^6.0.4":
-  version: 6.0.4
-  resolution: "@iconify/react@npm:6.0.4"
+"@iconify/react@npm:^6.0.5":
+  version: 6.0.5
+  resolution: "@iconify/react@npm:6.0.5"
   dependencies:
     "@iconify/types": "npm:^2.0.0"
   peerDependencies:
     react: ">=18.0.0"
-  checksum: 10/458d2f413bbaf5b5d7a35660d1b9724aad88cb9095a08f0e980c07bbfae499fb10e0f2acf9a1bc5bed8f5d84562a7694247a27a14903043c080b3b979140e7eb
+  checksum: 10/5dddd7eed2f0692b8d25e5a10e77c8555f6b4c2f09a1a99b5188bce92f4cc4ff7f9098ab765c10f4401b96d1c7929df892ce2da76c8cdc03ab08bb8df872d0f5
   languageName: node
   linkType: hard
 
@@ -4215,7 +4215,7 @@ __metadata:
     "@dnd-kit/utilities": "npm:^3.2.2"
     "@faker-js/faker": "npm:^10.6.0"
     "@iconify-icons/lucide": "npm:^1.2.136"
-    "@iconify/react": "npm:^6.0.4"
+    "@iconify/react": "npm:^6.0.5"
     "@julr/vite-plugin-validate-env": "npm:^2.2.2"
     "@math3d/api": "workspace:^"
     "@math3d/batch-eval": "workspace:^"

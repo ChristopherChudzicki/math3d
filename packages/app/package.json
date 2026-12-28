@@ -21,7 +21,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@iconify-icons/lucide": "^1.2.136",
-    "@iconify/react": "^6.0.4",
+    "@iconify/react": "^6.0.5",
     "@math3d/api": "workspace:^",
     "@math3d/batch-eval": "workspace:^",
     "@math3d/custom-mathjs": "workspace:^",
