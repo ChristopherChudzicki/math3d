@@ -9,4 +9,4 @@ const spoken = (latex: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-export default spoken;
+export { spoken };

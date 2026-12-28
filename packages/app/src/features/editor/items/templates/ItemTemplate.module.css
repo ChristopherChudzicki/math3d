@@ -28,9 +28,8 @@
   margin-left: 1px;
   margin-right: 1px;
 }
-/* Widen only while an editable math-field has focus; read-only ones ("=")
-   take focus on click too. */
-.container:has(math-field:focus:not([read-only])) {
+/* Widen only while a math-field has focus. */
+.container:has(math-field:focus) {
   grid-template-columns:
     var(--left-gutter-width) minmax(
       auto,
@@ -41,7 +40,7 @@
   min-width: calc(100% - 2px);
 }
 /* Gutters never overflow; clipping them would cut off focus rings. */
-.container:not(:has(math-field:focus:not([read-only])))
+.container:not(:has(math-field:focus))
   > :is(.grid-center-top, .grid-center-bottom) {
   overflow: hidden;
 }

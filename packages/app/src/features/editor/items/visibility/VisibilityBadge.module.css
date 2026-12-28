@@ -39,17 +39,24 @@
   color: var(--color-danger);
 }
 
-.content {
+.content,
+.description {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.content {
   width: 16rem;
   padding: 0.75rem;
 }
 
-/* Overrides StaticMath's `align-self: center`. */
-.content > .expression {
+.description > .expression {
+  /* Overrides StaticMath's `align-self: center`. */
   align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .text {

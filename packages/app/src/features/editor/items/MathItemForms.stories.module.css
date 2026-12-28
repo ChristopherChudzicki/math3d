@@ -9,9 +9,9 @@
   flex: none;
 }
 
-/* An item can widen past the column while an editable math field has focus,
+/* An item can widen past the column while a math field has focus,
    as past the sidebar in the app; lift it above the next column. */
-.column:has(math-field:focus:not([read-only])) {
+.column:has(math-field:focus) {
   position: relative;
   z-index: 1;
 }

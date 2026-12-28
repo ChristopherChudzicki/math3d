@@ -64,18 +64,18 @@ const VisibilityBadge: React.FC<{ item: MathGraphic }> = ({ item }) => {
       />
       <Popover.Popup side="right" align="start" data-dndkit-no-drag>
         <div className={styles.content}>
-          <Popover.Description className={styles.text}>
-            {badge.text}
+          <Popover.Description render={<div />} className={styles.description}>
+            <p className={styles.text}>{badge.text}</p>
+            <StaticMath
+              className={styles.expression}
+              value={item.properties.calculatedVisibility}
+            />
+            {error ? (
+              <p className={styles.message}>
+                <MathText text={error.message} />
+              </p>
+            ) : null}
           </Popover.Description>
-          <StaticMath
-            className={styles.expression}
-            value={item.properties.calculatedVisibility}
-          />
-          {error ? (
-            <p className={styles.message}>
-              <MathText text={error.message} />
-            </p>
-          ) : null}
           <div className={styles.follow}>
             <FollowSwitch item={item} />
           </div>

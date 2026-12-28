@@ -1,7 +1,6 @@
 import React from "react";
 import classNames from "classnames";
-import { convertLatexToMarkup } from "mathlive";
-import spoken from "@/ui/MathLive/spoken";
+import TypesetMath from "@/ui/MathLive/TypesetMath";
 import * as u from "@/util/styles/utils.module.css";
 import styles from "./widget.module.css";
 
@@ -11,10 +10,12 @@ interface Props {
 }
 
 /**
- * The values the app writes as bare letters. MathLive typesets them as a
- * product of variables, and would spell them out: "'T' 'R' 'U' 'E'".
+ * The words the app writes as bare letters. MathLive typesets them as a
+ * product of variables, and would spell them out: "'T' 'R' 'U' 'E'". Also
+ * matches a whole `\text{…}`, which is speakable as it is, but not with a
+ * second `\text{}` inside.
  */
-const BARE_WORDS = /\b(true|false|Infinity)\b/g;
+const BARE_WORDS = /\\text\{[^{}]*\}|\b(true|false|Infinity)\b/g;
 
 /**
  * Math that is never edited, laid out like the math fields beside it. A screen
@@ -31,22 +32,19 @@ const StaticMath: React.FC<Props> = ({ value, className }) => (
     // A drag across the math selects it to copy, rather than moving the item.
     data-dndkit-no-drag
     onCopy={(event) => {
-      // The typeset text of a matrix or fraction, out of its layout, is other
-      // math: a 2 by 2 matrix would paste into a field as `[1324]`.
+      // The typeset text alone loses its layout: a matrix would copy as a list
+      // of its entries, column by column.
       event.clipboardData.setData("text/plain", value);
       event.preventDefault();
     }}
   >
-    <span
-      aria-hidden="true"
+    <TypesetMath
+      latex={value}
+      spokenLatex={value.replace(BARE_WORDS, (match, word?: string) =>
+        word ? String.raw`\text{${word}}` : match,
+      )}
       className={styles.typeset}
-      // MathLive escapes the text and attribute values it writes.
-      // eslint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(value) }}
     />
-    <span className={classNames(u.visuallyHidden, styles.spoken)}>
-      {spoken(value.replace(BARE_WORDS, String.raw`\text{$1}`))}
-    </span>
   </div>
 );
 

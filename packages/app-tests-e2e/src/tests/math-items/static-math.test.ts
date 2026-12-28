@@ -16,7 +16,8 @@ test("Computed values, axes and grids read as text to a screen reader", async ({
   folder.variable(assign("v", String.raw`\left[1,2-5\right]`), "vector");
   // MathLive alone spells these two out, letter by letter.
   folder.variable(assign("b", "1<2"), "boolean");
-  folder.variable(assign("n", String.raw`-\frac{1}{0}`), "infinite");
+  const infinities = String.raw`\left[\frac{1}{0},-\frac{1}{0}\right]`;
+  folder.variable(assign("n", infinities), "infinite");
   const key = await prepareScene(scene);
   await page.goto(`/${key}`);
 
@@ -27,7 +28,7 @@ test("Computed values, axes and grids read as text to a screen reader", async ({
   };
   await reads("vector", /^\[1 comma minus 3\]$/);
   await reads("boolean", /^true$/);
-  await reads("infinite", /^minus Infinity$/);
+  await reads("infinite", /^\[Infinity comma minus Infinity\]$/);
 
   await page.getByRole("tab", { name: "Setup" }).click();
   await reads("axis-x", /^Axis 'X'/);
@@ -48,13 +49,13 @@ test("A computed matrix copies as LaTeX", async ({ page, prepareScene }) => {
   const { root } = await new AppPage(page).getUniqueItemSettings({
     id: "matrix",
   });
-  const matrix = root
-    .locator("[data-dndkit-no-drag]")
-    .filter({ hasText: "matrix row 1" });
+  const matrix = root.getByText("matrix row 1").locator("..");
   const box = await matrix.boundingBox();
   invariant(box);
   await page.mouse.move(box.x + 3, box.y + box.height / 2);
   await page.mouse.down();
+  // Longer than the press that starts a drag of the item.
+  await page.waitForTimeout(300);
   await page.mouse.move(box.x + box.width - 3, box.y + box.height / 2, {
     steps: 5,
   });
