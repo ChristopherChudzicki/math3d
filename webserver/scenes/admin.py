@@ -2,14 +2,23 @@ from django.contrib import admin
 
 from scenes import models
 
-admin.site.register(models.LegacyScene)
 admin.site.register(models.RenderDay)
 admin.site.register(models.RenderMonth)
+
+# Read-only, or saving a form would write back the values it was opened with,
+# over any open since.
+ACCESS_FIELDS = ["times_accessed", "last_accessed"]
+
+
+@admin.register(models.LegacyScene)
+class LegacySceneAdmin(admin.ModelAdmin):
+    readonly_fields = ACCESS_FIELDS
 
 
 @admin.register(models.Scene)
 class SceneAdmin(admin.ModelAdmin):
     search_fields = ["key", "title"]
+    readonly_fields = ACCESS_FIELDS
 
 
 @admin.register(models.ExampleScene)

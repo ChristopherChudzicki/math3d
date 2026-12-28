@@ -21,6 +21,7 @@ COPIED_FIELDS = (
     "title",
     "archived",
     "times_accessed",
+    "last_accessed",
     "is_legacy",
     "created_date",
     "modified_date",
