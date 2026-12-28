@@ -218,6 +218,18 @@ def test_rate_limit_disable_allowed_in_local_dev(monkeypatch):
     assert loaded.ACCOUNT_RATE_LIMITS is False
 
 
+def test_scene_rate_limit_disable_rejected_on_a_deployment(monkeypatch):
+    with pytest.raises(ImproperlyConfigured, match="DISABLE_SCENE_RATE_LIMIT"):
+        load_settings(monkeypatch, **DEPLOY_ENV, DISABLE_SCENE_RATE_LIMIT="True")
+
+
+def test_scene_rate_limit_disable_allowed_in_local_dev(monkeypatch):
+    loaded = load_settings(
+        monkeypatch, IS_DEPLOYMENT="False", DISABLE_SCENE_RATE_LIMIT="True"
+    )
+    assert loaded.DISABLE_SCENE_RATE_LIMIT is True
+
+
 def test_csrf_disable_rejected_on_a_deployment(monkeypatch):
     """
     DISABLE_CSRF exists for one manual test on bare localhost (ADR-0005); a

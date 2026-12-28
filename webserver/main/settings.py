@@ -203,6 +203,13 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 # only, which is where gunicorn's default sync worker serves requests.
 LEGACY_TRANSLATION_TIME_LIMIT = 2.0
 
+# The limit on creating scenes (scenes/throttle.py).
+DISABLE_SCENE_RATE_LIMIT = ENV.DISABLE_SCENE_RATE_LIMIT
+if DISABLE_SCENE_RATE_LIMIT and IS_DEPLOYMENT:
+    raise ImproperlyConfigured(
+        "DISABLE_SCENE_RATE_LIMIT must not be enabled on a deployment."
+    )
+
 MIDDLEWARE = [
     # Must precede CorsMiddleware; see the class docstring.
     "main.middleware.ScopedCorsCredentialsMiddleware",
@@ -375,7 +382,8 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
         # Past this many rows a write evicts a third of them, pending device
-        # codes included, and anyone can add two rows by asking for a code.
+        # codes included. Anyone can add two rows by asking for a code, and one
+        # per address by creating a scene (scenes/throttle.py).
         # Django's default is 300.
         "OPTIONS": {"MAX_ENTRIES": 10_000},
     }

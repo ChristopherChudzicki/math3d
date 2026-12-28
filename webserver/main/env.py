@@ -68,6 +68,8 @@ class EnvConfig(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     CSRF_COOKIE_DOMAIN: str = ""
     DISABLE_ALLAUTH_RATE_LIMITS: bool = False
+    # For E2E runs, which create many scenes from one address.
+    DISABLE_SCENE_RATE_LIMIT: bool = False
     # Local-only, for hand-testing Google sign-in on bare `localhost`, which
     # cannot carry the domain cookie the SPA reads. See ADR-0005.
     DISABLE_CSRF: bool = False

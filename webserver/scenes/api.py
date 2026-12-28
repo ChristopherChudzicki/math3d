@@ -35,6 +35,7 @@ from scenes.schemas import (
     SceneSchema,
 )
 from scenes.screenshots import save_content_change, schedule_render
+from scenes.throttle import scene_creation_throttle
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,13 @@ def example_scenes(request):
     return Scene.objects.filter(example__isnull=False).order_by("example__position")
 
 
-@scenes_router.post("/", response={201: SceneSchema}, auth=None, by_alias=True)
+@scenes_router.post(
+    "/",
+    response={201: SceneSchema},
+    auth=None,
+    throttle=scene_creation_throttle,
+    by_alias=True,
+)
 def create_scene(request, payload: SceneCreateSchema):
     # Sets request.user from a bearer token and raises on a bad one. Called
     # here because listing it in `auth` would refuse an anonymous request.
@@ -202,7 +209,12 @@ def _stamp_creation_date(dehydrated: Any) -> None:
         metadata["creationDate"] = json.dumps(now.replace("+00:00", "Z"))
 
 
-@legacy_router.post("/", response={201: LegacySceneOutSchema}, auth=None)
+@legacy_router.post(
+    "/",
+    response={201: LegacySceneOutSchema},
+    auth=None,
+    throttle=scene_creation_throttle,
+)
 def create_legacy(request, payload: LegacySceneInSchema):
     _stamp_creation_date(payload.dehydrated)
     scene = LegacyScene.objects.create(dehydrated=payload.dehydrated)

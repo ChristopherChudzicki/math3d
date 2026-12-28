@@ -130,6 +130,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 - **Framework**: Django 6 + django-ninja (v1 API), Python 3.15
 - **DB**: PostgreSQL 18 (Docker, port 5431 host / 5432 container)
 - **Auth**: django-allauth headless (browser flows) + Django session auth. The API is also an OAuth server (device flow only, staff accounts only) for `packages/cli` ([ADR-0013](docs/adr/0013-oauth-tokens-for-a-cli.md)): `scenes_write_token_auth` and `scenes_read_token_auth` (`main/ninja_auth.py`) accept its bearer tokens on scene create and update, and on the list of the account's scenes; `any_token_auth` accepts one of any scope on `GET /v1/me/`. Device codes live in Django's default cache, the `django_cache` table
+- **Rate limit**: creating a scene (`POST /v1/scenes/`, `POST /v1/legacy_scenes/`) costs points against a budget per client IP, by the minute and by the day (`scenes/throttle.py`). `.env.development` turns it off with `DISABLE_SCENE_RATE_LIMIT`, which refuses to boot on a deployment
 - **API specs**: `webserver/openapi.v1.yaml` and `webserver/openapi.allauth.yaml`, dumped via management commands (see API Client Generation above)
 - **Deps**: Managed with `uv` (`webserver/pyproject.toml` + `webserver/uv.lock`)
 - **Key apps**: `scenes/` (scene management, math item validation), `authentication/`
@@ -197,6 +198,7 @@ Troubleshooting:
 - "sent no X-Checkout-Root header" means the dev server predates the identity header — restart it.
 - The suite cannot run at all while `.env` carries the `DISABLE_CSRF=True` block from README.md's "Testing Google sign-in locally": global setup fails with `Expected csrftoken from provider/token`, because Django sets no CSRF cookie with the middleware removed. Remove the block to run E2E.
 - Widespread `Expected sessionid from provider/token` failures mean either the backend still has `ENABLE_SIGNUP=false` (re-run `docker compose up -d` from the main checkout; a container's environment is fixed at creation, so `restart` will not pick up `.env.development`) or the seeded users have no dummy identity (re-run `seed_test_data`, which is idempotent).
+- Saves failing with a 429 mean the backend container predates `DISABLE_SCENE_RATE_LIMIT` in `.env.development`; re-run `docker compose up -d` from the main checkout.
 - A backend without `IS_DEPLOYMENT=False` (set in `.env.development`) doesn't install the dummy provider, and the whole suite fails.
 - Widespread CORS/CSRF failures from a worktree port mean the backend container predates the multi-port trust config — re-run `docker compose up -d` from an up-to-date main checkout — or the worktree's `.env` names a different host than the main checkout's `APP_BASE_URL` (the backend trusts worktree ports only on that host). Fix the host in the worktree's `APP_BASE_URL`/`TEST_APP_URL`.
 - `ImproperlyConfigured: ... must not be enabled on a deployment` from the backend container means it predates the `IS_DEPLOYMENT` rename and still carries `IS_DEVELOPMENT`; a container's environment is fixed at creation, so `docker compose up -d` to recreate it.
