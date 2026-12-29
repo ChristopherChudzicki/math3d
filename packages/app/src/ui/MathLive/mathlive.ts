@@ -3,7 +3,6 @@
  * js imports from same bundle
  */
 import "mathlive/fonts.css";
-import "mathlive/static.css";
 import { MathfieldElement } from "mathlive";
 
 // Null turns off MathLive's rewrite of a typed "1e3" as "1\times10^{3}",

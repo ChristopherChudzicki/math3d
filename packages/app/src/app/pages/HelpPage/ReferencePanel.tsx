@@ -2,6 +2,7 @@
 /* eslint-disable jsx-a11y/control-has-associated-label */
 import React from "react";
 
+import { drawMathIn, TypesetMath } from "@/ui/MathLive";
 import { TextButton } from "@/ui/TextLink";
 import { useToggle } from "@/util/hooks";
 import type { HelpDoc } from "./types";
@@ -17,17 +18,19 @@ const ReferenceRow = ({ doc }: { doc: HelpDoc }) => {
   const [expanded, setExpanded] = useToggle(false);
   return (
     <tr className={styles.row}>
-      <td
-        className={styles.expression}
-        dangerouslySetInnerHTML={{ __html: doc.expressionHtml }}
-      />
+      <td className={styles.expression}>
+        <TypesetMath latex={doc.latex} />
+      </td>
       <td>
         <span className={styles.keyboard}>{doc.keyboard}</span>
       </td>
       <td className={styles.description}>
         <div>
           <p className={styles.summary}>
-            <span dangerouslySetInnerHTML={{ __html: doc.summaryHtml }} />
+            <span
+              ref={drawMathIn}
+              dangerouslySetInnerHTML={{ __html: doc.summaryHtml }}
+            />
             {hasDetails && (
               // A single toggle that stays mounted across expand/collapse, so
               // it keeps keyboard focus when activated.
@@ -42,7 +45,10 @@ const ReferenceRow = ({ doc }: { doc: HelpDoc }) => {
           </p>
         </div>
         {expanded && doc.detailsHtml && (
-          <div dangerouslySetInnerHTML={{ __html: doc.detailsHtml }} />
+          <div
+            ref={drawMathIn}
+            dangerouslySetInnerHTML={{ __html: doc.detailsHtml }}
+          />
         )}
       </td>
     </tr>

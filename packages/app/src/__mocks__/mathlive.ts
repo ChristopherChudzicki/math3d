@@ -1,10 +1,14 @@
-export const renderMathInElement = vi.fn();
-
-export const convertLatexToMarkup = vi.fn(
-  (latex: string) => `<span class="ML__latex">${latex}</span>`,
-);
-
-export const convertLatexToSpeakableText = vi.fn((latex: string) => latex);
+/**
+ * Shows its LaTeX as text, where MathLive would typeset it, and is named with
+ * it, where MathLive would name it with its spoken form.
+ */
+class MathSpan extends HTMLElement {
+  render() {
+    this.setAttribute("role", "img");
+    this.setAttribute("aria-label", this.textContent ?? "");
+  }
+}
+customElements.define("math-span", MathSpan);
 
 /** Holds the static options `ui/MathLive/mathlive.ts` sets. */
 export const MathfieldElement = {};

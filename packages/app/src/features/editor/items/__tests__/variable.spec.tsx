@@ -41,6 +41,6 @@ test("a NaN value shows as undefined", async () => {
   const scene = await seedDb.withSceneFromItems([variable]);
   await renderTestApp(`/${scene.key}`);
   await screen.findByText(String.raw`\text{undefined}`, {
-    selector: ".ML__latex",
+    selector: "math-span",
   });
 });

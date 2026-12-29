@@ -1,4 +1,3 @@
-import { convertLatexToMarkup } from "mathlive";
 import { compileHelpDoc } from "./compileHelpDoc.ts";
 
 const compile = compileHelpDoc({ docsRoot: "/docs" });
@@ -13,8 +12,6 @@ const frontmatter = {
 
 describe("compileHelpDoc", () => {
   test("renders the front matter and body of a valid doc", () => {
-    const inline = (latex: string) =>
-      convertLatexToMarkup(latex, { defaultMode: "inline-math" });
     expect(
       compile({
         file: "/docs/calculus/grad.md",
@@ -25,8 +22,8 @@ describe("compileHelpDoc", () => {
       id: "calculus/grad",
       tags: ["calculus"],
       keyboard: "grad(f)",
-      expressionHtml: inline("\\operatorname{grad}(f)"),
-      summaryHtml: `Total derivative of ${inline("f")}.`,
+      latex: "\\operatorname{grad}(f)",
+      summaryHtml: "Total derivative of <math-span>f</math-span>.",
       detailsHtml: "<p><em>Note</em></p>\n",
     });
   });

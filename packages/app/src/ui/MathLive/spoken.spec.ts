@@ -1,11 +1,13 @@
-import { createRequire } from "node:module";
 import { expect, test, vi } from "vitest";
 import { spoken } from "./spoken";
 
-// The real MathLive, which setupTests.ts mocks.
-vi.mock("mathlive", () => createRequire(__filename)("mathlive"));
+vi.mock("mathlive", async () =>
+  (await import("@/test_util/realMathLive")).loadRealMathLive(),
+);
 
 test.each([
+  // MathLive (0.111) leaves tags for speech synthesizers around the comma.
+  [String.raw`\left[1,-3\right]`, "[1 comma minus 3]"],
   [String.raw`t\ne1`, "'T' is not equal to 1"],
   [String.raw`t\neq u`, "'T' is not equal to 'U'"],
   // The second row's value is a product of `n` and `e`, not `\ne`.
@@ -20,4 +22,10 @@ test.each([
   ],
 ])("%s is spoken as “%s”", (latex, words) => {
   expect(spoken(latex)).toBe(words);
+});
+
+test("LaTeX that MathLive refuses is spoken as it is written", () => {
+  // MathLive logs what it refuses: here, a link with a bad URL.
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(spoken(String.raw`\href{foo}{x}`)).toBe(String.raw`\href{foo}{x}`);
 });

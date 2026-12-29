@@ -1,6 +1,6 @@
 import "./mathlive";
 
-import { convertLatexToSpeakableText, MathfieldElement } from "mathlive";
+import { MathfieldElement } from "mathlive";
 import { LATEX_SPAN } from "@math3d/parser";
 
 const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
@@ -9,15 +9,29 @@ const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
 const ROW_BREAK_OR_NOT_EQUAL = /(\\\\)|\\neq?(?![a-zA-Z])/g;
 
 /**
- * MathLive's words for `latex` as when no speech markup is named
- * (`mathlive.ts` names one). With one named, letters aren't quoted and the
- * words on either side of a tag run together: "fOpen paren".
+ * MathLive's words for `latex`, read from the label it gives a `<math-span>`:
+ * 0.112 exports no function for them. `latex` itself if MathLive refuses it,
+ * as it does a link with a bad URL.
+ */
+const speak = (latex: string): string => {
+  // A new span each time: MathLive (0.111) keeps a span's first label when its
+  // text changes.
+  const span = document.createElement("math-span");
+  span.textContent = latex;
+  span.render();
+  return span.getAttribute("aria-label") ?? latex;
+};
+
+/**
+ * `speak(latex)` as when no speech markup is named (`mathlive.ts` names one).
+ * With one named, letters aren't quoted and some words run together: "fOpen
+ * paren. x Close paren." for `f\left(x\right)`.
  */
 const withoutMarkup = (latex: string): string => {
   const markup = MathfieldElement.textToSpeechMarkup;
   MathfieldElement.textToSpeechMarkup = "";
   try {
-    return convertLatexToSpeakableText(latex);
+    return speak(latex);
   } finally {
     MathfieldElement.textToSpeechMarkup = markup;
   }
@@ -25,7 +39,7 @@ const withoutMarkup = (latex: string): string => {
 
 /**
  * MathLive's spoken form of `latex`, as plain text. MathLive
- * (0.111.4-math3d.6) says nothing for `\ne`, so its words go in as text. Nor
+ * (0.111.4-math3d.7) says nothing for `\ne`, so its words go in as text. Nor
  * for `cases`, so they are read as a matrix, which the stored-math grammar
  * doesn't have, and named "cases" again. If MathLive comes to speak either,
  * its rewrite here can go.

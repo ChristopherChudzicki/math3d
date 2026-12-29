@@ -22,8 +22,8 @@ const renderBody = ({ frontmatter, body }: MarkdownSource) => ({
 });
 
 /**
- * Compiles markdown imports at build time, so the markdown and math
- * libraries never reach the browser bundle.
+ * Compiles markdown imports at build time, so the markdown library never
+ * reaches the browser bundle.
  */
 const markdown = ({ query, compile = renderBody }: MarkdownOptions): Plugin => {
   const suffix = `.md?${query}`;

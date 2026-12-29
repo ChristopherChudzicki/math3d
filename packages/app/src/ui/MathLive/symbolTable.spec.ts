@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { test, expect } from "vitest";
+import { realMathLivePath } from "@/test_util/realMathLive";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 
@@ -9,7 +9,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 // character. After a MathLive bump, regenerate it with
 // packages/app-tests-e2e/scripts/mathlive_symbol_table.mjs.
 test("the legacy translator's symbol table is from the installed MathLive", () => {
-  const entry = createRequire(__filename).resolve("mathlive");
+  const entry = realMathLivePath();
   const table = resolve(
     __dirname,
     "../../../../../webserver/scenes/legacy_scene_utils/mathlive_symbols.json",

@@ -1,5 +1,5 @@
-import { createRequire } from "node:module";
 import type { MathfieldElement } from "mathlive";
+import { loadRealMathLive } from "./realMathLive";
 
 /**
  * Mounts a field of the real MathLive, which setupTests.ts mocks. Patches the
@@ -25,11 +25,7 @@ const mountRealMathfield = (): MathfieldElement => {
   globalThis.AudioContext = class {
     state = "running";
   } as unknown as typeof AudioContext;
-  // The browser build: an import here would resolve to the `node` one, which
-  // cannot make a field.
-  const { MathfieldElement: Field } = createRequire(__filename)(
-    "mathlive",
-  ) as typeof import("mathlive");
+  const { MathfieldElement: Field } = loadRealMathLive();
   Field.fontsDirectory = null;
   Field.plonkSound = null;
   const field = new Field();

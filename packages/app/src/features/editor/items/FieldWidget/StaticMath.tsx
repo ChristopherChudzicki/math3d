@@ -10,17 +10,13 @@ interface Props {
 }
 
 /**
- * The words the app writes as bare letters. MathLive typesets them as a
- * product of variables, and would spell them out: "'T' 'R' 'U' 'E'". Also
- * matches a whole `\text{…}`, which is speakable as it is, but not with a
- * second `\text{}` inside.
+ * The words the app writes as bare letters, which MathLive typesets and speaks
+ * as a product of variables: "t r u e". Also matches a whole `\text{…}`, so
+ * that a word already in one isn't wrapped again.
  */
 const BARE_WORDS = /\\text\{[^{}]*\}|\b(true|false|Infinity)\b/g;
 
-/**
- * Math that is never edited, laid out like the math fields beside it. A screen
- * reader reads its spoken form as text.
- */
+/** Math that is never edited, laid out like the math fields beside it. */
 const StaticMath: React.FC<Props> = ({ value, className }) => (
   <div
     className={classNames(
@@ -39,8 +35,7 @@ const StaticMath: React.FC<Props> = ({ value, className }) => (
     }}
   >
     <TypesetMath
-      latex={value}
-      spokenLatex={value.replace(BARE_WORDS, (match, word?: string) =>
+      latex={value.replace(BARE_WORDS, (match, word?: string) =>
         word ? String.raw`\text{${word}}` : match,
       )}
       className={styles.typeset}

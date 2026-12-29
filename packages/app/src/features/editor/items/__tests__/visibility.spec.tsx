@@ -226,7 +226,7 @@ describe("Visible and calculatedVisibility", () => {
     );
     const popover = await screen.findByRole("dialog");
     expect(
-      within(popover).getByText("v_{\\theta}", { selector: "p .ML__latex" }),
+      within(popover).getByText("v_{\\theta}", { selector: "p math-span" }),
     ).toBeInTheDocument();
     expect(popover).toHaveAccessibleDescription(
       expect.stringContaining("Undefined symbol"),

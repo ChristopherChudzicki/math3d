@@ -4,7 +4,6 @@ import type { MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import composeRefs from "@/util/composeRefs";
-import { stepOutForClosers } from "./closers";
 import { countGrammarBreach } from "./countGrammarBreach";
 import { keepCaretOutOfNames } from "./functionNames";
 import { asCommands, keepInGrammar } from "./grammarVeto";
@@ -13,6 +12,7 @@ import { respellInserted } from "./insertedChars";
 import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
 import { refusalNotices } from "./refusalNotices";
+import { adoptStyles } from "./shadowStyles";
 import type { MathFieldWebComponentProps } from "./types";
 import useTextboxAria from "./useTextboxAria";
 
@@ -37,24 +37,13 @@ const vetoLatexMode = (event: Event) => {
   if (mf.mode === "latex") event.preventDefault();
 };
 
-let textSizeSheet: CSSStyleSheet | undefined;
-
 /**
  * Sets `\text{}` in the app's text size. Math is 1.25 times that
  * (globals.css), and MathLive offers no hook for text size, only for its font
  * (`--text-font-family`), so this goes into the field's shadow root. MathLive
  * measures the rendered text, so the caret and selection still fit it.
  */
-const addTextSizeSheet = (mf: MathfieldElement) => {
-  const root = mf.shadowRoot;
-  if (!root) return;
-  if (!textSizeSheet) {
-    textSizeSheet = new CSSStyleSheet();
-    textSizeSheet.replaceSync(".ML__text { font-size: 0.8em; }");
-  }
-  if (root.adoptedStyleSheets.includes(textSizeSheet)) return;
-  root.adoptedStyleSheets = [...root.adoptedStyleSheets, textSizeSheet];
-};
+const TEXT_SIZE = ".ML__text { font-size: 0.8em; }";
 
 /**
  * A React component for MathLive's MathField.
@@ -84,7 +73,7 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
-    addTextSizeSheet(mf);
+    adoptStyles(mf, TEXT_SIZE);
     mf.addEventListener("mode-change", vetoLatexMode);
     return () => mf.removeEventListener("mode-change", vetoLatexMode);
   }, [mf]);
@@ -110,7 +99,6 @@ const MathField = (props: MathfieldProps) => {
     const stops = [
       veto.stop,
       respellInserted(mf),
-      stepOutForClosers(mf),
       rewritePastes(mf),
       keepCaretOutOfNames(mf),
       notices.stop,
