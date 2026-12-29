@@ -18,6 +18,7 @@ import type {
   OnDragOver,
   OnDragStart,
   OnDragEnd,
+  OnDragCancel,
 } from "@/ui/dnd";
 import { useCollapsible } from "@/util/hooks";
 import invariant from "tiny-invariant";
@@ -85,8 +86,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
   const hasEvaluated = evaluated.isCollapsed !== undefined;
   const collapseRef = useCollapsible(isOpen);
   // Collapsed contents keep their size, unseen, over the folder below. If they
-  // took drops, an item dragged there would vanish into this folder, or bounce
-  // between the two folders until React throws.
+  // took drops, an item dragged there would vanish into this folder.
   const noDrop = !isOpen;
   const itemIds = useMemo(() => items.map((item) => item.id), [items]);
   return (
@@ -152,6 +152,9 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
   const renderActive = useCallback(
     (activeId: UniqueIdentifier) => {
       const item = mathItems[activeId];
+      // The rest of the page still works during a keyboard drag, so the dragged
+      // item can be deleted.
+      if (!item) return null;
       if (item.type === MathItemType.Folder) {
         const childItems = itemsByFolder.get(item.id) ?? [];
         return (
@@ -182,14 +185,12 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
   }, []);
   const handleDragOver: OnDragOver = useCallback(
     ({ active, over, delta }) => {
-      if (!over || !dragRef.current) return;
-      assertTyped(active);
+      if (!over || !dragRef.current || !hasSortableData(active)) return;
       assertTyped(over);
       if (typeof active.id !== "string" || typeof over.id !== "string") {
         throw new Error("ids should be strings");
       }
 
-      assertSortable(active);
       const activeContainer = active.data.current.sortable.containerId;
 
       let newContainer: string;
@@ -208,8 +209,8 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
       if (activeContainer === newContainer) return;
 
       // Changing lists shifts the ones below, which can put the dragged item
-      // over its old list again. Unless it has to be dragged further first, it
-      // can go back and forth until React throws.
+      // over its old list again. Without this limit of one change per pointer
+      // position, it can go back and forth until React throws.
       const { movedAt } = dragRef.current;
       if (movedAt?.x === delta.x && movedAt.y === delta.y) return;
       dragRef.current.movedAt = delta;
@@ -224,6 +225,9 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
     ({ active, over }) => {
       dragRef.current = null;
       if (!over || !hasSortableData(active) || !hasSortableData(over)) return;
+      // Already there, and any move, even to the same place, marks the scene
+      // unsaved.
+      if (active.id === over.id) return;
       const { containerId, index } = over.data.current.sortable;
       if (active.data.current.sortable.containerId !== containerId) return;
       dispatch(
@@ -236,10 +240,15 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
     },
     [dispatch],
   );
-  const handleDragCancel = useCallback(() => {
-    if (dragRef.current) dispatch(dragRef.current.start);
-    dragRef.current = null;
-  }, [dispatch]);
+  const handleDragCancel: OnDragCancel = useCallback(
+    ({ active }) => {
+      if (dragRef.current?.movedAt && hasSortableData(active)) {
+        dispatch(dragRef.current.start);
+      }
+      dragRef.current = null;
+    },
+    [dispatch],
+  );
   const folderIds = useMemo(
     () => folders.map((folder) => folder.id),
     [folders],

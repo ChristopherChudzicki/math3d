@@ -179,9 +179,11 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
   const [activeItemId, setActiveItemId] = useState<null | UniqueIdentifier>(
     null,
   );
+  const lastOver = useRef<ReturnType<CollisionDetection>>([]);
   const handleDragStart: OnDragStart = useCallback(
     (event) => {
       const { id } = event.active;
+      lastOver.current = [];
       setActiveItemId(id);
       if (onDragStart) {
         onDragStart(event);
@@ -207,7 +209,6 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
     },
     [onDragCancel],
   );
-  const lastOver = useRef<ReturnType<CollisionDetection>>([]);
   // Away from every droppable, the drag stays over the last one: an item dragged
   // past the end of a list goes at the end, not back where it was.
   const detectCollisions: CollisionDetection = useCallback((args) => {

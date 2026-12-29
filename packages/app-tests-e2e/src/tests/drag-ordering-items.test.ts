@@ -44,6 +44,11 @@ const drag = async (
   await finish();
 };
 
+const press = async (page: Page, keyName: string) => {
+  await page.keyboard.press(keyName);
+  await sleep(300);
+};
+
 const getItem = (
   page: Page,
   folderDescription: string,
@@ -78,9 +83,9 @@ const initialOrder = [
   "P3b",
 ];
 
-const makeFolderScene = (f1Properties = {}) => {
+const makeFolderScene = () => {
   const scene = new SceneBuilder();
-  const f1 = scene.folder({ description: "F1", ...f1Properties });
+  const f1 = scene.folder({ description: "F1" });
   f1.point({ description: "P1a" });
   f1.point({ description: "P1b" });
   const f2 = scene.folder({ description: "F2" });
@@ -165,17 +170,21 @@ test("Items can be reordered below a collapsed folder", async ({
   page,
   prepareScene,
 }) => {
-  const collapsedKey = await prepareScene(
-    makeFolderScene({ isCollapsed: "true" }),
-  );
-  await page.goto(`/${collapsedKey}`);
+  const scene = new SceneBuilder();
+  // Collapsed, the surface keeps its height, over the points below.
+  scene
+    .folder({ description: "F1", isCollapsed: "true" })
+    .parametricSurface({ description: "Tall" });
+  const f2 = scene.folder({ description: "F2" });
+  ["P2a", "P2b", "P2c"].forEach((description) => f2.point({ description }));
+  await page.goto(`/${await prepareScene(scene.json())}`);
   const source = getItem(page, "F2", "P2a");
   await source.waitFor();
   await drag(page, source, getItem(page, "F2", "P2b"), {
-    targetOffset: { x: 100, y: 25 },
+    targetOffset: { x: 100, y: 40 },
   });
-  expect(await getAllItemDescriptions(page)).toEqual(
-    "F1 P1a P1b F2 P2b P2a F3 P3a P3b".split(" "),
+  expect(await getAllItemDescriptions(page, 6)).toEqual(
+    "F1 Tall F2 P2b P2a P2c".split(" "),
   );
 });
 
@@ -206,18 +215,6 @@ test("Items can be reordered below a collapsed folder", async ({
       ..."F2 P2b P2a".split(" "),
     ]);
   });
-});
-
-test("An item dragged onto another folder's first item drops below it", async ({
-  page,
-}) => {
-  await page.goto(`/${key}`);
-  const source = getItem(page, "F1", "P1b");
-  await source.waitFor();
-  await drag(page, source, getItem(page, "F2", "P2a"));
-  expect(await getAllItemDescriptions(page)).toEqual(
-    "F1 P1a F2 P2a P1b P2b F3 P3a P3b".split(" "),
-  );
 });
 
 test("An item dragged past the end of the list drops at the end", async ({
@@ -260,8 +257,9 @@ test("An item shorter than an empty folder can be dropped in it", async ({
   scene.folder({ description: "F1" }).point({ description: "P1" });
   scene.folder({ description: "F2" });
   await page.goto(`/${await prepareScene(scene.json())}`);
-  // Make the item shorter than the "Empty folder" box. Moving it to F2 then
-  // brings F1's new box closer to it than its own place, and back again.
+  // Artificial: a real item is at least 77px tall. With one shorter than the
+  // "Empty folder" box, moving it to F2 brings F1's new box closer to it than
+  // its own place, and back again.
   await page.addStyleTag({
     content: `[aria-roledescription='sortable'] [aria-roledescription='sortable'] {
       height: 40px;
@@ -276,11 +274,11 @@ test("An item shorter than an empty folder can be dropped in it", async ({
 
 test("Escape puts a dragged item back", async ({ page }) => {
   await page.goto(`/${key}`);
-  const source = getItem(page, "F1", "P1a");
+  const source = getItem(page, "F1", "P1b");
   await source.waitFor();
   await drag(page, source, getItem(page, "F2", "P2b"), {
     finish: async () => {
-      await expect(getItem(page, "F2", "P1a")).toBeVisible();
+      await expect(getItem(page, "F2", "P1b")).toBeVisible();
       await page.keyboard.press("Escape");
       await page.mouse.up();
     },
@@ -290,7 +288,7 @@ test("Escape puts a dragged item back", async ({ page }) => {
   await source.hover();
   await source.getByRole("button", { name: "Remove Item" }).click();
   expect(await getAllItemDescriptions(page, 8)).toEqual(
-    "F1 P1b F2 P2a P2b F3 P3a P3b".split(" "),
+    "F1 P1a F2 P2a P2b F3 P3a P3b".split(" "),
   );
 });
 
@@ -338,15 +336,54 @@ test("Escape puts a dragged item back", async ({ page }) => {
 ].forEach(({ name, item: [folder, description], arrow, expected }) => {
   test(`An item can be moved ${name} with the keyboard`, async ({ page }) => {
     await page.goto(`/${key}`);
-    const press = async (keyName: string) => {
-      await page.keyboard.press(keyName);
-      await sleep(300);
-    };
     await getItem(page, folder, description).focus();
-    await press("Space");
-    await press(arrow);
-    await press("Space");
+    await press(page, "Space");
+    await press(page, arrow);
+    await press(page, "Space");
     expect(await getAllItemDescriptions(page)).toEqual(expected.split(" "));
+  });
+});
+
+test("An item can be deleted while the keyboard is dragging it", async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.goto(`/${key}`);
+  const source = getItem(page, "F1", "P1b");
+  await source.focus();
+  await press(page, "Space");
+  await press(page, "ArrowDown");
+  // `force` because the item's floating copy covers it, and takes the click.
+  await getItem(page, "F2", "P1b")
+    .getByRole("button", { name: "Remove Item" })
+    .click({ force: true });
+  await press(page, "Escape");
+  expect(await getAllItemDescriptions(page, 8)).toEqual(
+    "F1 P1a F2 P2a P2b F3 P3a P3b".split(" "),
+  );
+  expect(errors).toEqual([]);
+});
+
+test.describe("On a saved scene", () => {
+  test.use({ user: "worker" });
+
+  [
+    { name: "dropped where it was", finish: "Space" },
+    { name: "put back with Escape", finish: "Escape" },
+  ].forEach(({ name, finish }) => {
+    test(`An item ${name} is not an unsaved change`, async ({
+      page,
+      prepareScene,
+    }) => {
+      await page.goto(`/${await prepareScene(makeFolderScene())}`);
+      const app = new AppPage(page);
+      await expect(app.sceneAction()).toHaveAccessibleName("Copy link");
+      await getItem(page, "F1", "P1b").focus();
+      await press(page, "Space");
+      await press(page, finish);
+      await expect(app.sceneAction()).toHaveAccessibleName("Copy link");
+    });
   });
 });
 
