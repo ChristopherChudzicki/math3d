@@ -2,7 +2,7 @@
   "extends": "@math3d/tsconfig/base.json",
   "compilerOptions": {
     "lib": ["esnext"],
-    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
+    "types": ["@cloudflare/workers-types"]
   },
   "include": ["src"]
 }

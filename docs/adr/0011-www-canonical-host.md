@@ -49,7 +49,7 @@ One Worker, `packages/redirects`, answers every request to `math3d.org` and `nex
    - first, point `www.math3d.org` at the app in place of the legacy site (the release's deploy job requests that origin);
    - deploy the app with `VITE_SITE_ORIGIN=https://www.math3d.org` and `VITE_LEGACY_APP_BASE_URL=https://old.math3d.org`;
    - set the API's `APP_BASE_URL` to `https://www.math3d.org`;
-   - deploy the redirect Worker, then remove today's `302` rule for `math3d.org`.
+   - deploy the redirect Worker, then disable today's `302` rule for `math3d.org`.
 
 The second group cannot be atomic: `APP_BASE_URL` is a Heroku setting, and the rest is a deploy. Until both land, every API call, loading a scene included, fails on whichever host `APP_BASE_URL` does not name, because the API accepts credentialed requests only from that origin.
 
