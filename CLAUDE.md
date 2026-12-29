@@ -95,7 +95,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 - **`packages/mock-api`** — MSW-based mock API with faker-generated data and `SceneBuilder` for tests
 - **`packages/app-tests-e2e`** — Playwright E2E tests
 - **`packages/cli`** — Command-line client that posts scenes to an account, for agents and scripts ([ADR-0013](docs/adr/0013-oauth-tokens-for-a-cli.md)). Node runs `src/cli.ts` directly, so its imports name their `.ts` files; its README has the usage
-- **`packages/redirects`** — Cloudflare Worker that redirects `math3d.org` and `next.math3d.org` to `www.math3d.org` ([ADR-0011](docs/adr/0011-www-canonical-host.md)). Deployed by hand; deploying starts the redirects
+- **`packages/redirects`** — Cloudflare Worker that redirects `math3d.org` and `next.math3d.org` to `www.math3d.org` ([ADR-0011](docs/adr/0011-www-canonical-host.md)). Deployed by hand; deploying starts the `next` redirect
 
 **Shared config:**
 
