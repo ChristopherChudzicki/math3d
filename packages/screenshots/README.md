@@ -87,7 +87,7 @@ render path, so this Worker needs no per-key lock or scene-existence gate.
 ### Rendering scenes on demand
 
 To render scenes that no save has rendered, run Django's `render_scenes` with
-their keys (`load_seed_scenes` does this itself for the scenes it changes):
+their keys (`load_seed_scenes` does this itself for the scenes it loads):
 
 ```bash
 uv run ./manage.py render_scenes sliders_intro vectors tnb

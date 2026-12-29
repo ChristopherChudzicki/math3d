@@ -47,10 +47,10 @@ class Command(BaseCommand):
             loaded = load_seed_scenes(seeds)
         except ValidationError as error:
             raise CommandError("; ".join(error.messages)) from error
-        for scene, status, _ in loaded:
+        for scene, status in loaded:
             self.stdout.write(f"{status} {scene.key}")
-        keys = [scene.key for scene, _, needs_render in loaded if needs_render]
-        if keys and rendering_enabled():
+        if rendering_enabled():
+            keys = [scene.key for scene, _ in loaded]
             # seed_test_data calls this inside its own transaction: rendering
             # before that commits would hold it open through every delay.
             transaction.on_commit(lambda: self.request_renders(keys, delay))
@@ -58,14 +58,13 @@ class Command(BaseCommand):
     def request_renders(self, keys: list[str], delay: float) -> None:
         # Printed first, so an interrupted run still says how to finish.
         self.stdout.write(
-            f"Requesting {len(keys)} screenshot(s), {delay:g}s apart. To check or "
-            f"retry them: ./manage.py render_scenes {' '.join(keys)}"
+            f"Scenes loaded. Requesting missing or outdated screenshots, {delay:g}s "
+            "apart; if this is cut short, re-run to request the rest."
         )
         try:
-            # force: these scenes just changed, so no current render can exist.
-            call_command(
-                "render_scenes", *keys, force=True, delay=delay, stdout=self.stdout
-            )
+            # Every scene, not only the ones this load changed: render_scenes skips
+            # current screenshots, so a re-run retries whatever failed before.
+            call_command("render_scenes", *keys, delay=delay, stdout=self.stdout)
         except CommandError as error:
             self.stdout.write(
                 f"Scenes loaded, but some screenshot requests failed: {error}"

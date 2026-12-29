@@ -9,6 +9,7 @@ from django.core.management.base import CommandError
 from django.db import connection, transaction
 
 from scenes.factories import ExampleSceneFactory, SceneFactory
+from scenes.management.commands.render_scenes import CURRENT
 from scenes.math_grammar import check_grammar, math_texts
 from scenes.models import ExampleScene, Scene
 from scenes.screenshots import RenderOutcome
@@ -37,8 +38,8 @@ def qa_seed(qa_path) -> SeedScene:
 
 
 def load_one(seed: SeedScene) -> tuple[Scene, str]:
-    [loaded] = load_seed_scenes([seed])
-    return loaded.scene, loaded.status
+    [(scene, status)] = load_seed_scenes([seed])
+    return scene, status
 
 
 def test_load_creates_then_reports_unchanged(qa_seed):
@@ -65,17 +66,13 @@ def test_load_takes_over_a_legacy_scene(qa_seed):
     assert (status, scene.is_legacy) == ("updated", False)
 
 
-def test_only_new_content_needs_a_render(qa_seed):
-    [created] = load_seed_scenes([qa_seed])
-    version = created.scene.screenshot_version
-    [renamed] = load_seed_scenes([qa_seed.model_copy(update={"title": "renamed"})])
-    assert renamed.scene.screenshot_version == version
-    [edited] = load_seed_scenes(
-        [qa_seed.model_copy(update={"item_order": {"main": []}})]
-    )
-    assert edited.scene.screenshot_version > version
-    needs_render = [loaded.needs_render for loaded in (created, renamed, edited)]
-    assert needs_render == [True, False, True]
+def test_content_change_moves_the_screenshot_version(qa_seed):
+    created, _ = load_one(qa_seed)
+    version = created.screenshot_version
+    renamed, _ = load_one(qa_seed.model_copy(update={"title": "renamed"}))
+    assert renamed.screenshot_version == version
+    edited, _ = load_one(qa_seed.model_copy(update={"item_order": {"main": []}}))
+    assert edited.screenshot_version > version
 
 
 def test_example_positions_swap_in_one_load(qa_seed):
@@ -86,7 +83,7 @@ def test_example_positions_swap_in_one_load(qa_seed):
         a.model_copy(update={"example": ExampleRef(position=20)}),
         b.model_copy(update={"example": ExampleRef(position=10)}),
     ]
-    statuses = [loaded.status for loaded in load_seed_scenes(swapped)]
+    statuses = [status for _, status in load_seed_scenes(swapped)]
     assert statuses == ["updated", "updated"]
     assert [e.scene.key for e in ExampleScene.objects.all()] == ["ex_b", "ex_a"]
 
@@ -208,10 +205,22 @@ def sleep():
 
 @pytest.fixture
 def maybe_render():
-    with mock.patch(
-        "scenes.management.commands.render_scenes.maybe_render",
-        return_value=RenderOutcome.NUDGED,
-    ) as maybe_render:
+    """Stands in for the Worker: a scene is current once a request for its
+    version was accepted."""
+    rendered: set[tuple[str, str]] = set()
+
+    def render(key: str, version: str) -> RenderOutcome:
+        rendered.add((key, version))
+        return RenderOutcome.NUDGED
+
+    def probe(key: str, version: str) -> str | None:
+        return CURRENT if (key, version) in rendered else None
+
+    command = "scenes.management.commands.render_scenes"
+    with (
+        mock.patch(f"{command}.probe", side_effect=probe),
+        mock.patch(f"{command}.maybe_render", side_effect=render) as maybe_render,
+    ):
         yield maybe_render
 
 
@@ -231,20 +240,27 @@ def test_command_paces_its_render_requests(rendering_on, sleep, maybe_render):
     assert sleep.call_args_list == [mock.call(7.0)]
     assert in_transaction == [False]
 
-    call_command("load_seed_scenes", *paths)
-    assert maybe_render.call_count == 2
-
 
 @pytest.mark.django_db(transaction=True)
-def test_command_succeeds_when_a_render_is_refused(
-    rendering_on, maybe_render, qa_path, qa_seed, capsys
+def test_reload_requests_only_missing_screenshots(
+    rendering_on, sleep, maybe_render, capsys
 ):
-    maybe_render.return_value = RenderOutcome.OVER_CAP
-    call_command("load_seed_scenes", qa_path)
-    assert Scene.objects.filter(key=qa_seed.key).exists()
+    paths = seed_scene_paths()[:2]
+    first, second = [read_seed_scene(path).key for path in paths]
+    render = maybe_render.side_effect
+    maybe_render.side_effect = lambda key, version: (
+        RenderOutcome.OVER_CAP if key == second else render(key, version)
+    )
+    call_command("load_seed_scenes", *paths)  # a refused render doesn't raise
+    assert f"{second} (over cap)" in capsys.readouterr().out
+
+    maybe_render.reset_mock()
+    maybe_render.side_effect = render
+    call_command("load_seed_scenes", *paths)
     out = capsys.readouterr().out
-    assert f"{qa_seed.key} (over cap)" in out
-    assert f"./manage.py render_scenes {qa_seed.key}" in out
+    assert f"unchanged {second}" in out
+    assert f"{first}: current" in out
+    assert [call.args[0] for call in maybe_render.call_args_list] == [second]
 
 
 @pytest.mark.django_db(transaction=True)

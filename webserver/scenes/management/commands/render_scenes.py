@@ -93,8 +93,8 @@ class Command(BaseCommand):
 
         if nudged:
             self.stdout.write(
-                f"{nudged} render(s) requested, not yet confirmed: run render_scenes "
-                "again in a minute; a scene whose render landed reports current."
+                f"{nudged} render(s) requested, not yet confirmed: re-run in a "
+                "minute; a scene whose render landed reports current."
             )
         if failures:
             raise CommandError(
