@@ -10,13 +10,13 @@ from typing import Literal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from ninja import Field, Schema
 from pydantic import ConfigDict, field_validator
 
 from scenes.models import SCENE_KEY_VALIDATOR, ExampleScene, Scene
 from scenes.schemas.math_items import MathItem
 from scenes.schemas.scenes import SceneTitle
-from scenes.screenshots import save_content_change, schedule_render
 
 SEED_DIR = Path(__file__).parent
 SEED_SUBDIRS = ("qa", "examples")
@@ -88,7 +88,8 @@ def dump_seed_scene(scene: Scene) -> dict:
 
 
 def load_seed_scenes(seeds: list[SeedScene]) -> list[tuple[Scene, LoadStatus]]:
-    """Upsert every seed by key, all in one transaction.
+    """Upsert every seed by key, all in one transaction. Requests no renders:
+    that is the caller's job.
 
     Seed scenes have no author, so a row that has one is someone's scene that
     happens to share the key: refuse rather than overwrite it. A legacy scene
@@ -135,7 +136,6 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
             item_order=seed.item_order,
         )
         scene.save()
-        schedule_render(scene)
         return scene, "created"
     if scene.author_id is not None:
         raise ValidationError(
@@ -155,9 +155,9 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
     scene.item_order = seed.item_order
     scene.is_legacy = False
     if content_changed:
-        save_content_change(scene)
-    else:
-        scene.save()
+        # The screenshot version: left alone, the old picture counts as current.
+        scene.content_modified_date = timezone.now()
+    scene.save()
     return scene, "updated"
 
 
