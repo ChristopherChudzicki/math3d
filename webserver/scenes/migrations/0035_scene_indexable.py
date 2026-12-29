@@ -7,7 +7,7 @@ def mark_examples(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("scenes", "0029_fence_brackets")]
+    dependencies = [("scenes", "0034_drop_z_order")]
 
     operations = [
         migrations.AddField(

@@ -5,7 +5,7 @@ from django.apps import apps
 
 from scenes.factories import ExampleSceneFactory, SceneFactory
 
-migration = import_module("scenes.migrations.0030_scene_indexable")
+migration = import_module("scenes.migrations.0035_scene_indexable")
 
 
 @pytest.mark.django_db
