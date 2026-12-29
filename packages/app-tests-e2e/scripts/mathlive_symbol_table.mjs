@@ -16,6 +16,7 @@
 // Chromium installed: node scripts/mathlive_symbol_table.mjs
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { chromium } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
@@ -47,7 +48,10 @@ const GREEK_VARIANTS = {
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent("<math-field id=mf></math-field>");
-await page.addScriptTag({ path: require.resolve("mathlive") });
+// By file path: from 0.112 MathLive's `exports` block Node, so
+// `require.resolve("mathlive")` throws. `fonts.css` is still exported.
+const packageDir = path.dirname(require.resolve("mathlive/fonts.css"));
+await page.addScriptTag({ path: path.join(packageDir, "mathlive.min.js") });
 await page.waitForFunction(() => document.getElementById("mf").setValue);
 
 const symbols = await page.evaluate(

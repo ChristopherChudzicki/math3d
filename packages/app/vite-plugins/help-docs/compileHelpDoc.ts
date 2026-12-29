@@ -1,4 +1,3 @@
-import { convertLatexToMarkup } from "mathlive";
 import { normalizePath } from "vite";
 import path from "node:path";
 import * as yup from "yup";
@@ -38,9 +37,7 @@ const compileHelpDoc = ({ docsRoot }: { docsRoot: string }) => {
         .replace(/\.md$/, ""),
       tags: meta.tags,
       keyboard: meta.keyboard,
-      expressionHtml: convertLatexToMarkup(meta.latex, {
-        defaultMode: "inline-math",
-      }),
+      latex: meta.latex,
       summaryHtml: renderMarkdown(meta.summary, { inline: true }),
       ...(detailsHtml && { detailsHtml }),
     };

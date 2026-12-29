@@ -7,8 +7,10 @@ import { getByFieldLabel } from "@/utils/selectors";
 
 /**
  * Drags the mouse from the start of `message` to `to`, an offset from its bottom
- * right corner, and returns the selected text. The press is held long enough
- * that on an item it would start dragging the item.
+ * right corner, and returns the page's selected text. Math is not in it: a
+ * `<math-span>` draws in a shadow root, and Firefox then returns no text at
+ * all. The press is held long enough that on an item it would start dragging
+ * the item.
  */
 const dragFromStart = async (
   page: Page,
@@ -50,7 +52,7 @@ const focusZBias = async (
 
 const getNotice = (page: Page) => page.getByRole("dialog", { name: "Notice" });
 
-test("A field's error tooltip can be selected, math included, and closes once focus leaves it", async ({
+test("A field's error tooltip stays open while it is selected, and closes once focus leaves it", async ({
   page,
   prepareScene,
 }) => {
@@ -59,12 +61,36 @@ test("A field's error tooltip can be selected, math included, and closes once fo
   const tooltip = page.getByRole("tooltip");
   await expect(tooltip).toHaveText(/^Undefined symbols/);
 
-  const selected = await dragFromStart(page, tooltip, { x: -3, y: -12 });
-  expect(selected).toBe("Undefined symbols q, w");
+  await dragFromStart(page, tooltip, { x: -3, y: -12 });
   await expect(tooltip).toBeVisible();
 
   await page.getByLabel("Description").last().click();
   await expect(tooltip).toBeHidden();
+});
+
+test("A field's error tooltip copies as one line, math included", async ({
+  page,
+  prepareScene,
+  browserName,
+}) => {
+  await focusEmptyCoords(page, prepareScene);
+  await page.keyboard.type("q+w");
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip).toHaveText(/^Undefined symbols/);
+
+  await dragFromStart(page, tooltip, { x: -3, y: -12 });
+  await page.keyboard.press("ControlOrMeta+c");
+
+  const description = page.getByLabel("Description").last();
+  await description.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+v");
+  // Firefox breaks the line after each piece of math: a limit, not a goal.
+  await expect(description).toHaveValue(
+    browserName === "firefox"
+      ? "Undefined symbols q\n, w"
+      : "Undefined symbols q, w",
+  );
 });
 
 test("A field's notice doesn't stay behind when focus moves to the error tooltip", async ({

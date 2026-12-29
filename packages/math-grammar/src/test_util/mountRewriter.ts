@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import path from "node:path";
 import type { MathfieldElement } from "mathlive";
 
 /**
@@ -20,10 +21,15 @@ const mountRewriter = async (): Promise<(text: string) => string> => {
   Object.defineProperty(document, "fonts", {
     value: { ready: new Promise(() => {}) },
   });
-  // `require`, not `import`: Node gives an import MathLive's `node` entry,
-  // which has no `MathfieldElement`.
-  const { MathfieldElement: Field } = createRequire(import.meta.url)(
-    "mathlive",
+  // The browser build, by file path: from 0.112 MathLive's `exports` block
+  // Node, so `require.resolve("mathlive")` throws. `fonts.css` is still
+  // exported.
+  const nodeRequire = createRequire(import.meta.url);
+  const { MathfieldElement: Field } = nodeRequire(
+    path.join(
+      path.dirname(nodeRequire.resolve("mathlive/fonts.css")),
+      "mathlive.min.js",
+    ),
   ) as typeof import("mathlive");
   Field.fontsDirectory = null;
   Field.soundsDirectory = null;

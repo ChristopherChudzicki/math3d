@@ -1,4 +1,4 @@
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement, MathSpanElement } from "mathlive";
 
 export interface MathfieldHTMLAttributes
   extends Omit<React.HTMLAttributes<MathfieldElement>, "onInput"> {
@@ -26,6 +26,13 @@ declare module "react" {
       "math-field": Omit<MathFieldWebComponentProps, "className" | "style"> & {
         class?: MathFieldWebComponentProps["className"];
       };
+      "math-span": Omit<
+        React.DetailedHTMLProps<
+          React.HTMLAttributes<MathSpanElement>,
+          MathSpanElement
+        >,
+        "className"
+      > & { class?: string };
     }
   }
 }

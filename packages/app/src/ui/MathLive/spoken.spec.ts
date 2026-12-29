@@ -1,11 +1,20 @@
-import { createRequire } from "node:module";
 import { expect, test, vi } from "vitest";
 import { spoken } from "./spoken";
 
-// The real MathLive, which setupTests.ts mocks.
-vi.mock("mathlive", () => createRequire(__filename)("mathlive"));
+vi.mock("mathlive", async () =>
+  (await import("@/test_util/realMathLive")).loadRealMathLive(),
+);
 
 test.each([
+  [
+    String.raw`f\left(x\right)+g_1\left(t\right)`,
+    "'F' Open paren. 'X' Close paren. plus 'G' sub 1 Open paren. 'T' Close paren.",
+  ],
+  [
+    String.raw`\left|\vec{v}\right|\sin\left(t\right)`,
+    "Vertical bar vector 'V' Vertical bar sine Open paren. 'T' Close paren.",
+  ],
+  [String.raw`\left\lbrace x\right\rbrace`, "open brace 'X' close brace"],
   [String.raw`t\ne1`, "'T' is not equal to 1"],
   [String.raw`t\neq u`, "'T' is not equal to 'U'"],
   // The second row's value is a product of `n` and `e`, not `\ne`.
@@ -20,4 +29,10 @@ test.each([
   ],
 ])("%s is spoken as “%s”", (latex, words) => {
   expect(spoken(latex)).toBe(words);
+});
+
+test("LaTeX that MathLive refuses is spoken as it is written", () => {
+  // MathLive logs what it refuses: here, a link with a bad URL.
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(spoken(String.raw`\href{foo}{x}`)).toBe(String.raw`\href{foo}{x}`);
 });

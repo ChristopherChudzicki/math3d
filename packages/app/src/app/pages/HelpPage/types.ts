@@ -6,7 +6,11 @@ type HelpDoc = {
   id: string;
   tags: HelpGroup[];
   keyboard: string;
-  expressionHtml: string;
+  latex: string;
+  /**
+   * HTML, as `detailsHtml` is. Its math is in `<math-span>` elements, for
+   * `drawMathIn` to draw.
+   */
   summaryHtml: string;
   detailsHtml?: string;
 };

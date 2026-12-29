@@ -4,8 +4,7 @@ import TypesetMath from "./TypesetMath";
 
 /**
  * `text`, such as an error's message, with each `\(…\)` span (see
- * `latexSpan` in `@math3d/parser`) typeset. A screen reader reads the span's
- * spoken form instead.
+ * `latexSpan` in `@math3d/parser`) typeset.
  *
  * A span that isn't typesettable shows its LaTeX as text. A shared scene's
  * stored LaTeX can reach a message, and some of MathLive's commands write HTML

@@ -35,11 +35,6 @@ vitest.mock("@/ui/MathLive/MathField");
 vitest.mock("mathlive", () => vi.importActual("@/__mocks__/mathlive"));
 
 /**
- * And since we're not using a ShadowDOM, we can't change the ShadowDOM styles.
- */
-vitest.mock("@/util/hooks/useShadowStylesheet");
-
-/**
  * Sentry isn't initialized in tests, so capturing is a no-op either way; these
  * spies let any spec assert on what was reported.
  */

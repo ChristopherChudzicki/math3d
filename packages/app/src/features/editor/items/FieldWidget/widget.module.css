@@ -98,16 +98,12 @@ textarea.field-widget-input {
 }
 
 .static-math {
-  /* Keeps the hidden spoken form inside the sidebar's scroller. */
-  position: relative;
   /* As MathLive pads the math inside a field, so that the two line up. */
   padding: 6px 7px 6px 5px;
   /* As a <math-field>'s in globals.css. */
   font-size: 1.25rem;
-}
-/* `\text{}` in the app's text size, as in MathField. */
-.static-math :global(.ML__text) {
-  font-size: 0.8em;
+  /* `\text{}` in the app's text size, as in MathField. */
+  --typeset-text-size: 0.8em;
 }
 
 .typeset {

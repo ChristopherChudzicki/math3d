@@ -1,6 +1,5 @@
 import "./mathlive";
 
-import { convertLatexToSpeakableText, MathfieldElement } from "mathlive";
 import { LATEX_SPAN } from "@math3d/parser";
 
 const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
@@ -9,29 +8,31 @@ const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
 const ROW_BREAK_OR_NOT_EQUAL = /(\\\\)|\\neq?(?![a-zA-Z])/g;
 
 /**
- * MathLive's words for `latex` as when no speech markup is named
- * (`mathlive.ts` names one). With one named, letters aren't quoted and the
- * words on either side of a tag run together: "fOpen paren".
+ * MathLive's words for `latex`, read from the label it gives a `<math-span>`:
+ * 0.112 exports no function for them. `latex` itself if MathLive refuses it,
+ * as it does a link with a bad URL.
  */
-const withoutMarkup = (latex: string): string => {
-  const markup = MathfieldElement.textToSpeechMarkup;
-  MathfieldElement.textToSpeechMarkup = "";
-  try {
-    return convertLatexToSpeakableText(latex);
-  } finally {
-    MathfieldElement.textToSpeechMarkup = markup;
-  }
+const speak = (latex: string): string => {
+  const span = document.createElement("math-span");
+  span.textContent = latex;
+  span.render();
+  return span.getAttribute("aria-label") ?? latex;
 };
 
 /**
- * MathLive's spoken form of `latex`, as plain text. MathLive
- * (0.111.4-math3d.6) says nothing for `\ne`, so its words go in as text. Nor
- * for `cases`, so they are read as a matrix, which the stored-math grammar
- * doesn't have, and named "cases" again. If MathLive comes to speak either,
- * its rewrite here can go.
+ * The bracket words MathLive (0.112.1) writes with no space beside them:
+ * "'F'Open paren.", "Vertical bar2", "open brace1close brace".
+ */
+const UNSPACED_BRACKET = /Open paren\.|Vertical bar|(?:open|close) brace/g;
+
+/**
+ * MathLive's spoken form of `latex`, as plain text. MathLive (0.112.1) says
+ * nothing for `\ne`, so its words go in as text. Nor for `cases`, so they are
+ * read as a matrix, which the stored-math grammar doesn't have, and named
+ * "cases" again. If MathLive comes to speak either, its rewrite here can go.
  */
 const spoken = (latex: string): string =>
-  withoutMarkup(
+  speak(
     latex
       .replace(
         ROW_BREAK_OR_NOT_EQUAL,
@@ -39,8 +40,7 @@ const spoken = (latex: string): string =>
       )
       .replace(CASES, "$1{matrix}"),
   )
-    // The tags for speech synthesizers that MathLive leaves in its text.
-    .replace(/<[^>]*>/g, " ")
+    .replace(UNSPACED_BRACKET, " $& ")
     .replace(/\b(begin|end) matrix\b/g, "$1 cases")
     .replace(/\s+/g, " ")
     .trim();
