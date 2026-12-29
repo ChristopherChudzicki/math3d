@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import * as MB from "mathbox-react";
-import { MathItemType } from "@math3d/mathitem-configs";
+import { DEFAULT_AXIS_MAX, MathItemType } from "@math3d/mathitem-configs";
 import {
   useFinalVisibility,
   useMathItemResults,
@@ -37,7 +37,7 @@ const Axis: GraphicComponent<MathItemType.Axis> = ({ item }) => {
     zOrder = defaultZOrder,
     start,
     end,
-    max,
+    max = DEFAULT_AXIS_MAX,
     size,
     divisions,
     ticksVisible,

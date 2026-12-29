@@ -1,5 +1,9 @@
 import { useMemo } from "react";
-import { MathItemType as MIT } from "@math3d/mathitem-configs";
+import {
+  DEFAULT_AXIS_MAX,
+  DEFAULT_AXIS_MIN,
+  MathItemType as MIT,
+} from "@math3d/mathitem-configs";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -29,7 +33,10 @@ const Axis: SpecComponent<MIT.Axis> = ({ item }) => {
   const { axis, label } = item.properties;
   const spec = useMemo<GraphicSpec | null>(() => {
     if (!visible) return null;
-    const range: [number, number] = [min ?? -1, max ?? 1];
+    const range: [number, number] = [
+      min ?? DEFAULT_AXIS_MIN,
+      max ?? DEFAULT_AXIS_MAX,
+    ];
     const split = divisions ?? 10;
     return {
       kind: "axis",

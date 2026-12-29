@@ -46,6 +46,14 @@ interface AxisProperties {
   divisions: string;
 }
 
+/**
+ * A new axis's min and max. The viewports also use them for a bound that has
+ * had no valid value since the scene loaded, so changing them changes how saved
+ * scenes with a broken bound look.
+ */
+const DEFAULT_AXIS_MIN = -5;
+const DEFAULT_AXIS_MAX = 5;
+
 const defaultValues: AxisProperties = {
   description: "Axis",
   color: "#808080",
@@ -58,8 +66,8 @@ const defaultValues: AxisProperties = {
   zOrder: "",
   label: "x",
   labelVisible: "true",
-  min: "-5",
-  max: "+5",
+  min: `${DEFAULT_AXIS_MIN}`,
+  max: `+${DEFAULT_AXIS_MAX}`,
   axis: "x",
   scale: "1",
   ticksVisible: "true",
@@ -174,4 +182,4 @@ const config: IMathItemConfig<
 type Axis = IMathItem<MathItemType.Axis, AxisProperties>;
 
 export type { Axis, AxisProperties, EvaluatedProperties };
-export { config };
+export { config, DEFAULT_AXIS_MIN, DEFAULT_AXIS_MAX };

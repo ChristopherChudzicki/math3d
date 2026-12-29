@@ -1,4 +1,8 @@
-import { MathItemType } from "@math3d/mathitem-configs";
+import {
+  DEFAULT_AXIS_MAX,
+  DEFAULT_AXIS_MIN,
+  MathItemType,
+} from "@math3d/mathitem-configs";
 import { useAppSelector } from "@/store/hooks";
 import * as select from "@/store/scene/state/selectors";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -29,9 +33,9 @@ const useAxesInfo = (): AxesInfo => {
   const zRange = useMathItemResults(mathScope, axisZ, axisProps);
   const range = useMemo(() => {
     const value: AxesInfo["range"] = [
-      [xRange.min ?? -1, xRange.max ?? 1],
-      [yRange.min ?? -1, yRange.max ?? 1],
-      [zRange.min ?? -1, zRange.max ?? 1],
+      [xRange.min ?? DEFAULT_AXIS_MIN, xRange.max ?? DEFAULT_AXIS_MAX],
+      [yRange.min ?? DEFAULT_AXIS_MIN, yRange.max ?? DEFAULT_AXIS_MAX],
+      [zRange.min ?? DEFAULT_AXIS_MIN, zRange.max ?? DEFAULT_AXIS_MAX],
     ];
     return value;
   }, [xRange.min, xRange.max, yRange.min, yRange.max, zRange.min, zRange.max]);
