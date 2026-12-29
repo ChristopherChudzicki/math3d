@@ -106,14 +106,18 @@ class RenderOutcome(StrEnum):
     ERROR = "error"
 
 
+def rendering_enabled() -> bool:
+    # Both must be set, or the feature is dark: an origin without a secret
+    # would reserve a slot then 403 at the Worker, burning cap for nothing.
+    return bool(settings.SCREENSHOTS_ORIGIN and settings.RENDER_SECRET)
+
+
 def maybe_render(key: str, version: str) -> RenderOutcome:
     """Reserve a slot and nudge the render Worker. Fully isolated — runs inline
     via on_commit in autocommit views (scenes/api.py), so it must never
     propagate: a failure here must still let the save return 2xx."""
     try:
-        # Both must be set, or the feature is dark: an origin without a secret
-        # would reserve a slot then 403 at the Worker, burning cap for nothing.
-        if not (settings.SCREENSHOTS_ORIGIN and settings.RENDER_SECRET):
+        if not rendering_enabled():
             return RenderOutcome.DARK
         if not reserve_render_slot():  # over cap → decline (coverage, not spend)
             return RenderOutcome.OVER_CAP

@@ -14,6 +14,10 @@ scene per graphical feature for checking the renderers against each other;
   (quoted, so the glob expands on the dyno).
   Only the examples: a QA scene would just spend a render slot there. It is not
   in the `release:` phase, so a refused load can never block a deploy.
+  The command then requests a screenshot of each scene whose content changed,
+  `--delay` seconds apart (default 30), so a full load takes several minutes.
+  The scenes are saved before the first request. If the run is cut short or a
+  request fails, use the `render_scenes` command it prints.
 - Open a scene at `http://math3d.localhost:3000/<key>`. To compare renderers,
   open the same key in two tabs, one with `?renderer=mathbox` and one
   without (three.js).

@@ -3,14 +3,19 @@ import time
 import urllib.error
 import urllib.request
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from main.constants import BACKEND_USER_AGENT
 from scenes.models import LegacyScene, Scene
-from scenes.screenshots import RenderOutcome, maybe_render, scene_image_url
+from scenes.screenshots import (
+    RenderOutcome,
+    maybe_render,
+    rendering_enabled,
+    scene_image_url,
+)
 
 CURRENT = "current"
+DEFAULT_DELAY_SECONDS = 30.0
 
 
 def probe(key: str, version: str) -> str | None:
@@ -57,7 +62,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--delay",
             type=float,
-            default=30.0,
+            default=DEFAULT_DELAY_SECONDS,
             help=(
                 "Seconds to wait between render requests. Workers Free allows one "
                 "new browser every 20s, shared with renders from saves."
@@ -65,7 +70,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, keys, force, delay, **options):
-        if not (settings.SCREENSHOTS_ORIGIN and settings.RENDER_SECRET):
+        if not rendering_enabled():
             raise CommandError("SCREENSHOTS_ORIGIN and RENDER_SECRET must both be set.")
 
         # A repeated key would be probed while its first render is in flight,
@@ -88,8 +93,8 @@ class Command(BaseCommand):
 
         if nudged:
             self.stdout.write(
-                f"{nudged} render(s) requested, not yet confirmed: re-run in a "
-                "minute; a scene whose render landed reports current."
+                f"{nudged} render(s) requested, not yet confirmed: run render_scenes "
+                "again in a minute; a scene whose render landed reports current."
             )
         if failures:
             raise CommandError(

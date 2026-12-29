@@ -6,22 +6,29 @@ Format and workflow: ``README.md`` beside this file.
 import json
 from collections import Counter
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from ninja import Field, Schema
 from pydantic import ConfigDict, field_validator
 
 from scenes.models import SCENE_KEY_VALIDATOR, ExampleScene, Scene
 from scenes.schemas.math_items import MathItem
 from scenes.schemas.scenes import SceneTitle
-from scenes.screenshots import save_content_change, schedule_render
 
 SEED_DIR = Path(__file__).parent
 SEED_SUBDIRS = ("qa", "examples")
 
 LoadStatus = Literal["created", "updated", "unchanged"]
+
+
+class LoadedScene(NamedTuple):
+    scene: Scene
+    status: LoadStatus
+    # False when only the title or the example position changed.
+    needs_render: bool
 
 
 class ExampleRef(Schema):
@@ -87,8 +94,9 @@ def dump_seed_scene(scene: Scene) -> dict:
     )
 
 
-def load_seed_scenes(seeds: list[SeedScene]) -> list[tuple[Scene, LoadStatus]]:
-    """Upsert every seed by key, all in one transaction.
+def load_seed_scenes(seeds: list[SeedScene]) -> list[LoadedScene]:
+    """Upsert every seed by key, all in one transaction. Requests no renders:
+    the caller must, for each scene that needs one.
 
     Seed scenes have no author, so a row that has one is someone's scene that
     happens to share the key: refuse rather than overwrite it. A legacy scene
@@ -98,9 +106,7 @@ def load_seed_scenes(seeds: list[SeedScene]) -> list[tuple[Scene, LoadStatus]]:
     _check_unique(seeds)
     with transaction.atomic():
         loaded = [_load_scene(seed) for seed in seeds]
-        _place_examples(
-            [(scene, seed.example) for seed, (scene, _) in zip(seeds, loaded)]
-        )
+        _place_examples([(row.scene, seed.example) for seed, row in zip(seeds, loaded)])
     return loaded
 
 
@@ -124,7 +130,7 @@ def _example_position(scene: Scene) -> int | None:
     )
 
 
-def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
+def _load_scene(seed: SeedScene) -> LoadedScene:
     items = [item.model_dump(mode="json") for item in seed.items]
     scene = Scene.objects.filter(key=seed.key).first()
     if scene is None:
@@ -135,8 +141,7 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
             item_order=seed.item_order,
         )
         scene.save()
-        schedule_render(scene)
-        return scene, "created"
+        return LoadedScene(scene, "created", needs_render=True)
     if scene.author_id is not None:
         raise ValidationError(
             f"Scene {seed.key!r} belongs to a user; not overwriting it."
@@ -149,16 +154,16 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
         and scene.title == seed.title
         and _example_position(scene) == position
     ):
-        return scene, "unchanged"
+        return LoadedScene(scene, "unchanged", needs_render=False)
     scene.title = seed.title
     scene.items = items
     scene.item_order = seed.item_order
     scene.is_legacy = False
     if content_changed:
-        save_content_change(scene)
-    else:
-        scene.save()
-    return scene, "updated"
+        # The screenshot version: left alone, the old picture counts as current.
+        scene.content_modified_date = timezone.now()
+    scene.save()
+    return LoadedScene(scene, "updated", needs_render=content_changed)
 
 
 def _place_examples(placements: list[tuple[Scene, ExampleRef | None]]) -> None:
