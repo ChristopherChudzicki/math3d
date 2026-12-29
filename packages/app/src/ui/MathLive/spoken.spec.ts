@@ -14,6 +14,7 @@ test.each([
     String.raw`\left|\vec{v}\right|\sin\left(t\right)`,
     "Vertical bar vector 'V' Vertical bar sine Open paren. 'T' Close paren.",
   ],
+  [String.raw`\left\lbrace x\right\rbrace`, "open brace 'X' close brace"],
   [String.raw`t\ne1`, "'T' is not equal to 1"],
   [String.raw`t\neq u`, "'T' is not equal to 'U'"],
   // The second row's value is a product of `n` and `e`, not `\ne`.

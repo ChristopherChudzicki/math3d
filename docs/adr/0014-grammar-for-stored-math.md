@@ -17,7 +17,7 @@ MathLive displays far more LaTeX than it keeps. When a field is edited, MathLive
 | `\sqrt(x^2+y^2)`                 | `\sqrt{(}x^2+y^2)`        | the root covers only the `(`                          |
 | `\left\lbrack1,2\right\rbrack*2` | `\left\lbrack1,2\right.2` | the bracket and the `*` are gone                      |
 
-Other text comes back unchanged but is not what typing would have made. `[1,2,3]` is two unpaired brackets: delete the `[` and retype it, and the field holds `\left\lbrack1,2,3]\right\rbrack` (MathLive issue 3178, fixed in 0.112).
+Other text comes back unchanged but is not what typing would have made. `[1,2,3]` is two unpaired brackets: delete the `[` and retype it, and the field holds `\left\lbrack1,2,3]\right\rbrack` (MathLive issue 3178; the fork the app uses fixes this case, upstream 0.112.1 doesn't).
 
 Text that does not evaluate, such as `1+`, is a different matter and is fine to store: the editor shows the error, and a scene with a half-typed expression still saves.
 
