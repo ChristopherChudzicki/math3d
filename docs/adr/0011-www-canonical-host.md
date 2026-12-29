@@ -59,7 +59,7 @@ To roll back, undo it in reverse, leaving `math3d.org` alone, since it goes to `
 1. stop the `next` redirect (see the README of `packages/redirects`);
 2. point `www.math3d.org` back at the legacy site;
 3. set `APP_BASE_URL` back to `https://next.math3d.org`;
-4. set `VITE_SITE_ORIGIN` back and release, so canonical links name `next` again.
+4. set `VITE_SITE_ORIGIN` back and release, so canonical links name `next` again and scene thumbnails render from it.
 
 ## Why not `math3d.org`
 
