@@ -31,26 +31,25 @@ Moving to `math3d.org` would mean reversing a redirect that browsers have cached
 
 ### The redirect Worker
 
-One Worker, in this repo with its own `wrangler.jsonc`, answers every request to `math3d.org` and `next.math3d.org`. A Cloudflare redirect rule cannot set `Cache-Control`, which is why this is a Worker.
+One Worker, `packages/redirects`, answers every request to `math3d.org` and `next.math3d.org`. A Cloudflare redirect rule cannot set `Cache-Control`, which is why this is a Worker.
 
 - `301` to the same path and query on `www.math3d.org`; `308` for anything but `GET` and `HEAD`, so a request keeps its method.
 - `Cache-Control: max-age=2592000` (30 days) on every redirect. The `301` tells search engines the move is permanent; the lifetime means every browser asks again within a month, so the direction can still be changed on the server.
 - The `next` redirect starts at `max-age=3600` and moves to 30 days once the cutover has settled, so rolling the cutover back does not leave browsers redirected for a month.
 - It copies the path and query onto the constant host `www.math3d.org`; resolving the path as a URL instead would send `math3d.org//evil.example` off the site.
 - Its routes name the two hosts exactly. A wildcard would catch the API's host.
-- Each host is its own route, so the two redirects start and stop separately.
+- Deploying it starts both redirects. Each host is its own route, so either can be stopped by itself.
 
 ### Cutover order
 
 1. Ahead of time:
    - ship the `rel="canonical"` links;
-   - add `https://www.math3d.org` to the API's `CORS_ALLOWED_ORIGINS`;
-   - deploy the redirect Worker and give it `math3d.org` in place of today's `302`. The direction does not change, so this needs no coordination.
+   - add `https://www.math3d.org` to the API's `CORS_ALLOWED_ORIGINS`.
 2. Together, within minutes of each other:
    - first, point `www.math3d.org` at the app in place of the legacy site (the release's deploy job requests that origin);
    - deploy the app with `VITE_SITE_ORIGIN=https://www.math3d.org` and `VITE_LEGACY_APP_BASE_URL=https://old.math3d.org`;
    - set the API's `APP_BASE_URL` to `https://www.math3d.org`;
-   - start the `next` redirect.
+   - deploy the redirect Worker, then remove today's `302` rule for `math3d.org`.
 
 The second group cannot be atomic: `APP_BASE_URL` is a Heroku setting, and the rest is a deploy. Until both land, every API call, loading a scene included, fails on whichever host `APP_BASE_URL` does not name, because the API accepts credentialed requests only from that origin.
 
