@@ -30,7 +30,7 @@ import PointerSensor from "./PointerSensor";
 import KeyboardSensor from "./KeyboardSensor";
 import isDraggableElement from "./isDraggableElement";
 
-/** Whether something is being dragged whose data has a `type` other than this. */
+/** Whether the dragged item has a different `type`; false if none is given. */
 const useIsOtherTypeDragged = (type?: string) => {
   const { active } = useDndContext();
   return !!active && !!type && active.data.current?.type !== type;
@@ -40,8 +40,8 @@ interface SortableItemProps {
   id: UniqueIdentifier;
   /** Accessible name of the item, announced when its drag wrapper has focus. */
   label: string;
-  /** If it has a `type`, only items of the same type can be dropped at its place. */
-  data?: Data;
+  /** If set, only items of the same type can be dropped at its place. */
+  type?: string;
   /** A disabled item can't be dragged, and its wrapper is a plain element. */
   disabled?: boolean;
   /** Dragged items ignore it: they can't be dropped at its place. */
@@ -54,7 +54,8 @@ interface SortableItemProps {
 
 const SortableItem: React.FC<SortableItemProps> = (props) => {
   const { as: Component = "div", draggingClassName, className } = props;
-  const isOtherTypeDragged = useIsOtherTypeDragged(props.data?.type);
+  const { type } = props;
+  const isOtherTypeDragged = useIsOtherTypeDragged(type);
   const {
     isDragging,
     attributes,
@@ -64,7 +65,7 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
     transition,
   } = useSortable({
     id: props.id,
-    data: props.data,
+    data: { type },
     disabled: {
       draggable: props.disabled,
       droppable: props.noDrop || isOtherTypeDragged,
@@ -241,7 +242,7 @@ interface DroppableAreaProps {
   className?: string;
   noDrag?: boolean;
   noDrop?: boolean;
-  /** Only items whose data has this `type` can be dropped here. */
+  /** Only items of this `type` can be dropped here. */
   accepts?: string;
 }
 

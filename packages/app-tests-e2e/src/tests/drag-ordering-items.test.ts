@@ -257,9 +257,10 @@ test("An item shorter than an empty folder can be dropped in it", async ({
   scene.folder({ description: "F1" }).point({ description: "P1" });
   scene.folder({ description: "F2" });
   await page.goto(`/${await prepareScene(scene.json())}`);
-  // Artificial: a real item is at least 77px tall. With one shorter than the
-  // "Empty folder" box, moving it to F2 brings F1's new box closer to it than
-  // its own place, and back again.
+  // Artificial (a real item is at least 77px tall), to test the limit of one
+  // change of folder per pointer position. When the item is shorter than the
+  // "Empty folder" box, moving it to F2 brings F1's new box closer than its own
+  // place, and back again.
   await page.addStyleTag({
     content: `[aria-roledescription='sortable'] [aria-roledescription='sortable'] {
       height: 40px;
@@ -331,6 +332,7 @@ test("Escape puts a dragged item back", async ({ page }) => {
     name: "to the next folder",
     item: ["F1", "P1b"],
     arrow: "ArrowDown",
+    // Second in F2 is a limit, not a goal: first would be better.
     expected: "F1 P1a F2 P2a P1b P2b F3 P3a P3b",
   },
 ].forEach(({ name, item: [folder, description], arrow, expected }) => {

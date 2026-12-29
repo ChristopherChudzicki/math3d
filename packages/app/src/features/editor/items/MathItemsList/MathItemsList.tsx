@@ -10,10 +10,8 @@ import {
   DroppableArea,
 } from "@/ui/dnd";
 import type {
-  SortableData,
   Active,
   Over,
-  Data,
   UniqueIdentifier,
   OnDragOver,
   OnDragStart,
@@ -30,39 +28,27 @@ import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathItemResults } from "@/store/scene/evaluation/mathScope";
 import style from "./MathItemsList.module.css";
 
-type TypeData =
-  | {
-      readonly type: "item" | "folder";
-    }
-  | {
-      readonly type: "placeholder";
-      for: string;
-    };
-const itemData: TypeData = {
-  type: "item",
-};
-const folderData: TypeData = {
-  type: "folder",
+const ITEM = "item";
+const FOLDER = "folder";
+
+/** A place in a list: a folder's items, or the root's folders. */
+type Place = { containerId: UniqueIdentifier; index: number };
+
+/** Where a drop on `over` puts an item: at its place, or first in an empty folder. */
+const placeOf = (over: Over): Place | null => {
+  if (hasSortableData(over)) return over.data.current.sortable;
+  const emptyFolder: unknown = over.data.current?.emptyFolder;
+  return typeof emptyFolder === "string"
+    ? { containerId: emptyFolder, index: 0 }
+    : null;
 };
 
-const assertTyped: <T extends Active | Over>(
-  target: T,
-) => asserts target is T & {
-  data: { current: Data<TypeData> };
-} = (target) => {
-  if (target.data.current && "type" in target.data.current) return;
-  throw new Error("Data should have property 'type'");
-};
-
-const assertSortable: <T extends Active | Over>(
-  target: T,
-) => asserts target is T & {
-  target: { current: Data<SortableData & TypeData> };
-} = (target) => {
-  if (!hasSortableData(target)) {
-    throw new Error("Should have SortableData");
-  }
-};
+const moveTo = (active: Active, place: Place) =>
+  actions.move({
+    id: String(active.id),
+    newParent: String(place.containerId),
+    newIndex: place.index,
+  });
 
 const placeholderId = (folderId: string) => `placeholder-${folderId}`;
 
@@ -103,13 +89,10 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
           <SortableList id={folder.id} items={itemIds}>
             {items.length === 0 && (
               <DroppableArea
-                data={{
-                  type: "placeholder",
-                  for: folder.id,
-                }}
+                data={{ emptyFolder: folder.id }}
                 noDrag
                 noDrop={noDrop}
-                accepts={itemData.type}
+                accepts={ITEM}
                 className={style.placeholder}
                 id={placeholderId(folder.id)}
               >
@@ -123,7 +106,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
                 label={itemLabel(item)}
                 disabled={permanent}
                 noDrop={noDrop}
-                data={itemData}
+                type={ITEM}
                 draggingClassName={style.dragging}
               >
                 <MathItemUI item={item} />
@@ -168,84 +151,63 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
 
   /** Where the drag began, and how far it had gone when it last changed lists. */
   const dragRef = useRef<{
-    start: ReturnType<typeof actions.move>;
+    start: Place;
     movedAt?: { x: number; y: number };
   } | null>(null);
 
   const handleDragStart: OnDragStart = useCallback(({ active }) => {
     if (!hasSortableData(active)) return;
     const { containerId, index } = active.data.current.sortable;
-    dragRef.current = {
-      start: actions.move({
-        id: String(active.id),
-        newParent: String(containerId),
-        newIndex: index,
-      }),
-    };
+    dragRef.current = { start: { containerId, index } };
   }, []);
   const handleDragOver: OnDragOver = useCallback(
     ({ active, over, delta }) => {
-      if (!over || !dragRef.current || !hasSortableData(active)) return;
-      assertTyped(over);
-      if (typeof active.id !== "string" || typeof over.id !== "string") {
-        throw new Error("ids should be strings");
-      }
-
-      const activeContainer = active.data.current.sortable.containerId;
-
-      let newContainer: string;
-      let newIndex: number;
-      if (over.data.current.type === "placeholder") {
-        newContainer = over.data.current.for;
-        newIndex = 0;
-      } else {
-        assertSortable(over);
-        const { containerId, index } = over.data.current.sortable;
-        newContainer = String(containerId);
-        newIndex = index;
-      }
+      const drag = dragRef.current;
+      const place = over && placeOf(over);
+      if (!drag || !place || !hasSortableData(active)) return;
+      const from = active.data.current.sortable.containerId;
 
       // Within a list, dnd-kit shows the new order, and the drop stores it.
-      if (activeContainer === newContainer) return;
+      if (from === place.containerId) return;
+
+      // An item among the folders throws when drawn. `SortableItem`'s `type`
+      // turns such targets off, but only from the render after a drag starts.
+      if ((from === rootId) !== (place.containerId === rootId)) return;
 
       // Changing lists shifts the ones below, which can put the dragged item
       // over its old list again. Without this limit of one change per pointer
       // position, it can go back and forth until React throws.
-      const { movedAt } = dragRef.current;
-      if (movedAt?.x === delta.x && movedAt.y === delta.y) return;
-      dragRef.current.movedAt = delta;
+      if (drag.movedAt?.x === delta.x && drag.movedAt.y === delta.y) return;
+      drag.movedAt = delta;
 
-      dispatch(
-        actions.move({ id: active.id, newParent: newContainer, newIndex }),
-      );
+      dispatch(moveTo(active, place));
     },
-    [dispatch],
+    [dispatch, rootId],
   );
   const handleDragEnd: OnDragEnd = useCallback(
     ({ active, over }) => {
       dragRef.current = null;
-      if (!over || !hasSortableData(active) || !hasSortableData(over)) return;
+      // An item deleted during the drag has no sortable data, and moving it
+      // would throw.
+      if (!over || !hasSortableData(active)) return;
+      const current = active.data.current.sortable;
+      const target = placeOf(over);
+      // A target in another list is one the item didn't move to, so it stays.
+      if (target?.containerId !== current.containerId) return;
       // Already there, and any move, even to the same place, marks the scene
       // unsaved.
-      if (active.id === over.id) return;
-      const { containerId, index } = over.data.current.sortable;
-      if (active.data.current.sortable.containerId !== containerId) return;
-      dispatch(
-        actions.move({
-          id: String(active.id),
-          newParent: String(containerId),
-          newIndex: index,
-        }),
-      );
+      if (target.index === current.index) return;
+      dispatch(moveTo(active, target));
     },
     [dispatch],
   );
   const handleDragCancel: OnDragCancel = useCallback(
     ({ active }) => {
-      if (dragRef.current?.movedAt && hasSortableData(active)) {
-        dispatch(dragRef.current.start);
-      }
+      const drag = dragRef.current;
       dragRef.current = null;
+      // Only a change of lists has moved the item in the store.
+      if (!drag?.movedAt || !hasSortableData(active)) return;
+      dispatch(moveTo(active, drag.start));
     },
     [dispatch],
   );
@@ -272,7 +234,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               key={folderItem.id}
               id={folderItem.id}
               label={itemLabel(folderItem)}
-              data={folderData}
+              type={FOLDER}
               draggingClassName={style.dragging}
             >
               <FolderWithContents
