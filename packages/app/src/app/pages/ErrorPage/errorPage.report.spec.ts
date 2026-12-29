@@ -3,7 +3,7 @@ import buildReportUrl from "./errorPage.report";
 
 // Pin the issue base so the test is hermetic: CI injects an environment-specific
 // VITE_ISSUE_URL (e.g. a localhost placeholder), which we don't want to assert on.
-const ISSUE_URL = "https://github.com/ChristopherChudzicki/math3d-next/issues/";
+const ISSUE_URL = "https://github.com/ChristopherChudzicki/math3d/issues/";
 
 describe("buildReportUrl", () => {
   beforeEach(() => {

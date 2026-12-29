@@ -4,10 +4,10 @@ import { APP_VERSION } from "@/config/version";
  * Hard fallback so the error page never depends on env being present. The live
  * base comes from `VITE_ISSUE_URL` (also used by the legacy dialog) so there is a
  * single source of truth; its value already points at the issues page (e.g.
- * `…/math3d-next/issues`), and we append `/new` to reach the new-issue form.
+ * `…/math3d/issues`), and we append `/new` to reach the new-issue form.
  */
 const ISSUE_BASE_FALLBACK =
-  "https://github.com/ChristopherChudzicki/math3d-next/issues";
+  "https://github.com/ChristopherChudzicki/math3d/issues";
 
 /**
  * Cap the trace itself (not the assembled body) so the diagnostic footer
