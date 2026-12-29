@@ -14,3 +14,7 @@ MathfieldElement.scientificNotationTemplate = null;
 // decimal, which keeps "0.5(12)" plain. The stored-math grammar refuses that,
 // so the ")" could not be typed.
 MathfieldElement.repeatingDecimalParentheses = false;
+
+// With no markup named, MathLive leaves its tags for speech synthesizers in
+// what it announces as the caret moves. `"ssml"` would wrap that in a document.
+MathfieldElement.textToSpeechMarkup = "ssml_step";

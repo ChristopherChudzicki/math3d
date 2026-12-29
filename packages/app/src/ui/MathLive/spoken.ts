@@ -1,12 +1,27 @@
 import "./mathlive";
 
-import { convertLatexToSpeakableText } from "mathlive";
+import { convertLatexToSpeakableText, MathfieldElement } from "mathlive";
 import { LATEX_SPAN } from "@math3d/parser";
 
 const CASES = /(\\(?:begin|end))\{[dr]?cases\}/g;
 
 /** `\ne`, or a row break: `\\ne` starts a row of `cases` with `n` and `e`. */
 const ROW_BREAK_OR_NOT_EQUAL = /(\\\\)|\\neq?(?![a-zA-Z])/g;
+
+/**
+ * MathLive's words for `latex` as when no speech markup is named
+ * (`mathlive.ts` names one). With one named, letters aren't quoted and the
+ * words on either side of a tag run together: "fOpen paren".
+ */
+const withoutMarkup = (latex: string): string => {
+  const markup = MathfieldElement.textToSpeechMarkup;
+  MathfieldElement.textToSpeechMarkup = "";
+  try {
+    return convertLatexToSpeakableText(latex);
+  } finally {
+    MathfieldElement.textToSpeechMarkup = markup;
+  }
+};
 
 /**
  * MathLive's spoken form of `latex`, as plain text. MathLive
@@ -16,7 +31,7 @@ const ROW_BREAK_OR_NOT_EQUAL = /(\\\\)|\\neq?(?![a-zA-Z])/g;
  * its rewrite here can go.
  */
 const spoken = (latex: string): string =>
-  convertLatexToSpeakableText(
+  withoutMarkup(
     latex
       .replace(
         ROW_BREAK_OR_NOT_EQUAL,

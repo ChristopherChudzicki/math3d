@@ -250,6 +250,20 @@ test("A math field's name is up to date when focus returns from its menu", async
   await expect(focusedIn(page)).toHaveAccessibleName(/column 1: 7/);
 });
 
+test("A math field announces a caret move and a deletion in words alone", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  // MathLive's own live region, which it fills as the caret moves.
+  const announced = mf.locator("[role=status]");
+  await mf.pressSequentially("x+1");
+  await page.keyboard.press("ArrowLeft");
+  await expect(announced).toHaveText(/^\s*plus\s*$/);
+  await page.keyboard.press("Backspace");
+  await expect(announced).toHaveText(/^deleted:\s*plus\s*$/);
+});
+
 test("A math field whose value was changed elsewhere is read with the new one", async ({
   page,
   prepareScene,
