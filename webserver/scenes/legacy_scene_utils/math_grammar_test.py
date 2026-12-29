@@ -36,6 +36,18 @@ def test_strips_spaces(latex, expected):
 @pytest.mark.parametrize(
     ("latex", "expected"),
     [
+        ("1.5 t+x  y", "1.5\\ t+x\\ y"),
+        # The first space ends `\cdot`; the second is between names.
+        ("\\cdot x y", "\\cdot x\\ y"),
+    ],
+)
+def test_escapes_a_space_between_two_names_or_numbers(latex, expected):
+    assert strip_spaces(latex) == expected
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
         # A letter after `\cdot` would join its name without the space.
         ("2*X", "2\\cdot X"),
         ("x*2", "x\\cdot2"),
@@ -65,9 +77,6 @@ def test_writes_each_star_as_cdot(latex, expected):
         "\\alpha ^2",
         # A script after a comma.
         "\\left[a, _b\\right]",
-        # Between two names or numbers, where it separates them.
-        "x y",
-        "2 x",
         # An escaped space, and a space after one.
         "a\\ +b",
         "a\\  b",
@@ -95,17 +104,12 @@ def test_rewrite_dots_a_star_before_stripping_spaces():
 @pytest.mark.parametrize(
     ("latex", "expected"),
     [
-        ("\\nabla_1\\left(f,x\\right)", "nabla_1\\left(f,x\\right)"),
-        ("\\frac{E}{\\hbar}", "\\frac{E}{hbar}"),
-        # Joined, each of these would be one name, or `1.hbar` a property.
-        ("x\\hbar y", "x\\ hbar\\ y"),
-        ("\\hbar\\nabla", "hbar\\ nabla"),
-        ("1.\\hbar", "1.\\ hbar"),
-        ("\\cdot\\hbar", "\\cdot hbar"),
+        (
+            "\\nabla_1\\left(f,x\\right)",
+            "\\operatorname{nabla}_1\\left(f,x\\right)",
+        ),
         # One name in math3d-react.
-        ("\\hbar2", "hbar2"),
-        # Without braces, only the `h` would be in the script.
-        ("x_\\hbar^\\hbar", "x_{hbar}^{hbar}"),
+        ("\\hbar2x", "\\operatorname{hbar2x}"),
         # In the grammar, as text or as a command.
         ("\\text{\\hbar}+\\sin\\theta", "\\text{\\hbar}+\\sin\\theta"),
         # A row's end, then the name `hbar`.
@@ -116,9 +120,9 @@ def test_writes_a_command_the_grammar_lacks_as_a_name(latex, expected):
     assert name_commands(latex) == expected
 
 
-def test_rewrite_names_a_command_after_stripping_spaces():
-    # `2 hbar`, with a plain space, is outside the grammar.
-    assert rewrite("2 \\hbar") == "2\\ hbar"
+def test_rewrite_names_a_command_before_stripping_spaces():
+    # Stripped first, the space would stay after the `}`, outside the grammar.
+    assert rewrite("\\hbar 2") == "\\operatorname{hbar}2"
 
 
 def test_rewrites_left_sides_and_parameters_and_no_plain_text():

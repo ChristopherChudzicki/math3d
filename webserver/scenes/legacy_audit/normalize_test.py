@@ -119,6 +119,14 @@ def test_rewritten_writes_a_star_as_cdot_before_stripping_spaces():
     assert rewritten("2 .*x") == ("2\\cdot x", ["star_dot", "space_strip"])
 
 
+def test_rewritten_names_a_command_before_stripping_spaces():
+    # The space ends the name, then is dropped after the `}`.
+    assert rewritten("\\hbar 2") == (
+        "\\operatorname{hbar}2",
+        ["command_name", "space_strip"],
+    )
+
+
 def test_rewritten_converts_non_ascii_first():
     assert rewritten("f(θ)=θ") == ("\\theta", ["ascii_rewrite", "definition_rewrite"])
 
