@@ -2,6 +2,7 @@ import pytest
 
 from scenes.legacy_scene_utils.math_grammar import (
     dot_stars,
+    name_commands,
     rewrite,
     rewrite_scene,
     strip_spaces,
@@ -89,6 +90,35 @@ def test_keeps_spaces(latex):
 def test_rewrite_dots_a_star_before_stripping_spaces():
     # The space is beside a command only once `.*` is `\\cdot`.
     assert rewrite("2 .*(x)") == "2\\cdot\\left(x\\right)"
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        ("\\nabla_1\\left(f,x\\right)", "nabla_1\\left(f,x\\right)"),
+        ("\\frac{E}{\\hbar}", "\\frac{E}{hbar}"),
+        # Joined, each of these would be one name, or `1.hbar` a property.
+        ("x\\hbar y", "x\\ hbar\\ y"),
+        ("\\hbar\\nabla", "hbar\\ nabla"),
+        ("1.\\hbar", "1.\\ hbar"),
+        ("\\cdot\\hbar", "\\cdot hbar"),
+        # One name in math3d-react.
+        ("\\hbar2", "hbar2"),
+        # Without braces, only the `h` would be in the script.
+        ("x_\\hbar^\\hbar", "x_{hbar}^{hbar}"),
+        # In the grammar, as text or as a command.
+        ("\\text{\\hbar}+\\sin\\theta", "\\text{\\hbar}+\\sin\\theta"),
+        # A row's end, then the name `hbar`.
+        ("a\\\\hbar", "a\\\\hbar"),
+    ],
+)
+def test_writes_a_command_the_grammar_lacks_as_a_name(latex, expected):
+    assert name_commands(latex) == expected
+
+
+def test_rewrite_names_a_command_after_stripping_spaces():
+    # `2 hbar`, with a plain space, is outside the grammar.
+    assert rewrite("2 \\hbar") == "2\\ hbar"
 
 
 def test_rewrites_left_sides_and_parameters_and_no_plain_text():

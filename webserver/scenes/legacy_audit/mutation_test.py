@@ -123,6 +123,13 @@ def _mismatches() -> set[tuple[str, str]]:
     }
 
 
+@pytest.fixture
+def accept_any_math(monkeypatch):
+    """Let the translator give math outside the grammar, which it otherwise
+    refuses the scene for: skipping these rewrites leaves some."""
+    monkeypatch.setattr(migrate_scene, "validate_items", lambda items: None)
+
+
 def _swap_domain(props):
     props.domain.items.reverse()
 
@@ -170,6 +177,7 @@ def test_injected_translator_bug_is_flagged(monkeypatch, method, mutate, flagged
     ("method", "flagged"),
     [("rewrite_pdiff", ("p", "size")), ("rewrite_operators", ("p", "opacity"))],
 )
+@pytest.mark.usefixtures("accept_any_math")
 def test_a_skipped_rewrite_is_flagged(monkeypatch, method, flagged):
     assert flagged not in _mismatches()
     monkeypatch.setattr(ItemMigrator, method, lambda self, props: props)
@@ -189,12 +197,14 @@ def test_a_skipped_constant_rewrite_is_flagged(monkeypatch):
     assert ("k", "coords") in _mismatches()
 
 
+@pytest.mark.usefixtures("accept_any_math")
 def test_a_skipped_prime_rewrite_is_flagged(monkeypatch):
     assert ("n", "expr.rhs") not in _mismatches()
     monkeypatch.setattr(primes, "rewrite_properties", lambda properties: properties)
     assert ("n", "expr.rhs") in _mismatches()
 
 
+@pytest.mark.usefixtures("accept_any_math")
 def test_a_skipped_grammar_rewrite_is_flagged(monkeypatch):
     assert ("h", "value.lhs") not in _mismatches()
     monkeypatch.setattr(math_grammar, "rewrite_scene", lambda items: items)

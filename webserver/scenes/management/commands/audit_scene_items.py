@@ -21,7 +21,7 @@ from django.core.management.base import BaseCommand
 from pydantic import ValidationError as PydanticValidationError
 
 from scenes.models import Scene
-from scenes.schemas.math_items import MATH_ITEM_LIST_ADAPTER, MathItemType
+from scenes.schemas.math_items import MathItemType, validate_items
 
 _ITEM_TYPE_VALUES = {m.value for m in MathItemType}
 
@@ -104,7 +104,7 @@ class Command(BaseCommand):
             for row in tqdm.tqdm(rows, total=total, desc="Validating"):
                 scanned += 1
                 try:
-                    MATH_ITEM_LIST_ADAPTER.validate_python(row["items"])
+                    validate_items(row["items"])
                     passed += 1
                 except PydanticValidationError as exc:
                     failed += 1

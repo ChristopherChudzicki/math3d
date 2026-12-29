@@ -121,9 +121,9 @@ def get_scene_meta(request, key: str):
     increments ``times_accessed`` or migrates a legacy key.
 
     200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
-    scene ``get_scene`` can't serve (its migration fails: 500; its math isn't
-    ASCII or its translation times out: 404) still gets 200 here, with the
-    title its migration would give it.
+    scene ``get_scene`` can't serve (its migration fails: 500; its math is
+    outside the grammar or its translation times out: 404) still gets 200 here,
+    with the title its migration would give it.
     """
     # A legacy key outside the pattern never migrates, so get_scene 404s it.
     if not re.match(SCENE_KEY_PATTERN, key):

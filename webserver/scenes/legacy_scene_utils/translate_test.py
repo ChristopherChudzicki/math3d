@@ -1030,7 +1030,7 @@ def test_parentheses_are_fenced_and_scripts_joined_in_expressions_but_not_text()
     )
     assert isinstance(item, VariableItem)
     assert item.properties.value.lhs == "x_{a_{b}}"
-    assert item.properties.value.rhs == "t^{{a}^{\\left(2\\right)}}"
+    assert item.properties.value.rhs == "t^{\\left(a\\right)^{\\left(2\\right)}}"
     assert item.properties.description == description
 
 

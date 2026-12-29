@@ -56,7 +56,7 @@ def test_rewritten_applies_the_subscript_rewrite_between_mathquill_and_mathjs3()
 
 def test_rewritten_applies_the_paren_fence_then_the_script_rewrite():
     assert rewritten("x^{a}^(2)") == (
-        "x^{{a}^{\\left(2\\right)}}",
+        "x^{\\left(a\\right)^{\\left(2\\right)}}",
         ["paren_fence", "script_rewrite"],
     )
 

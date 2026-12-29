@@ -6,8 +6,7 @@ the parser reads the same.
   stores ``x_{a}_b`` as ``x_{ab}``; the parser reads ``x_{a}_b`` and
   ``x_{a_{b}}`` alike, as the name ``x_a_b``.
 - A second exponent joins the first, and a third nests in the second, each part
-  braced: ``e^{-a}^2`` becomes ``e^{{-a}^{2}}``, which the parser reads as
-  ``e^((-a)^2)``, and ``e^{a}^b^c`` becomes ``e^{{a}^{{b}^{c}}}``. Exponents
+  in parentheses: ``e^{-a}^2`` becomes ``e^{\\left(-a\\right)^{2}}``. Exponents
   join only at the end of their group or before one of ``_LOOSER_THAN_POWER``;
   before anything else, as in ``e^{a}^b!``, joining could bind it to the whole.
 - An exponent that starts with ``.`` is braced: ``x^.5`` becomes ``x^{.5}``.
@@ -92,11 +91,11 @@ def _join(nodes: list[Node]) -> str:
             j += 2
         if not seconds or (script == "^" and not _ends_exponent(out, j)):
             continue
-        # An exponent's parts keep their braces: `{-a}^{2}` is not `-a^{2}`.
+        # An exponent's parts take parentheses: `(-a)^{2}` is not `-a^{2}`.
         nested = seconds[-1]
         for part in reversed([first.text[1:-1], *seconds[:-1]]):
             if script == "^":
-                nested = f"{{{part}}}^{{{nested}}}"
+                nested = f"\\left({part}\\right)^{{{nested}}}"
             else:
                 nested = _subscripted(part, nested)
         out[i + 1 : j] = [Group("{", f"{{{nested}}}")]

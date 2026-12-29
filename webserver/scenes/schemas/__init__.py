@@ -3,6 +3,7 @@ from scenes.schemas.math_items import (
     MathItem,
     MathItemType,
     MathItemUnion,
+    validate_items,
 )
 from scenes.schemas.scenes import (
     LegacySceneInSchema,
@@ -28,4 +29,5 @@ __all__ = [
     "SceneMetaSchema",
     "ScenePatchSchema",
     "SceneSchema",
+    "validate_items",
 ]

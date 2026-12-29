@@ -65,7 +65,7 @@ def test_untranslatable_scenes_are_skipped_and_counted(capsys):
     good = _legacy()
     call_command("migrate_legacy_data")
     assert Scene.objects.filter(key=good.key).exists()
-    assert "Skipped 1 scenes with non-ASCII math" in capsys.readouterr().out
+    assert "Skipped 1 scenes with math outside the grammar" in capsys.readouterr().out
 
 
 @pytest.fixture

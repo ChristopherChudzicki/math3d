@@ -14,11 +14,11 @@ from scenes.legacy_scene_utils.symbols import MAX_DEPTH
         ("x_{a_c}_b", "x_{a_{c_{b}}}"),
         ("x_{a_\\theta}_b", "x_{a_{\\theta_{b}}}"),
         ("x_{\\hat{a}}_b", "x_{\\hat{a}_{b}}"),
-        # The first exponent stays braced: the parser reads `e^((-a)^2)`.
-        ("e^{-a}^2", "e^{{-a}^{2}}"),
-        ("e^{a}^{b}+1", "e^{{a}^{b}}+1"),
-        ("e^{a}^{b}^{c}", "e^{{a}^{{b}^{c}}}"),
-        ("e^{a}^b^c", "e^{{a}^{{b}^{c}}}"),
+        # Without the parentheses, the parser would read `e^(-(a^2))`.
+        ("e^{-a}^2", "e^{\\left(-a\\right)^{2}}"),
+        ("e^{a}^{b}+1", "e^{\\left(a\\right)^{b}}+1"),
+        ("e^{a}^{b}^{c}", "e^{\\left(a\\right)^{\\left(b\\right)^{c}}}"),
+        ("e^{a}^b^c", "e^{\\left(a\\right)^{\\left(b\\right)^{c}}}"),
         ("x^.5", "x^{.5}"),
         ("x^.5e-3", "x^{.5e-3}"),
         ("t^.25e^{-t}", "t^{.25}e^{-t}"),

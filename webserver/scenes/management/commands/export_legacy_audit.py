@@ -18,7 +18,6 @@ from django.core.management.base import BaseCommand
 
 from scenes.legacy_scene_utils.migrate_scene import translate_legacy_scene
 from scenes.models import LegacyScene
-from scenes.validators import validate_math_items
 
 
 def export_line(legacy: LegacyScene) -> dict:
@@ -26,9 +25,6 @@ def export_line(legacy: LegacyScene) -> dict:
     migrate_error = None
     try:
         translated = translate_legacy_scene(legacy.dehydrated)
-        # Scene.save() re-validates items via full_clean(); a failure there is
-        # also a 500 on GET, so it belongs with the translation errors.
-        validate_math_items(translated.items)
         migrated = {
             "items": translated.items,
             "item_order": translated.item_order,

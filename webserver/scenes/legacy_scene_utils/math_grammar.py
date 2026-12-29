@@ -1,6 +1,6 @@
 """The translator's rewrites to the one spelling of math text that MathLive
-writes: no idle spaces, ``\\cdot`` for ``*``, fenced parentheses. A
-``\\text{…}`` is kept as written.
+writes: no idle spaces, ``\\cdot`` for ``*``, fenced parentheses, and a name for
+a command the grammar doesn't have. A ``\\text{…}`` is kept as written.
 
 The paren fence (``parens.py``) has fenced each value by now; here it reads a
 definition's left side and a function's parameters too.
@@ -10,6 +10,8 @@ import re
 
 from scenes.legacy_scene_utils import parens
 from scenes.legacy_scene_utils.definitions import map_math
+from scenes.legacy_scene_utils.mathquill import ends_in_command
+from scenes.math_grammar.check import GRAMMAR_WORDS
 
 # A `\text{…}`, which may hold an escaped brace.
 _TEXT = r"(?P<text>\\text\{(?:\\.|[^{}\\])*\})"
@@ -43,6 +45,10 @@ _SPACES = re.compile(
 # A `*` or mathjs's elementwise `.*`, and the letter after it, if one is next.
 _STARS = re.compile(rf"{_TEXT}|\.?\*(?=(?P<letter>[a-zA-Z])?)")
 
+# An escape such as a row's `\\` is taken whole, so `\\c` holds no command.
+_COMMANDS = re.compile(rf"{_TEXT}|\\[^a-zA-Z]|\\(?P<name>[a-zA-Z]+)(?P<space>\ *)")
+_JOINS_NAME = re.compile(r"[a-zA-Z0-9.]")
+
 
 def strip_spaces(latex: str) -> str:
     """``latex`` without its spaces beside an operator, bracket, comma or
@@ -68,9 +74,40 @@ def dot_stars(latex: str) -> str:
     return _STARS.sub(dotted, latex)
 
 
+def name_commands(latex: str) -> str:
+    """``latex`` with each command the grammar doesn't have written as a name:
+    ``\\hbar`` as ``hbar``.
+
+    math3d-react read a command as the name without its backslash, so a scene
+    could define ``\\hbar`` or ``\\nabla(f, x)``. One the scene doesn't define, as
+    ``\\int`` in most, was undefined there and stays so."""
+    out = ""
+    end = 0
+    for match in _COMMANDS.finditer(latex):
+        name = match["name"]
+        if name is None or name in GRAMMAR_WORDS:
+            continue
+        out += latex[end : match.start()]
+        end = match.end()
+        if out.endswith(("_", "^")):
+            out += f"{{{name}}}"
+            continue
+        if ends_in_command(out, len(out)):
+            out += " "
+        elif _JOINS_NAME.match(out[-1:]):
+            out += "\\ "
+        out += name
+        # With no space, `\hbar2` is one name.
+        if match["space"] and _JOINS_NAME.match(latex[end : end + 1]):
+            out += "\\ "
+    return out + latex[end:]
+
+
 def rewrite(latex: str) -> str:
     # The stars first: a space before `.*` is beside a command only as `\cdot`.
-    return parens.fence(strip_spaces(dot_stars(latex)))
+    # The spaces before the names: none is dropped from `x hbar`, as one is from
+    # `x \hbar`.
+    return parens.fence(name_commands(strip_spaces(dot_stars(latex))))
 
 
 def rewrite_scene(items: list[dict]) -> list[dict]:
