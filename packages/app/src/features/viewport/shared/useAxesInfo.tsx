@@ -15,6 +15,16 @@ type AxesInfo = {
 
 const AXES = ["axis-x", "axis-y", "axis-z"];
 
+/** Where each axis is in `range` and `scale`. */
+const AXIS_INDEX = { x: 0, y: 1, z: 2 } as const;
+
+/**
+ * Used for a bound that has had no valid value since the scene loaded. The
+ * values are math3d-react's, whose scenes are saved with such bounds.
+ */
+const FALLBACK_MIN = -5;
+const FALLBACK_MAX = 5;
+
 /** The axes' range and scale, from the scene's three axis items. */
 const useAxesInfo = (): AxesInfo => {
   const [axisX, axisY, axisZ] = useAppSelector((state) =>
@@ -29,9 +39,9 @@ const useAxesInfo = (): AxesInfo => {
   const zRange = useMathItemResults(mathScope, axisZ, axisProps);
   const range = useMemo(() => {
     const value: AxesInfo["range"] = [
-      [xRange.min ?? -1, xRange.max ?? 1],
-      [yRange.min ?? -1, yRange.max ?? 1],
-      [zRange.min ?? -1, zRange.max ?? 1],
+      [xRange.min ?? FALLBACK_MIN, xRange.max ?? FALLBACK_MAX],
+      [yRange.min ?? FALLBACK_MIN, yRange.max ?? FALLBACK_MAX],
+      [zRange.min ?? FALLBACK_MIN, zRange.max ?? FALLBACK_MAX],
     ];
     return value;
   }, [xRange.min, xRange.max, yRange.min, yRange.max, zRange.min, zRange.max]);
@@ -46,4 +56,5 @@ const useAxesInfo = (): AxesInfo => {
   return { range, scale };
 };
 
+export { AXIS_INDEX };
 export default useAxesInfo;

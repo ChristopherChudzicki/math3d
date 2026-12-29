@@ -18,3 +18,8 @@ test("an axis reports its range, ticks and label", () => {
     label: item.properties.label,
   });
 });
+
+test("an axis draws a bound that has no valid value where the grids do", () => {
+  const scene = new SceneBuilder().axis("y", { min: "-3", max: "-2,7" });
+  expect(renderGraphicSpec(scene, "axis-y")).toMatchObject({ range: [-3, 5] });
+});

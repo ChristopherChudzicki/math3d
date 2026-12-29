@@ -7,6 +7,9 @@ import {
 } from "@/store/scene/evaluation/mathScope";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useDefaultZOrder } from "@/store/scene/evaluation/zOrders";
+import useAxesInfo, {
+  AXIS_INDEX,
+} from "@/features/viewport/shared/useAxesInfo";
 import { GraphicComponent } from "./interfaces";
 
 const props = [
@@ -21,7 +24,6 @@ const props = [
   "end",
   "size",
   "divisions",
-  "max",
 ] as const;
 
 const LABEL_OFFSET = [0, 30, 0];
@@ -37,12 +39,13 @@ const Axis: GraphicComponent<MathItemType.Axis> = ({ item }) => {
     zOrder = defaultZOrder,
     start,
     end,
-    max,
     size,
     divisions,
     ticksVisible,
     labelVisible,
   } = useMathItemResults(scope, item, props);
+  const { range } = useAxesInfo();
+  const [, max] = range[AXIS_INDEX[axis]];
   const finalVisibility = useFinalVisibility(scope, item);
   const tickLabelProps = axis === "z" ? { offset: [20, 0, 0] } : {};
   const labelPosData = useMemo(() => {
