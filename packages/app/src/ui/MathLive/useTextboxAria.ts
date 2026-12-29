@@ -37,8 +37,8 @@ const setName = (
  * Gives MathLive's textbox, the element that has focus, the field's name, its
  * description and whether it is invalid.
  *
- * MathLive gives the textbox an `aria-label` and rewrites it on focus, with
- * markup in it or without the math. `aria-labelledby` takes precedence.
+ * MathLive gives the textbox an `aria-label` and rewrites it on focus, without
+ * the math after Tab. `aria-labelledby` takes precedence.
  */
 const describeTextbox = (
   mf: MathfieldElement,
@@ -66,9 +66,8 @@ interface Options {
 /**
  * Lets a screen reader read a field when it gets focus: its label, its math,
  * its description and whether it is invalid. MathLive (0.111.4-math3d.6) labels
- * its textbox without the math after Tab and with speech markup after a click,
- * and gives it no description or invalid state. If MathLive comes to do these
- * itself, this hook can go.
+ * its textbox without the math after Tab, and gives it no description or
+ * invalid state. If MathLive comes to do these itself, this hook can go.
  *
  * The name doesn't change while the field has focus. NVDA's source
  * (`NVDAObjects/__init__.py`) speaks a focused element's name and description
