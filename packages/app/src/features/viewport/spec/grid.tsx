@@ -5,7 +5,9 @@ import {
   useFinalVisibility,
   useMathItemResults,
 } from "@/store/scene/evaluation/mathScope";
-import useAxesInfo from "@/features/viewport/shared/useAxesInfo";
+import useAxesInfo, {
+  AXIS_INDEX,
+} from "@/features/viewport/shared/useAxesInfo";
 import type { GraphicSpec } from "@math3d/viewport-spec";
 import { baseStyle } from "./style";
 import { useReportSpec } from "./collector";
@@ -20,8 +22,6 @@ const GRID_PROPS = [
   "zIndex",
   "snap",
 ] as const;
-
-const AXIS_INDEX = { x: 0, y: 1, z: 2 } as const;
 
 const Grid: SpecComponent<MIT.Grid> = ({ item }) => {
   const scope = useMathScope();

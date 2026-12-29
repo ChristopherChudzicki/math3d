@@ -16,7 +16,7 @@ vi.mock("mathbox-react", async () => ({
   ),
 }));
 
-test("an axis whose max has no valid value is labelled at a new axis's max", () => {
+test("an axis whose max has no valid value is labelled at the fallback max", () => {
   const scene = new SceneBuilder().axis("y", { max: "-2,7" });
   const item = scene.items.find((x) => x.id === "axis-y");
   invariant(item && isMathGraphic(item));

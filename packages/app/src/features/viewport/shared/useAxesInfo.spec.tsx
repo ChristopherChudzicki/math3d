@@ -13,7 +13,7 @@ const axesRange = (scene: SceneBuilder) => {
   return result.current.range;
 };
 
-test("a bound with no valid value falls back to a new axis's bound", () => {
+test("a bound with no valid value falls back to -5 or 5", () => {
   const broken = "-2,7";
   const scene = new SceneBuilder()
     .axis("x", { min: broken, max: "3" })

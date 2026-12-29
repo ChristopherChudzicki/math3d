@@ -19,13 +19,7 @@ test("an axis reports its range, ticks and label", () => {
   });
 });
 
-test.each([
-  { broken: "min", bounds: { min: "-2,7", max: "3" }, range: [-5, 3] },
-  { broken: "max", bounds: { min: "-3", max: "-2,7" }, range: [-3, 5] },
-])(
-  "an axis whose $broken has no valid value takes a new axis's $broken",
-  ({ bounds, range }) => {
-    const scene = new SceneBuilder().axis("x", bounds);
-    expect(renderGraphicSpec(scene, "axis-x")).toMatchObject({ range });
-  },
-);
+test("an axis draws a bound that has no valid value where the grids do", () => {
+  const scene = new SceneBuilder().axis("y", { min: "-3", max: "-2,7" });
+  expect(renderGraphicSpec(scene, "axis-y")).toMatchObject({ range: [-3, 5] });
+});
