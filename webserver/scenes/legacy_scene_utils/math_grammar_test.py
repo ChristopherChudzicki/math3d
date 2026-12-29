@@ -2,6 +2,7 @@ import pytest
 
 from scenes.legacy_scene_utils.math_grammar import (
     dot_stars,
+    name_commands,
     rewrite,
     rewrite_scene,
     strip_spaces,
@@ -29,6 +30,18 @@ from scenes.legacy_scene_utils.math_grammar import (
     ],
 )
 def test_strips_spaces(latex, expected):
+    assert strip_spaces(latex) == expected
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        ("1.5 t+x  y", "1.5\\ t+x\\ y"),
+        # The first space ends `\cdot`; the second is between names.
+        ("\\cdot x y", "\\cdot x\\ y"),
+    ],
+)
+def test_escapes_a_space_between_two_names_or_numbers(latex, expected):
     assert strip_spaces(latex) == expected
 
 
@@ -64,9 +77,6 @@ def test_writes_each_star_as_cdot(latex, expected):
         "\\alpha ^2",
         # A script after a comma.
         "\\left[a, _b\\right]",
-        # Between two names or numbers, where it separates them.
-        "x y",
-        "2 x",
         # An escaped space, and a space after one.
         "a\\ +b",
         "a\\  b",
@@ -89,6 +99,30 @@ def test_keeps_spaces(latex):
 def test_rewrite_dots_a_star_before_stripping_spaces():
     # The space is beside a command only once `.*` is `\\cdot`.
     assert rewrite("2 .*(x)") == "2\\cdot\\left(x\\right)"
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        (
+            "\\nabla_1\\left(f,x\\right)",
+            "\\operatorname{nabla}_1\\left(f,x\\right)",
+        ),
+        # One name in math3d-react.
+        ("\\hbar2x", "\\operatorname{hbar2x}"),
+        # In the grammar, as text or as a command.
+        ("\\text{\\hbar}+\\sin\\theta", "\\text{\\hbar}+\\sin\\theta"),
+        # A row's end, then the name `hbar`.
+        ("a\\\\hbar", "a\\\\hbar"),
+    ],
+)
+def test_writes_a_command_the_grammar_lacks_as_a_name(latex, expected):
+    assert name_commands(latex) == expected
+
+
+def test_rewrite_names_a_command_before_stripping_spaces():
+    # Stripped first, the space would stay after the `}`, outside the grammar.
+    assert rewrite("\\hbar 2") == "\\operatorname{hbar}2"
 
 
 def test_rewrites_left_sides_and_parameters_and_no_plain_text():

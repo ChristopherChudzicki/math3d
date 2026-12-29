@@ -25,9 +25,9 @@ const focusCoords = async (
 };
 
 /**
- * A Point's Coordinates field holding `coords` as a scene saved before the API
- * checked its math can: the API stores no text outside the grammar, so the
- * scene is changed on its way to the page.
+ * A Point's Coordinates field that loads with `coords`, which may be outside the
+ * grammar. The API neither stores nor returns such text, so the scene is changed
+ * on its way to the page.
  */
 const focusStoredCoords = async (
   page: Page,

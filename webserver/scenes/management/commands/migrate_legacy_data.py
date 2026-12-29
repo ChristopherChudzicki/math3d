@@ -100,7 +100,7 @@ class Command(BaseCommand):
         lines = []
         if untranslatable:
             lines.append(
-                f"Skipped {untranslatable} scenes with non-ASCII math "
+                f"Skipped {untranslatable} scenes with math outside the grammar "
                 "(see each one's migration_note)."
             )
         if problems:

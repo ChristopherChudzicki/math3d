@@ -56,7 +56,7 @@ def test_rewritten_applies_the_subscript_rewrite_between_mathquill_and_mathjs3()
 
 def test_rewritten_applies_the_paren_fence_then_the_script_rewrite():
     assert rewritten("x^{a}^(2)") == (
-        "x^{{a}^{\\left(2\\right)}}",
+        "x^{\\left(a\\right)^{\\left(2\\right)}}",
         ["paren_fence", "script_rewrite"],
     )
 
@@ -117,6 +117,14 @@ def test_rewritten_strips_spaces_after_the_constants():
 def test_rewritten_writes_a_star_as_cdot_before_stripping_spaces():
     # The space is beside a command only once `.*` is `\cdot`.
     assert rewritten("2 .*x") == ("2\\cdot x", ["star_dot", "space_strip"])
+
+
+def test_rewritten_names_a_command_before_stripping_spaces():
+    # The space ends the name, then is dropped after the `}`.
+    assert rewritten("\\hbar 2") == (
+        "\\operatorname{hbar}2",
+        ["command_name", "space_strip"],
+    )
 
 
 def test_rewritten_converts_non_ascii_first():

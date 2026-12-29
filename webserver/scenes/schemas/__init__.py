@@ -1,8 +1,8 @@
 from scenes.schemas.math_items import (
-    MATH_ITEM_LIST_ADAPTER,
     MathItem,
     MathItemType,
     MathItemUnion,
+    validate_items,
 )
 from scenes.schemas.scenes import (
     LegacySceneInSchema,
@@ -16,7 +16,6 @@ from scenes.schemas.scenes import (
 )
 
 __all__ = [
-    "MATH_ITEM_LIST_ADAPTER",
     "LegacySceneInSchema",
     "LegacySceneOutSchema",
     "MathItem",
@@ -28,4 +27,5 @@ __all__ = [
     "SceneMetaSchema",
     "ScenePatchSchema",
     "SceneSchema",
+    "validate_items",
 ]

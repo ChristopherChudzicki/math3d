@@ -114,7 +114,11 @@ _PAREN_FENCE: _Rewrite = ("paren_fence", lambda v: (parens.fence(v), []))
 # follows them, for math text only.
 _STAR_DOT: _Rewrite = ("star_dot", lambda v: (math_grammar.dot_stars(v), []))
 _SPACE_STRIP: _Rewrite = ("space_strip", lambda v: (math_grammar.strip_spaces(v), []))
-_LAST: list[_Rewrite] = [_STAR_DOT, _SPACE_STRIP, _PAREN_FENCE]
+_COMMAND_NAME: _Rewrite = (
+    "command_name",
+    lambda v: (math_grammar.name_commands(v), []),
+)
+_LAST: list[_Rewrite] = [_STAR_DOT, _COMMAND_NAME, _SPACE_STRIP, _PAREN_FENCE]
 
 
 def _renamed(renames: reserved_names.Renames, params: Iterable[str]) -> _Rewrite:
@@ -188,9 +192,9 @@ def rewritten(
     # rewrite_operators, then translate_item's definition removal, bracket
     # fence, paren fence, script rewrite and prime rewrite, then
     # _translate_items' decorated names, renames, constants, star rewrite,
-    # space strip, second paren fence and `e` numbers. The ASCII conversion and
-    # decorated names here are per value, so they skip the translator's
-    # scene-wide checks.
+    # command names, space strip, second paren fence and `e` numbers. The ASCII
+    # conversion and decorated names here are per value, so they skip the
+    # translator's scene-wide checks.
     return _applied(
         value,
         [

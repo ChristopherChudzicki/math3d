@@ -67,7 +67,7 @@ def seed_scene_paths() -> list[Path]:
 
 def read_seed_scene(path: Path) -> SeedScene:
     try:
-        return SeedScene.model_validate(json.loads(path.read_text()))
+        return SeedScene.model_validate(json.loads(path.read_text()), context={})
     except (OSError, ValueError) as error:
         raise SeedSceneError(path, str(error)) from error
 

@@ -696,20 +696,36 @@ def test_migrate_scene_reraises_non_key_validation_error(monkeypatch):
 NON_ASCII_POINT = {"type": "POINT", "coords": "[½,0,0]"}
 
 
-def _non_ascii_legacy():
+def _legacy_with(point: dict) -> LegacyScene:
     return LegacyScene.objects.create(
-        dehydrated={**LEGACY_DEHYDRATED_FIXTURE, "mathGraphics": {"p": NON_ASCII_POINT}}
+        dehydrated={**LEGACY_DEHYDRATED_FIXTURE, "mathGraphics": {"p": point}}
     )
 
 
+def _non_ascii_legacy():
+    return _legacy_with(NON_ASCII_POINT)
+
+
 @pytest.mark.django_db
-def test_get_untranslatable_legacy_key_deletes_its_stale_row_and_returns_404():
-    legacy = _non_ascii_legacy()
+@pytest.mark.parametrize(
+    ("point", "note"),
+    [
+        (NON_ASCII_POINT, 'ERROR Math text must be ASCII; found "½"'),
+        (
+            {"type": "POINT", "coords": '"1,2,3"'},
+            'ERROR Math text refused at index 0 (grammar) in POINT coords: "1,2,3"',
+        ),
+    ],
+)
+def test_get_untranslatable_legacy_key_deletes_its_stale_row_and_returns_404(
+    point, note
+):
+    legacy = _legacy_with(point)
     SceneFactory.create(key=legacy.key, is_legacy=True)
     assert Client().get(_detail(legacy.key)).status_code == 404
     assert not Scene.objects.filter(key=legacy.key).exists()
     legacy.refresh_from_db()
-    assert legacy.migration_note == 'ERROR Math text must be ASCII; found "½"'
+    assert legacy.migration_note == note
 
 
 @pytest.mark.django_db
@@ -830,20 +846,16 @@ def test_patch_refuses_items_with_math_outside_the_grammar():
 
 
 @pytest.mark.django_db
-def test_a_scene_saved_with_math_outside_the_grammar_can_be_renamed():
-    # Saving it and answering with it validate its math too, unrefused.
-    me = CustomUserFactory.create()
-    stored = _body_with_formula("2*x")
-    scene = SceneFactory.create(
-        author=me, items=stored["items"], item_order=stored["itemOrder"]
-    )
-    client = Client()
-    client.force_login(me)
-    response = client.patch(
-        _detail(scene.key), data={"title": "Renamed"}, content_type="application/json"
-    )
-    assert response.status_code == 200
-    assert response.json()["title"] == "Renamed"
+def test_math_outside_the_grammar_is_neither_saved_nor_returned():
+    items = _body_with_formula("2*x")["items"]
+    scene = SceneFactory.create(is_legacy=False)
+    scene.items = items
+    with pytest.raises(ValidationError, match="refused at index 1"):
+        scene.save()
+    # Written past the model's validation, as a data migration can.
+    Scene.objects.filter(pk=scene.pk).update(items=items)
+    response = Client(raise_request_exception=False).get(_detail(scene.key))
+    assert response.status_code == 500
 
 
 @pytest.mark.django_db
