@@ -10,14 +10,14 @@ A scene stores each expression as LaTeX text. MathLive displays and edits that t
 
 MathLive displays far more LaTeX than it keeps. When a field is edited, MathLive writes its own text back, for the part edited and often for the whole field, and some text comes back meaning something else:
 
-| Stored                           | Written back              | What happened                         |
-| -------------------------------- | ------------------------- | ------------------------------------- |
-| `x y`                            | `xy`                      | a product became one name             |
-| `\sin(a(b))`                     | `\sin(ab))`               | a bracket moved (MathLive issue 3141) |
-| `\sqrt(x^2+y^2)`                 | `\sqrt{(}x^2+y^2)`        | the root covers only the `(`          |
-| `\left\lbrack1,2\right\rbrack*2` | `\left\lbrack1,2\right.2` | the bracket and the `*` are gone      |
+| Stored                           | Written back              | What happened                                         |
+| -------------------------------- | ------------------------- | ----------------------------------------------------- |
+| `x y`                            | `xy`                      | a product became one name                             |
+| `\sin(a(b))`                     | `\sin(ab))`               | a bracket moved (MathLive issue 3141, fixed in 0.112) |
+| `\sqrt(x^2+y^2)`                 | `\sqrt{(}x^2+y^2)`        | the root covers only the `(`                          |
+| `\left\lbrack1,2\right\rbrack*2` | `\left\lbrack1,2\right.2` | the bracket and the `*` are gone                      |
 
-Other text comes back unchanged but is not what typing would have made. `[1,2,3]` is two unpaired brackets: delete the `[` and retype it, and the field holds `\left\lbrack1,2,3]\right\rbrack` (MathLive issue 3178).
+Other text comes back unchanged but is not what typing would have made. `[1,2,3]` is two unpaired brackets: delete the `[` and retype it, and the field holds `\left\lbrack1,2,3]\right\rbrack` (MathLive issue 3178, fixed in 0.112).
 
 Text that does not evaluate, such as `1+`, is a different matter and is fine to store: the editor shows the error, and a scene with a half-typed expression still saves.
 

@@ -35,7 +35,6 @@ describe("MathLive's rewrite of text in the grammar stays in the grammar", () =>
 // may be able to go.
 test.each([
   ["x y", "xy"],
-  [R`\sin(a(b))`, R`\sin(ab))`],
   [R`\sqrt(x^2+y^2)`, R`\sqrt{(}x^2+y^2)`],
   [R`\left\lbrack1,2\right\rbrack*2`, R`\left\lbrack1,2\right.2`],
 ])("MathLive rewrites %s, outside the grammar, as %s", (text, written) => {

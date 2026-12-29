@@ -6,8 +6,14 @@ vi.mock("mathlive", async () =>
 );
 
 test.each([
-  // MathLive (0.111) leaves tags for speech synthesizers around the comma.
-  [String.raw`\left[1,-3\right]`, "[1 comma minus 3]"],
+  [
+    String.raw`f\left(x\right)+g_1\left(t\right)`,
+    "'F' Open paren. 'X' Close paren. plus 'G' sub 1 Open paren. 'T' Close paren.",
+  ],
+  [
+    String.raw`\left|\vec{v}\right|\sin\left(t\right)`,
+    "Vertical bar vector 'V' Vertical bar sine Open paren. 'T' Close paren.",
+  ],
   [String.raw`t\ne1`, "'T' is not equal to 1"],
   [String.raw`t\neq u`, "'T' is not equal to 'U'"],
   // The second row's value is a product of `n` and `e`, not `\ne`.

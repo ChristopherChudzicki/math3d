@@ -374,7 +374,7 @@ test("After each key of a sequence the field is inside the grammar", async ({
     ],
     [
       "an array with a subscript",
-      [..."[1,2,x_1", "ArrowRight", ..."]+1"],
+      [..."[1,2,x_1]+1"],
       String.raw`\left\lbrack1,2,x_1\right\rbrack+1`,
     ],
     // Stock MathLive leaves a "(" typed after a decimal number plain, here

@@ -64,8 +64,8 @@ test("A computed value follows its expression, in a box no taller than a field",
     (await height(item.field("Value (right-hand side)"))) ?? 0,
   );
 
-  // MathLive (0.111) alone updates neither the drawing nor the name when a
-  // span's text changes.
+  // MathLive (0.112.1) alone redraws a span whose text changes, and leaves a
+  // name the page gave it.
   const drawn = item.root.locator("math-span .ML__latex").last();
   await expect(drawn).toHaveText("3");
   await item.field("Value (right-hand side)").pressSequentially("+1");

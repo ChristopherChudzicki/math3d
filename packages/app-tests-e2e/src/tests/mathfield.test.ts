@@ -19,6 +19,38 @@ test("Typing arrays into an empty <math-field />", async ({
   );
 });
 
+test.describe("A closing bracket typed inside a fraction, root or script", () => {
+  const cases = [
+    [
+      "closes the nearest of two brackets",
+      "[(1/2)+",
+      String.raw`\left\lbrack\left(\frac12\right)+\right\rbrack`,
+    ],
+    [
+      "steps out of a script and a fraction at once",
+      "[1/x^a]+",
+      String.raw`\left\lbrack\frac{1}{x^{a}}\right\rbrack+`,
+    ],
+    [
+      "closes the bracket around a root",
+      "[sqrt2]+",
+      String.raw`\left\lbrack\sqrt2\right\rbrack+`,
+    ],
+    [
+      "closes each function call in an array",
+      "[cos(t/2),sin(t/2),1]",
+      String.raw`\left\lbrack\cos\left(\frac{t}{2}\right),\sin\left(\frac{t}{2}\right),1\right\rbrack`,
+    ],
+  ];
+  cases.forEach(([name, typed, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(typed);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
+  });
+});
+
 test.describe("Non-ASCII input is written as commands", () => {
   test("keeps the caret where it was", async ({ page, prepareScene }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
@@ -881,6 +913,11 @@ test.describe("A parenthesis typed after a decimal number", () => {
       "is a fence around a fraction",
       "0.5(1/2)+1",
       String.raw`0.5\left(\frac12\right)+1`,
+    ],
+    [
+      "is a fence that a closer typed in a subscript closes",
+      "[0.5(x_1),2]",
+      String.raw`\left\lbrack0.5\left(x_1\right),2\right\rbrack`,
     ],
     // With the option on this is MathLive's repeating decimal, "1.23(456)".
     [
