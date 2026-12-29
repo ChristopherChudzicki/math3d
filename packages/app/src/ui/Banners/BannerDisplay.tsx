@@ -57,12 +57,8 @@ const BannerItem: React.FC<{
   );
 };
 
-// The Viewport's WebGL canvas only re-measures on a native window "resize"
-// event, which a banner appearing/disappearing doesn't fire on its own
-// (Viewport.tsx handles that generally via a ResizeObserver on its own
-// container). This component's only layout responsibility is keeping
-// --banner-height in sync with its own rendered height so the sidebar's
-// scroll-height calc (ControlTabs.module.css) stays correct.
+// Keeps --banner-height in sync with its own rendered height, for the
+// sidebar's scroll-height calc (ControlTabs.module.css).
 const BannerDisplay: React.FC = () => {
   const { banners, dismiss } = useBanners();
   const [container, setContainer] = useState<HTMLDivElement | null>(null);

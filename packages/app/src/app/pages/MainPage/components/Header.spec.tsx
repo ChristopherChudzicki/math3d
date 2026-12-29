@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { test, expect } from "vitest";
 import { http } from "msw/http";
 import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
@@ -234,73 +234,4 @@ test("closing the scenes dialog returns focus to the scenes button, even when a 
       screen.getByRole("button", { name: "Math3d, open scenes" }),
     ).toHaveFocus(),
   );
-});
-
-describe("the Renderer group", () => {
-  const LEGACY = "Legacy (MathBox)";
-  const openMenu = async () => {
-    await user.click(screen.getByRole("button", { name: "Open Menu" }));
-    // Wait until the menu is open and populated.
-    await screen.findByRole("menuitem", { name: "About" });
-  };
-  const expectRenderer = async (renderer: string) =>
-    waitFor(() =>
-      expect(screen.getByTestId("scene")).toHaveAttribute(
-        "data-renderer",
-        renderer,
-      ),
-    );
-
-  test.each([
-    { isAuthenticated: false, trigger: "Open Menu" },
-    { isAuthenticated: true, trigger: "Open User Menu" },
-  ])(
-    "the menu offers the renderers, the default chosen ($trigger)",
-    async ({ isAuthenticated, trigger }) => {
-      await renderTestApp("", { isAuthenticated });
-      await user.click(await screen.findByRole("button", { name: trigger }));
-
-      const group = await screen.findByRole("group", { name: "Renderer" });
-      const items = within(group).getAllByRole("menuitemradio");
-      expect(items.map((item) => item.textContent)).toEqual([
-        "Default",
-        LEGACY,
-      ]);
-      expect(items.map((item) => item.getAttribute("aria-checked"))).toEqual([
-        "true",
-        "false",
-      ]);
-      const reference = screen.getByRole("menuitem", {
-        name: "Function Reference",
-      });
-      const about = screen.getByRole("menuitem", { name: "About" });
-      expect(reference.compareDocumentPosition(group)).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-      expect(group.compareDocumentPosition(about)).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    },
-  );
-
-  test("choosing a renderer draws it and closes the menu", async () => {
-    await renderTestApp("");
-    await openMenu();
-    await user.click(screen.getByRole("menuitemradio", { name: LEGACY }));
-
-    await expectRenderer("mathbox");
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  });
-
-  test("under ?renderer=mathbox MathBox is chosen, and choosing Default draws three.js", async () => {
-    await renderTestApp("/?renderer=mathbox");
-    await openMenu();
-    expect(screen.getByRole("menuitemradio", { name: LEGACY })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-
-    await user.click(screen.getByRole("menuitemradio", { name: "Default" }));
-    await expectRenderer("threejs");
-  });
 });

@@ -12,7 +12,11 @@ import renderTestApp, { waitForAppReady } from "./renderTestApp";
 import countRequests from "./countRequests";
 import expectToast from "./expectToast";
 import refuseMath from "./refuseMath";
-import { storeRendererPreference } from "./renderer";
+import {
+  SECOND_RENDERER,
+  registerSecondRenderer,
+  storeRendererPreference,
+} from "./renderer";
 import writeSessionDraft from "./sessionDraft";
 import matchMediaQueries from "./matchMedia";
 
@@ -30,6 +34,8 @@ export {
   waitFor,
   within,
   renderTestApp,
+  SECOND_RENDERER,
+  registerSecondRenderer,
   storeRendererPreference,
   waitForAppReady,
   writeSessionDraft,

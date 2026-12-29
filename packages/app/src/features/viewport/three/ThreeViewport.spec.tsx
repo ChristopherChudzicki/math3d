@@ -2,13 +2,11 @@ import React, { useEffect } from "react";
 import { onTestFinished } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
-import user from "@testing-library/user-event";
 import { SceneBuilder } from "@math3d/mock-api";
 import type { ViewportHooks } from "@math3d/viewport-spec";
 import * as Sentry from "@sentry/react";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
-import { RENDERER_PREFERENCE_KEY } from "@/services/renderer/rendererPreference";
 import { threeViewport } from "@/test_util/threeViewport";
 import { renderWithRouter } from "@/test_util/routerTesting";
 import { stubKnotLoaderSupport } from "@/test_util/knotLoaderSupport";
@@ -133,7 +131,7 @@ test("a render error marks the scene failed and is announced", async () => {
   );
 });
 
-test("an unsupported browser gets a way to the legacy renderer", async () => {
+test("an unsupported browser is told so", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const noBackend = new Error("no backend");
   const Unsupported = ({ hooks }: ThreeViewportProps) => {
@@ -144,10 +142,14 @@ test("an unsupported browser gets a way to the legacy renderer", async () => {
   await renderViewport();
 
   expect(
-    await screen.findByText("This browser can't run the default 3D renderer."),
+    await screen.findByText(
+      "This browser can't draw 3D scenes. It needs WebGL 2 or WebGPU.",
+    ),
   ).toBeInTheDocument();
-  // An img would hide the message and its button from screen readers.
+  // An img would hide the message from screen readers.
   expect(screen.queryByRole("img")).toBeNull();
+  // The default renderer has no other to switch to.
+  expect(screen.queryByRole("button")).toBeNull();
   expect(screen.getByTestId("scene")).toHaveAttribute(
     "data-scene-error",
     "unsupported",
@@ -157,11 +159,6 @@ test("an unsupported browser gets a way to the legacy renderer", async () => {
     "three.js unsupported: no backend",
     { level: "info" },
   );
-
-  await user.click(
-    screen.getByRole("button", { name: "Switch to the legacy renderer" }),
-  );
-  expect(localStorage.getItem(RENDERER_PREFERENCE_KEY)).toBe("mathbox");
 });
 
 test.each([

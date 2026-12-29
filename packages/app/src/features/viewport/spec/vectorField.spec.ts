@@ -52,7 +52,7 @@ test("a missing sample count samples once, at the range minimum", () => {
   expect(warn).toHaveBeenCalled();
 });
 
-test("without an evaluated scale, arrows are scaled by 0.5 as in MathBox", () => {
+test("without an evaluated scale, arrows are scaled by 0.5", () => {
   // An empty scale fails validation, which warns.
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const scene = new SceneBuilder();

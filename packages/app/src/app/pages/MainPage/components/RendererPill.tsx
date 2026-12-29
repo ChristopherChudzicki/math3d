@@ -14,8 +14,8 @@ import * as styles from "./RendererPill.module.css";
 const RendererPill: React.FC = () => {
   const { renderer } = useRenderer();
   const switchRenderer = useSwitchRenderer();
-  if (renderer === DEFAULT_RENDERER) return null;
   const { name, description } = RENDERERS[renderer];
+  if (renderer === DEFAULT_RENDERER) return null;
   return (
     <Popover.Root>
       <Popover.Trigger

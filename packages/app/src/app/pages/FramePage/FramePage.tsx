@@ -1,14 +1,12 @@
 import React from "react";
 import { getRouteApi } from "@tanstack/react-router";
 
-import MathboxViewport from "@/features/viewport/mathbox/Viewport";
 import ThreeViewport from "@/features/viewport/three/ThreeViewport";
 import { DEFAULT_RENDERER, isRenderer } from "@/services/renderer/renderers";
 import type { Renderer } from "@/services/renderer/renderers";
 import useSceneLoader from "@/app/useSceneLoader";
 
 const VIEWPORTS: Record<Renderer, React.ReactElement> = {
-  mathbox: <MathboxViewport still />,
   threejs: <ThreeViewport loader={false} />,
 };
 

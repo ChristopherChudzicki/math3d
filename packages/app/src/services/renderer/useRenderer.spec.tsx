@@ -27,7 +27,7 @@ const renderUseRenderer = async (
 
 test("chooseRenderer stores the choice and drops only ?renderer", async () => {
   const { location, api } = await renderUseRenderer({
-    url: "/abc?renderer=mathbox&controls=0&overlay=scenes&list=examples#h",
+    url: "/abc?renderer=threejs&controls=0&overlay=scenes&list=examples#h",
     state: { overlayPushed: true },
   });
   const entry = location.current.state.__TSR_index;
@@ -49,8 +49,8 @@ test("chooseRenderer doesn't navigate without ?renderer", async () => {
   const { location, api } = await renderUseRenderer({ url: "/abc" });
   const key = location.current.state.__TSR_key;
 
-  await act(async () => api.current?.hook.chooseRenderer("mathbox"));
+  await act(async () => api.current?.hook.chooseRenderer("threejs"));
 
-  expect(api.current?.preference).toBe("mathbox");
+  expect(api.current?.preference).toBe("threejs");
   expect(location.current.state.__TSR_key).toBe(key);
 });

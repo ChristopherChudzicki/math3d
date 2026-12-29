@@ -251,7 +251,7 @@ describe("translucent_tie_order", () => {
 describe("appliesTo", () => {
   it("applies renderer tags to three.js only, math3d-react's to every target", () => {
     expect(appliesTo("implicit_surface", "next:threejs")).toBe(true);
-    expect(appliesTo("implicit_surface", "next:mathbox")).toBe(false);
-    expect(appliesTo("react_axis_label", "next:mathbox")).toBe(true);
+    expect(appliesTo("implicit_surface", "next:other")).toBe(false);
+    expect(appliesTo("react_axis_label", "next:other")).toBe(true);
   });
 });

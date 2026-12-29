@@ -22,24 +22,15 @@ const choose = (renderer: Renderer) =>
 test("reads what was stored", () => {
   const { result } = renderHook(useRendererPreference);
 
-  choose("mathbox");
+  choose("threejs");
   act(resetRendererPreference);
 
-  expect(result.current).toBe("mathbox");
-  expect(localStorage.renderer).toBe("mathbox");
+  expect(result.current).toBe("threejs");
+  expect(localStorage.renderer).toBe("threejs");
 });
 
-test("a choice stored under the old key reads as unset", () => {
-  localStorage.setItem("rendererPreference", "mathbox");
-  resetRendererPreference();
-
-  const { result } = renderHook(useRendererPreference);
-
-  expect(result.current).toBeNull();
-});
-
-test("a garbage value reads as unset", () => {
-  storeRendererPreference("foo");
+test("a renderer that isn't listed reads as unset", () => {
+  storeRendererPreference("mathbox");
 
   const { result } = renderHook(useRendererPreference);
 
@@ -47,9 +38,9 @@ test("a garbage value reads as unset", () => {
 });
 
 test("storage that throws reads as unset and keeps the choice in memory", () => {
-  storeRendererPreference("mathbox");
+  storeRendererPreference("threejs");
   const { result } = renderHook(useRendererPreference);
-  expect(result.current).toBe("mathbox");
+  expect(result.current).toBe("threejs");
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw new DOMException("denied", "SecurityError");
   });
@@ -59,7 +50,7 @@ test("storage that throws reads as unset and keeps the choice in memory", () => 
   act(resetRendererPreference);
   expect(result.current).toBeNull();
 
-  choose("mathbox");
+  choose("threejs");
 
-  expect(result.current).toBe("mathbox");
+  expect(result.current).toBe("threejs");
 });

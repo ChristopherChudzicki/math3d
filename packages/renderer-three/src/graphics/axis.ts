@@ -19,7 +19,7 @@ const TICK_DIRECTION: Record<AxisSpec["axis"], Coords> = {
   z: [0, 1, 0],
 };
 
-/** Where math3d's MathBox tick labels land: below the axis, or right of z. */
+/** Below the axis, or right of z. */
 const tickLabelStyle = (axis: AxisSpec["axis"]): LabelStyle => ({
   weight: "normal",
   offset: axis === "z" ? [13, -3] : [0, -16],
@@ -45,8 +45,7 @@ export const buildAxis = (
     stroke.set([[onAxis(next.axis, min), onAxis(next.axis, max)]], next);
     const values = next.ticks.visible ? next.ticks.values : [];
     const positions = values.map((value) => onAxis(next.axis, value));
-    // Ticks take the axis's opacity, zBias and zIndex, which math3d's
-    // MathBox ticks don't.
+    // Ticks take the axis's opacity, zBias and zIndex; math3d-react's don't.
     ticks.set(positions, TICK_DIRECTION[next.axis], next);
     tickLabels.set(
       positions,

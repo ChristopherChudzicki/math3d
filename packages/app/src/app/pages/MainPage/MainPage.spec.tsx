@@ -329,14 +329,14 @@ test("offline from the Scenes drawer toasts too", async () => {
 describe("renderer", () => {
   test("an invalid ?renderer is logged, ignored and dropped from the URL", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { location } = await renderTestApp("/?renderer=usegpu");
+    const { location } = await renderTestApp("/?renderer=mathbox");
     expect(await screen.findByTestId("scene")).toHaveAttribute(
       "data-renderer",
       "threejs",
     );
     expect(location.current.search).toBe("");
     expect(error).toHaveBeenCalledWith(
-      'Invalid value "usegpu" for search parameter renderer',
+      'Invalid value "mathbox" for search parameter renderer',
     );
   });
 });

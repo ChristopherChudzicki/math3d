@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { getRouteApi } from "@tanstack/react-router";
-import MathboxViewport from "@/features/viewport/mathbox/Viewport";
 import ThreeViewport from "@/features/viewport/three/ThreeViewport";
 import useSceneLoader from "@/app/useSceneLoader";
 import SceneControls from "@/features/editor/sidebar/SceneControls";
@@ -35,7 +34,6 @@ const VIEWPORTS: Record<
   Renderer,
   React.FC<{ className?: string; label?: string }>
 > = {
-  mathbox: MathboxViewport,
   threejs: ThreeViewport,
 };
 

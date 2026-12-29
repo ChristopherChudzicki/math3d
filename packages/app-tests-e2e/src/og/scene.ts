@@ -62,7 +62,7 @@ const helixDomain = {
   items: [{ type: "expr" as const, expr: interval }],
 };
 
-/** Torus (major R, minor r) as a mathbox LaTeX parametric vector. */
+/** Torus (major R, minor r) as a LaTeX parametric vector. */
 const torus = String.raw`\left[\left(${R}+${r}\cos\left(v\right)\right)\cos\left(u\right),\ \left(${R}+${r}\cos\left(v\right)\right)\sin\left(u\right),\ ${r}\sin\left(v\right)\right]`;
 /** Helix lying ON the tube (radius r), rotated about z by HELIX_PHASE. */
 const helix = String.raw`\left[\left(${R}+${r}\cos\left(${HELIX_LOOPS}t\right)\right)\cos\left(t${HELIX_PHASE}\right),\ \left(${R}+${r}\cos\left(${HELIX_LOOPS}t\right)\right)\sin\left(t${HELIX_PHASE}\right),\ ${r}\sin\left(${HELIX_LOOPS}t\right)\right]`;
@@ -125,7 +125,7 @@ const setGridWidth = (json: Scene, w: string): Scene => {
 
 /**
  * Shorten the z-AXIS LINE to +/-max (data coords) WITHOUT stretching geometry.
- * mathbox maps world_z = scale_z * (2*(v - min)/(max - min) - 1); for a range
+ * The viewport maps world_z = scale_z * (2*(v - min)/(max - min) - 1); for a range
  * symmetric about zero that reduces to scale_z * v / halfwidth_z. We set a
  * symmetric range (min = -max) below, and x/y keep the default symmetric +/-5
  * (scale 1, halfwidth 5 -> one data-unit = 1/5 world), so to keep z isometric

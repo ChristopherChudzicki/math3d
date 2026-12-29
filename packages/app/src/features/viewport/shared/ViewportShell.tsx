@@ -10,7 +10,7 @@ import RendererFallback from "./RendererFallback";
 
 type Props = {
   renderer: Renderer;
-  /** Shown after a render error, beside a button that switches renderer. */
+  /** Shown after a render error. */
   errorMessage: string;
   /** The renderer has called `ViewportHooks.onReady` for this scene load. */
   ready: boolean;
