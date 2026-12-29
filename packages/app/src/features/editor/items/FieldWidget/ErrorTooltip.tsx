@@ -1,11 +1,14 @@
 import React, { useId, useState } from "react";
+import classNames from "classnames";
 import { Icon } from "@iconify/react/offline";
 import triangleAlert from "@iconify-icons/lucide/triangle-alert";
 import { checkGrammar } from "@math3d/math-grammar";
 import { useToggle } from "@/util/hooks";
 import { Tooltip } from "@/ui/Tooltip";
-import { MathText } from "@/ui/MathLive";
+import { MathText, spokenText } from "@/ui/MathLive";
+import * as u from "@/util/styles/utils.module.css";
 import styles from "./ErrorTooltip.module.css";
+import { useErrorSpeech } from "./useErrorSpeech";
 
 interface Props {
   error?: Error;
@@ -16,13 +19,18 @@ interface Props {
   text: string;
   /** Applied to the element wrapping `children`. */
   className?: string;
-  /** The field; it must pass `aria-describedby` to its focusable element. */
-  children: React.ReactElement<{ "aria-describedby"?: string }>;
+  /** The field; it must pass these to its focusable element. */
+  children: React.ReactElement<{
+    "aria-describedby"?: string;
+    "aria-invalid"?: boolean;
+  }>;
 }
 
+const CRITICAL = "The scene cannot be saved until this is fixed.";
+
 /**
- * Shows `error` beside its field while focus is in the field or in the message,
- * and makes the message the field's accessible description meanwhile.
+ * Shows `error` beside its field while focus is in the field or in the message.
+ * `useErrorSpeech` says what screen readers get.
  */
 const ErrorTooltip: React.FC<Props> = ({
   error,
@@ -32,27 +40,43 @@ const ErrorTooltip: React.FC<Props> = ({
 }) => {
   const [isFocused, setIsFocused] = useToggle(false);
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
-  const tooltipId = useId();
-  const showTooltip = isFocused && !!error?.message;
-  // The error's class wouldn't tell: for some text outside the grammar, such as
-  // `2é`, the parser throws a more specific error than `GrammarError`.
-  const preventsSaving = showTooltip && !checkGrammar(text).ok;
+  const descriptionId = useId();
+  const message = error?.message;
+  const showTooltip = isFocused && !!message;
+  // Whether the API would refuse the field's text. The error's class wouldn't
+  // tell: for some text outside the grammar, such as `2é`, the parser throws a
+  // more specific error than `GrammarError`.
+  const preventsSaving = !!message && !checkGrammar(text).ok;
+  const spoken = message
+    ? `${spokenText(message)}${preventsSaving ? ` Critical error: ${CRITICAL}` : ""}`
+    : "";
+  const speech = useErrorSpeech(spoken, text, isFocused);
   const describedBy = [
     children.props["aria-describedby"],
-    showTooltip && tooltipId,
+    speech.description && descriptionId,
   ]
     .filter(Boolean)
     .join(" ");
   return (
     <span
       ref={setAnchor}
-      className={className}
+      // The announcement is absolutely positioned. Without a positioned parent it
+      // doesn't scroll with its field, and can scroll the whole app instead.
+      className={classNames(u.positionRelative, className)}
       onBlur={setIsFocused.off}
       onFocus={setIsFocused.on}
     >
       {React.cloneElement(children, {
         "aria-describedby": describedBy || undefined,
+        "aria-invalid": speech.invalid,
       })}
+      <span id={descriptionId} hidden>
+        {speech.description}
+      </span>
+      {/* Always rendered: a live region announces only what changes in it. */}
+      <span className={u.visuallyHidden} aria-live="polite" aria-atomic="true">
+        {speech.announcement}
+      </span>
       {/* Inside the span so that React passes it the message's focus and blur:
           a click on the message, to select its text, keeps it open. */}
       <Tooltip.Root
@@ -62,13 +86,8 @@ const ErrorTooltip: React.FC<Props> = ({
       >
         {/* React also passes a press on the message to the sortable item around
             the field, which would drag it as the user selects text. */}
-        <Tooltip.Popup
-          id={tooltipId}
-          anchor={anchor}
-          side="bottom"
-          data-dndkit-no-drag
-        >
-          {error && <MathText text={error.message} />}
+        <Tooltip.Popup anchor={anchor} side="bottom" data-dndkit-no-drag>
+          {message && <MathText text={message} />}
           {preventsSaving && (
             <div className={styles.critical}>
               <Icon
@@ -77,8 +96,7 @@ const ErrorTooltip: React.FC<Props> = ({
                 aria-hidden="true"
               />
               <span>
-                <strong>Critical error:</strong> The scene cannot be saved until
-                this is fixed.
+                <strong>Critical error:</strong> {CRITICAL}
               </span>
             </div>
           )}

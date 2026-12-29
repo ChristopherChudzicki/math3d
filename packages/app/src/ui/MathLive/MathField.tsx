@@ -14,6 +14,7 @@ import { grammarKeybindings } from "./keybindings";
 import { rewritePastes } from "./pastedText";
 import { refusalNotices } from "./refusalNotices";
 import type { MathFieldWebComponentProps } from "./types";
+import useTextboxAria from "./useTextboxAria";
 
 type MathfieldPropsOptions = Pick<
   MathfieldElement,
@@ -70,6 +71,10 @@ const MathField = (props: MathfieldProps) => {
     defaultValue,
     options,
     ref,
+    // Only for MathLive's textbox: on the group around it too, NVDA would read
+    // an error twice (see `useTextboxAria`).
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid,
     ...others
   } = props;
   const [mf, setMf] = useState<MathfieldElement | null>(null);
@@ -160,6 +165,14 @@ const MathField = (props: MathfieldProps) => {
       vetoRef.current?.accept();
     }
   }, [mf, value, reports]);
+
+  useTextboxAria(mf, {
+    value: value ?? "",
+    "aria-label": others["aria-label"],
+    "aria-labelledby": others["aria-labelledby"],
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid,
+  });
 
   const handleInput: OnMathFieldChange = (e) => {
     if (vetoRef.current?.checkEdit()) return;

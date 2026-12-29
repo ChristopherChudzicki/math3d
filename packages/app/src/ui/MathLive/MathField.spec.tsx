@@ -9,7 +9,10 @@ vi.unmock("@/ui/MathLive/MathField");
 vi.mock("./countGrammarBreach");
 vi.mock("mathlive", async () => {
   const mount = (await import("@/test_util/realMathfield")).default;
-  return { MathfieldElement: mount().constructor };
+  return {
+    MathfieldElement: mount().constructor,
+    convertLatexToSpeakableText: (latex: string) => latex,
+  };
 });
 
 /** A field whose value the app holds, as a widget's is. */

@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import { test } from "@/fixtures/users";
 import { collectPageErrors } from "@/utils/collectPageErrors";
+import { expectDescriptions, textboxIn } from "@/utils/mathfield";
 import { getByFieldLabel, getItemForm } from "@/utils/selectors";
 import { coloredShare, expectThreeViewport } from "@/utils/threeViewport";
 
@@ -55,11 +56,11 @@ test("graphs with no value on part of their domain draw the rest and say where",
     "Expression",
     { exact: true },
   );
-  await expect(surface).toHaveAttribute("aria-invalid", "true");
+  await expect(textboxIn(surface)).toHaveAttribute("aria-invalid", "true");
   await surface.focus();
-  await expect(surface).toHaveAccessibleDescription(
+  await expectDescriptions(surface, [
     /^At .+ = \(.+\): Expected a number, got a vector with 2 components$/,
-  );
+  ]);
 
   const curve = getByFieldLabel(
     getItemForm(page, { id: "curve" }),
@@ -67,8 +68,6 @@ test("graphs with no value on part of their domain draw the rest and say where",
     { exact: true },
   );
   await curve.focus();
-  await expect(curve).toHaveAccessibleDescription(
-    /^At .+ = .+: Error evaluating .+: /,
-  );
+  await expectDescriptions(curve, [/^At .+ = .+: Error evaluating .+: /]);
   expect(errors).toEqual([]);
 });

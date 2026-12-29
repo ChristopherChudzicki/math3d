@@ -34,6 +34,7 @@ const MathBoolean: React.FC<
     ref,
     placeholder,
     "aria-describedby": describedBy,
+    "aria-invalid": invalid,
     ...others
   } = props;
   invariant(!placeholder, "placeholder not supported by MathBoolean");
@@ -115,6 +116,7 @@ const MathBoolean: React.FC<
         <SmallMathField
           aria-label={`Math Expression for: ${label}`}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
           style={style}
           className={classNames(
             { [styles["has-error"]]: error },

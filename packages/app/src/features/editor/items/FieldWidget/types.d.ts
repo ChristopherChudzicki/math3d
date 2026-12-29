@@ -11,6 +11,7 @@ interface IWidgetProps<V extends Parseable = string> {
   placeholder?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
   value: V;
   onChange: OnWidgetChange<V>;
   style?: React.CSSProperties;

@@ -66,8 +66,10 @@ dependencies.
   keyboard or its toggle.
   Popovers inside sortable items need `data-dndkit-no-drag` on the popup,
   because portal events bubble through the React tree.
-- **Field errors** show in a tooltip beside the focused field, and the message
-  becomes the field's accessible description via `aria-describedby`.
+- **Field errors** show in a tooltip beside the focused field. For screen
+  readers, the message is the field's accessible description when focus comes
+  to it, and an error that appears while the field has focus is announced by a
+  live region once typing pauses.
   **Notifications**: a failed action with no inline place to report it is a
   toast (`ui/Toast/toasts`); a message that needs a decision is an
   `AlertDialog`. `NotificationsContext`'s remaining notices ("Not found",

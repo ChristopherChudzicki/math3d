@@ -64,4 +64,47 @@ const reportedLatex = (mf: Locator) =>
       }),
   );
 
-export { focusCoords, focusEmptyCoords, focusStoredCoords, reportedLatex };
+/** The element inside a math field that has its error and description. */
+const textboxIn = (mf: Locator) => mf.getByRole("textbox");
+
+/**
+ * The texts that describe the textbox of a math field. They are outside its
+ * shadow root, referred to by `ariaDescribedByElements`, which
+ * `toHaveAccessibleDescription` doesn't read.
+ */
+const descriptionsOf = (textbox: Locator) =>
+  textbox.evaluate(
+    (el) => el.ariaDescribedByElements?.map((x) => x.textContent) ?? [],
+  );
+
+/** Expects a math field to have one description to match each of `patterns`. */
+const expectDescriptions = (mf: Locator, patterns: RegExp[]) =>
+  expect
+    .poll(() => descriptionsOf(textboxIn(mf)))
+    .toEqual(patterns.map((pattern) => expect.stringMatching(pattern)));
+
+/**
+ * Expects a math field to show that it has an error, as it does at once. Its
+ * `aria-invalid` waits for a pause in typing.
+ */
+const expectError = (mf: Locator) => expect(mf).toHaveClass(/has-error/);
+const expectNoError = (mf: Locator) => expect(mf).not.toHaveClass(/has-error/);
+
+/**
+ * What a math field shows: its math, or its placeholder. The field's own text
+ * also has its name for screen readers.
+ */
+const contentOf = (mf: Locator) => mf.locator("[part=content]");
+
+export {
+  contentOf,
+  descriptionsOf,
+  expectDescriptions,
+  expectError,
+  expectNoError,
+  focusCoords,
+  focusEmptyCoords,
+  focusStoredCoords,
+  reportedLatex,
+  textboxIn,
+};

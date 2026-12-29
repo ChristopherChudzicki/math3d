@@ -93,7 +93,11 @@ const test = base.extend<Fixtures, WorkerFixtures>({
   /**
    * authenticated page for `user` fixture.
    */
-  page: async ({ page: basePage, browser, sessionCookies }, use, testInfo) => {
+  page: async (
+    { page: basePage, browser, browserName, sessionCookies },
+    use,
+    testInfo,
+  ) => {
     let page: Page;
     if (sessionCookies) {
       const apiUrl = new URL(env.TEST_API_URL);
@@ -140,6 +144,15 @@ const test = base.extend<Fixtures, WorkerFixtures>({
     if (testInfo.project.name !== CHROMIUM_3D) {
       await page.addInitScript(() => {
         localStorage.setItem("disable3dScene", "true");
+      });
+    }
+    // Firefox (159) crashes once `ariaLabelledByElements` has been read for one
+    // element both in the page's world, as `toHaveJSProperty` does, and in
+    // Playwright's isolated one, as locators do. Without it Playwright reads
+    // `aria-labelledby`.
+    if (browserName === "firefox") {
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(Element.prototype, "ariaLabelledByElements");
       });
     }
     // Only production builds send a policy, so against the dev server this

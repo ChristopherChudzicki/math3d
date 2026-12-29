@@ -78,8 +78,7 @@ type PopupProps = Omit<BaseTooltip.Popup.Props, "className"> &
 
 /**
  * The tooltip bubble, with its portal, positioner, and arrow. Positioned
- * against the trigger, or against `anchor` for a tooltip without one; pass
- * `id` to describe that anchor by hand.
+ * against the trigger, or against `anchor` for a tooltip without one.
  */
 const Popup: React.FC<PopupProps> = ({
   anchor,
