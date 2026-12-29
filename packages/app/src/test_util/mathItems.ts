@@ -6,6 +6,7 @@ import { screen, within } from "@testing-library/react";
 import user from "@testing-library/user-event";
 import { assertInstanceOf } from "@/util/predicates";
 import { APP_OWNED_PREFIX } from "@/store/scene/evaluation/axisHelpers";
+import itemLabel from "@/store/scene/itemLabel";
 import renderTestApp from "./renderTestApp";
 
 const addItem = async (itemTypeLabel: string): Promise<void> => {
@@ -49,7 +50,7 @@ const setupItemTest = async <T extends MathItemType>(
   const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
-  const form = await findItemByDescription(item.properties.description);
+  const form = await findItemByDescription(itemLabel(item));
   invariant(
     form instanceof HTMLFormElement,
     "Expected item form to be an HTMLFormElement",

@@ -38,9 +38,9 @@ test("Each built-in axis and grid form has its own name", async () => {
     "axis-x": "Settings for Axis x",
     "axis-y": "Settings for Axis y",
     "axis-z": "Settings for Axis z",
-    "grid-xy": "Settings for Grid xy",
-    "grid-yz": "Settings for Grid yz",
-    "grid-zx": "Settings for Grid zx",
+    "grid-xy": "Settings for Grid x y",
+    "grid-yz": "Settings for Grid y z",
+    "grid-zx": "Settings for Grid z x",
   };
   await findItemByTestId("axis-x");
   Object.entries(names).forEach(([id, name]) =>

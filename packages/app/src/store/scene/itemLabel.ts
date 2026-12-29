@@ -12,7 +12,8 @@ const itemLabel = (item: MathItem): string => {
     case MathItemType.Axis:
       return `${name} ${item.properties.axis}`;
     case MathItemType.Grid:
-      return `${name} ${item.properties.axes}`;
+      // Spaced, or speech reads the letters as a word: "xy" as "zigh".
+      return `${name} ${[...item.properties.axes].join(" ")}`;
     default:
       return name;
   }
