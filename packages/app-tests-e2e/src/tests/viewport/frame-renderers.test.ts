@@ -5,8 +5,8 @@ import { hideGpu } from "@/utils/hideGpu";
 import { colorfulPixelRatio } from "@/utils/colorfulPixelRatio";
 
 // `/app/frame/:key` draws with three.js unless `?renderer=` names another, and
-// marks the scene `data-scene-ready` once drawn and settled.
-// `frame-render.test.ts` covers MathBox.
+// marks the scene `data-scene-ready` once drawn and settled. Ready too early,
+// a capture would be blank or half drawn.
 
 test("by default it draws three.js, ready once drawn and settled", async ({
   page,
@@ -21,7 +21,7 @@ test("by default it draws three.js, ready once drawn and settled", async ({
   await expect(viewport).toHaveAttribute("data-scene-ready", "true");
   await expect(viewport).toHaveAttribute("data-renderer", "threejs");
   const ready = await viewport.screenshot();
-  // A default explicit surface; an empty scene reads 0 (`frame-render.test.ts`).
+  // A default explicit surface; an empty scene reads 0.
   expect(await colorfulPixelRatio(ready)).toBeGreaterThan(0.1);
   await page.waitForTimeout(500);
   expect((await viewport.screenshot()).equals(ready)).toBe(true);

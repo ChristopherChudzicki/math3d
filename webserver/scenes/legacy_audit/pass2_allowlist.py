@@ -153,8 +153,7 @@ ALLOWLIST: list[Entry] = (
             "A 0 count the translator keeps (its range isn't a literal [a, b], or "
             "it is computed): MathBox's volume rejects it, leaving it unset, and "
             "its voxel allocates `dims.width || 1` etc., so math3d-react and "
-            "math3d-next's MathBox renderer both draw one layer; "
-            + ZERO_SAMPLES_DECISION,
+            "math3d-next both draw one layer; " + ZERO_SAMPLES_DECISION,
             "VECTOR_FIELD",
             next_field,
         )
@@ -218,7 +217,7 @@ ALLOWLIST: list[Entry] = (
             "a complex entry becomes NaN in a point's MathBox array or fails a "
             "vector's `validateVector`; "
             "math3d-next rejects it and draws nothing "
-            "(next:app/src/features/viewport/mathbox/graphics); owner decision "
+            "(next:app/src/features/viewport/spec); owner decision "
             "2026-11-07 (tk-legacy-points-vectors-with-nan-or-complex-coordi-343596)",
             item_type,
             next_field,

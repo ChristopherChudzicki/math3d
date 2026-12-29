@@ -7,8 +7,6 @@ import info from "@iconify-icons/lucide/info";
 import SceneActions from "@/features/sceneActions/SceneActions";
 
 import { RENDERER_SETTING_ID } from "@/services/renderer/focusRendererSetting";
-import { RENDERER_KEYS, RENDERERS } from "@/services/renderer/renderers";
-import { useRenderer } from "@/services/renderer/useRenderer";
 import { useAuthStatus } from "@/services/auth/useAuthStatus";
 import { DISPLAY_AUTH_FLOWS } from "@/config/displayAuthFlows";
 import type { AuthStatus } from "@/services/auth/useAuthStatus";
@@ -26,6 +24,7 @@ import { Menu } from "@/ui/Menu";
 import { OPEN_SCENES_BUTTON_ID } from "@/features/library/constants";
 
 import UserMenu from "@/features/auth/UserMenu";
+import RendererMenuGroup from "./RendererMenuGroup";
 import styles from "./Header.module.css";
 
 const LoginButtons: React.FC<{
@@ -51,7 +50,6 @@ const UserMenuItems: React.FC<{ authStatus: AuthStatus }> = ({
   const { open } = useOverlay();
   const { open: openSignIn } = useSignInDialog();
   const isAuthenticated = authStatus === "authenticated";
-  const { renderer, chooseRenderer } = useRenderer();
   return (
     <>
       {/* Not `!isAuthenticated`: while the me-query is still in flight the
@@ -86,15 +84,7 @@ const UserMenuItems: React.FC<{ authStatus: AuthStatus }> = ({
         Function Reference
       </Menu.LinkItem>
       <Menu.Separator />
-      <Menu.RadioGroup value={renderer} onValueChange={chooseRenderer}>
-        <Menu.GroupLabel>Renderer</Menu.GroupLabel>
-        {RENDERER_KEYS.map((key) => (
-          <Menu.RadioItem key={key} value={key}>
-            {RENDERERS[key].menuLabel}
-          </Menu.RadioItem>
-        ))}
-      </Menu.RadioGroup>
-      <Menu.Separator />
+      <RendererMenuGroup />
       <Menu.Item
         icon={<Icon icon={info} aria-hidden="true" />}
         onClick={() => open("about")}

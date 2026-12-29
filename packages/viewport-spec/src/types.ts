@@ -1,8 +1,7 @@
 /**
  * What each graphic draws, in math-item terms: evaluated positions, RGBA
  * colors, sample callbacks. The app's viewport/spec components read the store
- * and MathScope and produce these; a renderer that draws from specs (three.js)
- * turns them into its own scene, while MathBox reads math items directly.
+ * and MathScope and produce these; a renderer turns them into its own scene.
  *
  * Positions are in math coordinates, as the items evaluate them; only
  * `CameraSpec` is in view coordinates. Pixel quantities (`width`, `size`) are
@@ -14,12 +13,11 @@ import type { AxesRange, Coords } from "./coordinates";
 export type RGBA = [number, number, number, number];
 
 type Common = {
-  /** MathBox-style depth bias. Each renderer has one; their scales are not calibrated against each other. */
+  /** Depth bias, on MathBox's scale. */
   zBias: number;
   /**
    * MathBox squeezes a higher zIndex's depth toward the near plane, so it draws
-   * over lower ones. Other renderers approximate that; see each renderer's
-   * coverage table.
+   * over lower ones. A renderer approximates that; see its coverage table.
    */
   zIndex: number;
 };

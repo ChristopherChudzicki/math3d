@@ -1,22 +1,18 @@
 import React from "react";
 import Button from "@/ui/Button";
-import {
-  DEFAULT_RENDERER,
-  LEGACY_RENDERER,
-} from "@/services/renderer/renderers";
+import { DEFAULT_RENDERER } from "@/services/renderer/renderers";
 import type { Renderer } from "@/services/renderer/renderers";
 import { useSwitchRenderer } from "@/services/renderer/useSwitchRenderer";
 
 /**
- * Says why `renderer` isn't drawing and offers another: the legacy renderer
- * when `renderer` is the default, else the default.
+ * Says why `renderer` isn't drawing and offers the default if it's another. The
+ * button never shows while the default is the only renderer (docs/adr/0015).
  */
 const RendererFallback: React.FC<{ renderer: Renderer; message: string }> = ({
   renderer,
   message,
 }) => {
   const switchRenderer = useSwitchRenderer();
-  const isDefault = renderer === DEFAULT_RENDERER;
   // Centered: an open sidebar covers the viewport's left edge.
   return (
     <div
@@ -32,15 +28,11 @@ const RendererFallback: React.FC<{ renderer: Renderer; message: string }> = ({
       <p role="alert" style={{ margin: 0 }}>
         {message}
       </p>
-      <Button
-        onClick={() =>
-          switchRenderer(isDefault ? LEGACY_RENDERER : DEFAULT_RENDERER)
-        }
-      >
-        {isDefault
-          ? "Switch to the legacy renderer"
-          : "Switch to the default renderer"}
-      </Button>
+      {renderer === DEFAULT_RENDERER ? null : (
+        <Button onClick={() => switchRenderer(DEFAULT_RENDERER)}>
+          Switch to the default renderer
+        </Button>
+      )}
     </div>
   );
 };

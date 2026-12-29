@@ -4,7 +4,8 @@ Derived independently of the legacy translator, from the two apps' runtime
 code. Citations use two roots:
 
 - ``react:`` is ``math3d-react/client/src/`` (``react-nm:`` its ``node_modules/``)
-- ``next:`` is ``math3d-next/packages/``
+- ``next:`` is ``math3d-next/packages/``; its ``viewport/mathbox/`` files are
+  not on ``main``, so read them at commit e4c973b0
 
 An expectation's ``path`` is dotted under the next item's ``properties``,
 with list indices as ints. A ``NeedsEval`` may sit on a subtree path (e.g.

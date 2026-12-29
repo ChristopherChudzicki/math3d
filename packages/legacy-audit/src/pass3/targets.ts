@@ -37,7 +37,6 @@ export const TARGETS: Record<string, Target> = {
     error: '#mathbox[data-scene-error="true"]',
   },
   "next:threejs": nextTarget("renderer=threejs"),
-  "next:mathbox": nextTarget("renderer=mathbox"),
 };
 
 export const DEFAULT_TARGETS = ["react", "next:threejs"];

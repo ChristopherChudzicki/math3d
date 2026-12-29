@@ -6,6 +6,8 @@ import {
   act,
   renderTestApp,
   screen,
+  SECOND_RENDERER,
+  registerSecondRenderer,
   storeRendererPreference,
   userWaits,
   waitFor,
@@ -93,7 +95,8 @@ test("a missing scene neither alerts nor redirects (silent 404)", async () => {
 });
 
 test("without ?renderer it draws three.js, whatever the stored preference", async () => {
-  storeRendererPreference("mathbox");
+  registerSecondRenderer();
+  storeRendererPreference(SECOND_RENDERER);
   const scene = new SceneBuilder();
   await seedDb.withScene(scene.json());
 
@@ -102,18 +105,6 @@ test("without ?renderer it draws three.js, whatever the stored preference", asyn
   expect(await screen.findByTestId("scene")).toHaveAttribute(
     "data-renderer",
     "threejs",
-  );
-});
-
-test("?renderer=mathbox draws MathBox", async () => {
-  const scene = new SceneBuilder();
-  await seedDb.withScene(scene.json());
-
-  await renderTestApp(`/app/frame/${scene.key}?renderer=mathbox`);
-
-  expect(await screen.findByTestId("scene")).toHaveAttribute(
-    "data-renderer",
-    "mathbox",
   );
 });
 

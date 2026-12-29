@@ -16,7 +16,7 @@ const Z_INDEX = `approximate: draws over lower ones as in MathBox, but ${Z_INDEX
 const GRID_OPACITY = `approximate: by default, a translucent surface tints the gridlines behind it, its own far ones too, where MathBox hides them; ${ORDERED}, they are hidden as in MathBox`;
 
 const TICKS_FOLLOW_AXIS =
-  "ticks take the axis's opacity, zBias and zIndex; math3d's MathBox draws them opaque at zBias and zIndex 0";
+  "ticks take the axis's opacity, zBias and zIndex; math3d-react draws them opaque at zBias and zIndex 0";
 
 const SHADED =
   "approximate: by default glossy, brighter than MathBox with a white highlight; with ?gloss=0, lit as in MathBox";

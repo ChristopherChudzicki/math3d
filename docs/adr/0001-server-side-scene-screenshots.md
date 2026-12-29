@@ -8,7 +8,7 @@ Math3d is a client-rendered SPA with no server-side rendering of scenes. Several
 features want a **preview image** of a scene: social unfurls (Open Graph),
 thumbnail lists of a user's saved scenes, and curated example galleries.
 
-Scenes draw in MathBox/WebGL in the browser, so the only faithful preview is a
+Scenes draw in WebGL in the browser, so the only faithful preview is a
 real browser screenshot. A "still mode"[^still-mode] makes a scene
 deterministically "done," so the screenshot is reproducible.
 
@@ -50,7 +50,7 @@ Treat server-side scene rendering as a **general primitive**, not an OG feature:
 
 ## Alternatives considered
 
-- **DOM/SVG OG generators** (`@vercel/og`, Satori): cannot render MathBox/WebGL.
+- **DOM/SVG OG generators** (`@vercel/og`, Satori): cannot render WebGL.
   Rejected.
 
 [^miss-ttl]:
@@ -58,5 +58,5 @@ Treat server-side scene rendering as a **general primitive**, not an OG feature:
     `max-age=60`, so the real image replaces it promptly once rendered.
 
 [^still-mode]:
-    The app calls `mathbox.stop()` once the scene signals
-    `data-scene-ready`.
+    The scene sets `data-scene-ready` once it is drawn and nothing more will
+    change ([ADR-0009](0009-renderer-neutral-viewport-spec.md)).

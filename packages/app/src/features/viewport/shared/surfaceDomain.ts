@@ -34,7 +34,7 @@ const domainMap = (domain: SurfaceDomain) => {
     { first: number; low: number; high: number }
   >();
   // Range functions run at the first sample that needs them, never while the
-  // map is built: both renderers build it during render.
+  // map is built: the spec producer builds it during render.
   return (U: number, V: number): Range => {
     let column = columns.get(U);
     if (!column) {

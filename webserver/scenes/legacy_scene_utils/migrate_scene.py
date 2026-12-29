@@ -175,7 +175,7 @@ def _translate_items(
     item_order["main"] = item_order["root"]
     del item_order["root"]
 
-    # In mathbox-react, if a folder has 100% default settings, the item won't
+    # In math3d-react, if a folder has 100% default settings, the item won't
     # even exist in the dehydrated folder data, only in item_order.
     for folder_id in item_order["main"]:
         if folder_id not in {item["id"] for item in items}:
@@ -188,7 +188,7 @@ def _translate_items(
                 ).model_dump(mode="json")
             )
 
-    # Mathbox-react can have orphaned folders in the item_order that don't
+    # math3d-react can have orphaned folders in the item_order that don't
     # exist in the main tree. This seems to happen if you add then delete a
     # folder. Let's remove them.
     for folder_id in list(item_order):

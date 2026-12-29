@@ -64,7 +64,7 @@ test("build default OG image", async ({ page, prepareScene }) => {
   );
   const raw = await page.getByTestId("scene").screenshot();
 
-  // `data-scene-ready` is a wall-clock quiescence heuristic, not a hard paint
+  // `data-scene-ready` is the renderer's own settle signal, not a hard paint
   // guarantee, and this asset ships to production — so verify the torus actually
   // drew before we trim and compose. A blank or axes/grid-only capture (gray
   // lines carry ~0 chroma) reads ~0; the fully-rendered torus + helix fills

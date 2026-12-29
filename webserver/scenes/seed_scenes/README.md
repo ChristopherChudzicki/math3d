@@ -1,7 +1,7 @@
 # Seed scenes
 
 Scenes committed as JSON and loaded into any database by key. `qa/` holds one
-scene per graphical feature for checking the renderers against each other;
+scene per graphical feature for checking what a renderer draws;
 `examples/` holds the Examples list.
 
 ## Short version
@@ -18,9 +18,7 @@ scene per graphical feature for checking the renderers against each other;
   current one, `--delay` seconds apart (default 30), so a full load can take
   several minutes. The scenes are saved before the first request. If the run is
   cut short or a request fails, run it again: it requests only what is missing.
-- Open a scene at `http://math3d.localhost:3000/<key>`. To compare renderers,
-  open the same key in two tabs, one with `?renderer=mathbox` and one
-  without (three.js).
+- Open a scene at `http://math3d.localhost:3000/<key>`.
 
 ## File format
 

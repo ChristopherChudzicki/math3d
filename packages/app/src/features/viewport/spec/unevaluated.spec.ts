@@ -1,13 +1,6 @@
-import React from "react";
 import { vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import { Provider } from "react-redux";
-import invariant from "tiny-invariant";
 import { SceneBuilder } from "@math3d/mock-api";
-import { isMathGraphic } from "@math3d/mathitem-configs";
-import { getStore } from "@/store/store";
-import { actions } from "@/store/scene/state/scene.slice";
-import { Graphic } from "./Graphic";
+import { collectGraphicSpecs } from "@/test_util/renderGraphicSpec";
 
 type Folder = ReturnType<SceneBuilder["folder"]>;
 
@@ -76,30 +69,16 @@ const cases = [
   },
 ];
 
-test.each(cases)(
-  "a graphic draws nothing until $name evaluate",
-  async ({ add }) => {
-    const scene = new SceneBuilder();
-    const folder = scene.folder();
-    add(folder, "good", true);
-    add(folder, "bad", false);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-    const graphic = (id: string) => {
-      const item = scene.items.find((x) => x.id === id);
-      invariant(item && isMathGraphic(item));
-      return <Graphic item={item} />;
-    };
-    render(
-      <Provider store={store}>
-        <div data-testid="good">{graphic("good")}</div>
-        <div data-testid="bad">{graphic("bad")}</div>
-      </Provider>,
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId("good")).not.toBeEmptyDOMElement(),
-    );
-    expect(screen.getByTestId("bad")).toBeEmptyDOMElement();
-  },
-);
+test.each(cases)("a graphic draws nothing until $name evaluate", ({ add }) => {
+  // Validation warns about the NaN coordinates.
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const scene = new SceneBuilder();
+  const folder = scene.folder();
+  add(folder, "good", true);
+  add(folder, "bad", false);
+
+  const { good, bad } = collectGraphicSpecs(scene, ["good", "bad"]);
+
+  expect(good).toBeTruthy();
+  expect(bad ?? null).toBeNull();
+});

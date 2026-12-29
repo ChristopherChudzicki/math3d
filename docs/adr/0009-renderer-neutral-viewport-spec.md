@@ -4,16 +4,13 @@
 
 ## Context
 
-MathBox reads math items from the store inside its own React tree. The
-three.js renderer is its own workspace, with a different `three` than
-`mathbox-react` allows, and so can't import `app` at all. It needs the scene
-as plain data.
+The three.js renderer is its own workspace, and so can't import `app` at all.
+It needs the scene as plain data.
 
 ## Decision
 
-**A renderer that can't read the store draws from a `ViewportSpec` and
-reports back through `ViewportHooks`, both types in
-`@math3d/viewport-spec`.**
+**A renderer draws from a `ViewportSpec` and reports back through
+`ViewportHooks`, both types in `@math3d/viewport-spec`.**
 
 - `@math3d/viewport-spec` holds types only (`ViewportSpec`, `ViewportHooks`,
   `GraphicSpec`, `CameraSpec`, `RGBA`, `Coords`, `AxesRange`): no runtime
@@ -46,19 +43,14 @@ reports back through `ViewportHooks`, both types in
 - **The scene container (`data-testid="scene"`) says what drew and whether
   it settled:** `data-renderer`, and `data-scene-ready="true"` once
   settled. three.js sets it from `onReady` and adds `data-scene-error`
-  (`unsupported`, or `error` after a render error) when it can't draw.
-  MathBox sets `data-scene-ready` from its own warmup drain, and
-  `data-scene-error="error"` when it throws, as it does without WebGL.
-  three.js's canvas adds `data-backend` (`webgpu` or `webgl2`).
-- How each renderer settles:
-  - MathBox: its warmup queue has stayed empty for 500 ms, or after 300
-    frames (`mathbox/stillReadiness.ts`).
-  - three.js: the animation frame after a draw has no redraw pending, once
-    the `ResizeObserver` has reported (`renderer-three/src/settle.ts`); its
-    first report can come frames after the first draw, and its resize
-    redraws.
-  - Ready holds for one scene load; a late `onReady` from a replaced load is
-    ignored (`shared/useLoadFlag.ts`).
+  (`unsupported`, or `error` after a render error) when it can't draw. Its
+  canvas adds `data-backend` (`webgpu` or `webgl2`).
+- three.js has settled when the animation frame after a draw has no redraw
+  pending, once the `ResizeObserver` has reported
+  (`renderer-three/src/settle.ts`); its first report can come frames after
+  the first draw, and its resize redraws.
+- Ready holds for one scene load; a late `onReady` from a replaced load is
+  ignored (`shared/useLoadFlag.ts`).
 - **`/app/frame/:sceneKey` draws with `?renderer=`, the default renderer
   without it**, and never reads the stored preference. A renderer marks the
   page failed when it can't draw, and an unknown `?renderer=` sets
@@ -86,32 +78,31 @@ reports back through `ViewportHooks`, both types in
   the 60° perspective view shows there: visible height
   2 × |position − target| × tan(30°). A renderer that zooms it by a factor
   (three.js's `OrbitControls` does) reports the zoom as distance, and nothing
-  behind the stored position is clipped (MathBox gets this from its ×40
-  dolly, three.js from a near plane far behind the camera).
+  behind the stored position is clipped (three.js gets this from a near plane
+  far behind the camera).
 - Coverage tables, one per renderer, live in `app`
   (`features/viewport/<renderer>/coverage.ts`).
 
 ### The renderer list
 
-`services/renderer/renderers.ts` lists the renderers, keyed `threejs`
-(`DEFAULT_RENDERER`) and `mathbox` (`LEGACY_RENDERER`,
-[ADR-0010](0010-three-js-default-renderer.md)), each with its library name,
-menu label and pill description. The keys are the `?renderer=` values and
-the stored preference; the account menu's "Renderer" radio group and
-`RendererPill` read the list, and `RendererFallback` offers the legacy
-renderer when the default can't draw. The shared tier can't import
-viewports, so `MainPage` and `FramePage` map each key to its viewport in a
+`services/renderer/renderers.ts` lists the renderers, today only `threejs`
+(`DEFAULT_RENDERER`, [ADR-0015](0015-remove-mathbox.md)), each with its
+library name, menu label and pill description. The keys are the `?renderer=`
+values and the stored preference. The account menu's "Renderer" radio group
+(`RendererMenuGroup`) shows once two are listed, `RendererPill` names a
+renderer that isn't the default, and `RendererFallback` offers the default
+when another can't draw. The shared tier can't import viewports, so
+`MainPage` and `FramePage` map each key to its viewport in a
 `Record<Renderer, …>`, which fails typecheck until a new key has one.
 
-Each renderer's library loads on first use, so the main bundle carries
-neither: each viewport (`three/ThreeViewport`, `mathbox/Viewport`) is a shell
-around one `React.lazy`, inside `shared/ViewportShell`.
+A renderer's library loads on first use, so the main bundle doesn't carry it:
+its viewport (`three/ThreeViewport`) is a shell around one `React.lazy`,
+inside `shared/ViewportShell`.
 
 ### `@math3d/renderer-three`
 
-The three.js renderer is the `packages/renderer-three` workspace, with its
-own `three` and `@types/three` (Yarn nests them under the workspace; the
-app's root copy is MathBox's `three@0.147`). It exports a React `Viewport`
+The three.js renderer is the `packages/renderer-three` workspace, the only
+one that depends on `three`. It exports a React `Viewport`
 taking a `ViewportSpec`, `ViewportHooks`, `forceWebGL` and `transparency`,
 and is built on `WebGPURenderer` (`three/webgpu`), which falls back to WebGL2
 by itself.
@@ -447,23 +438,18 @@ with zones written by hand in `packages/app/.eslintrc.cjs`:
   swap. Tick and gridline values count as math-item terms: `spec/ticks.ts`
   (MathBox's `linear`) computes them into `AxisSpec` and `GridSpec`, and
   each renderer formats tick labels itself.
-- Only `mathbox/` imports a renderer package (`three`, `mathbox*`; a
-  `no-restricted-imports` group), and `src/app` imports nothing there but
-  `Viewport`. The path zones above check folders only. In `app`, `three` is
-  MathBox's copy, so three.js code goes in `@math3d/renderer-three`.
-- The renderer folders (`mathbox/`, `three/`) don't import each
-  other; common code moves to `shared/` or `spec/`.
+- No file in `app` imports a renderer's library (`three`; a
+  `no-restricted-imports` group): it stays in the renderer's own package. The
+  path zones above check folders only.
+- The renderer folders (today only `three/`) don't import each other; common
+  code moves to `shared/` or `spec/`.
 
 ## Consequences
 
 - A new renderer draws from `useViewportSpec`'s output and reports camera
   moves to its `onCameraMove`; what else touches the store (fallback on
-  `onUnsupported`) stays in its `app` glue. Adding one touches the renderer
-  list, `MainPage`'s map and the lint zones.
-- While MathBox stays, the app ships two copies of `three`, one in each
-  renderer's chunk. A session that draws with both loads both, and three.js
-  logs "Multiple instances of Three.js being imported".
-- MathBox stays outside the contract while it reads math items directly.
+  `onUnsupported`) stays in its `app` glue.
+  [ADR-0015](0015-remove-mathbox.md#adding-a-renderer) lists the steps for adding one.
 - In three.js, an item draws as one block: none of its parts can go between
   another item's parts. MathBox is the same, since math3d gives every part of
   an item one `zOrder`.

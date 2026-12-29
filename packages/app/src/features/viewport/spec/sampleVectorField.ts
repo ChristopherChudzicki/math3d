@@ -1,7 +1,7 @@
 import type { AxesRange, Coords } from "@math3d/viewport-spec";
 
-// As math3d's MathBox Volume places them: a count below 1 samples once, at
-// the start of its range; a count of 1 sits at the midpoint.
+// A count below 1 samples once, at the start of its range; a count of 1 sits
+// at the midpoint.
 const axisSamples = ([min, max]: [number, number], n: number): number[] => {
   if (n < 1) return [min];
   if (n === 1) return [(min + max) / 2];
@@ -9,7 +9,7 @@ const axisSamples = ([min, max]: [number, number], n: number): number[] => {
 };
 
 /**
- * One `[tail, head]` per grid point, x fastest (as `MB.Volume` emits), with
+ * One `[tail, head]` per grid point, x fastest, with
  * `head = tail + scale · expr(tail)`. `values`, when given, is `expr` over
  * columns of points: one array per component, or `undefined` to decline.
  */

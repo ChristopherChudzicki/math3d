@@ -39,37 +39,22 @@ const noParentImports = {
   message: "Import from outside this folder with an @/ path.",
 };
 
-// The path zones below keep renderer folders out of spec/ and shared/; this
-// keeps renderer packages out (docs/adr/0009).
+// A renderer's library stays in the renderer's own package, which loads
+// lazily, so it never reaches the main bundle (docs/adr/0009).
 // Anchored: a bare "three" would also match the @/…/viewport/three folder.
-const RENDERER_PACKAGES = ["/three", "/three/*", "/mathbox*"];
-const noRendererPackages = {
-  group: RENDERER_PACKAGES,
+const rendererLibraries = {
+  group: ["/three", "/three/*"],
   message:
-    "viewport/spec and viewport/shared are renderer-neutral; renderer code goes in its own folder.",
-};
-// `three` here is MathBox's copy; @math3d/renderer-three carries its own.
-const threeAdapter = {
-  group: RENDERER_PACKAGES,
-  message:
-    "viewport/three is a thin adapter; three.js code goes in @math3d/renderer-three.",
+    "A renderer's library is imported only in its own package (three.js: @math3d/renderer-three).",
 };
 
-// MathBox and its `three` load only inside viewport/mathbox, behind the
-// React.lazy in mathbox/Viewport, so they never reach the main bundle.
-const mathboxPackages = {
-  group: RENDERER_PACKAGES,
-  message:
-    "Import three/mathbox* only in viewport/mathbox; elsewhere they land in the main bundle. three.js code goes in @math3d/renderer-three.",
-};
-
-// The three.js renderer stays behind the one React.lazy in
-// three/ThreeViewport, so it never reaches the main bundle. A dynamic
-// import() is not checked by this rule.
-const rendererThree = {
+// A renderer's package stays behind the one React.lazy in its viewport, so it
+// never reaches the main bundle. A dynamic import() is not checked by this
+// rule.
+const rendererPackages = {
   group: ["@math3d/renderer-three"],
   message:
-    "@math3d/renderer-three loads only through three/ThreeViewport (React.lazy).",
+    "A renderer's package loads only through its viewport's React.lazy (three.js: three/ThreeViewport).",
 };
 
 // A read of route state throws off that route (`getRouteApi`'s hooks, or a
@@ -96,15 +81,14 @@ const restrictedImports = ({
   allowBaseUi = false,
   allowParentImports = false,
   allowRouteReads = false,
-  rendererPackages = mathboxPackages,
 } = {}) => ({
   paths: [iconifyOnline, ...(allowRouteReads ? [] : [routeReads])],
   patterns: [
     ...(allowBaseUi ? [] : [baseUi]),
     noMui,
     ...(allowParentImports ? [] : [noParentImports]),
-    rendererThree,
-    ...(rendererPackages ? [rendererPackages] : []),
+    rendererPackages,
+    rendererLibraries,
   ],
 });
 
@@ -112,7 +96,7 @@ const restrictedImports = ({
 const ROUTE_MODULES = ["routes", "routeTree.gen.ts", "router.ts"];
 
 const VIEWPORT = "./src/features/viewport";
-const RENDERER_DIRS = ["mathbox", "three"];
+const RENDERER_DIRS = ["three"];
 
 const layoutZones = [
   ...features.map((feature) => ({
@@ -166,19 +150,11 @@ const layoutZones = [
   },
   ...RENDERER_DIRS.map((dir) => ({
     target: `${VIEWPORT}/${dir}`,
-    from: RENDERER_DIRS.filter((other) => other !== dir).map(
-      (other) => `${VIEWPORT}/${other}`,
-    ),
+    from: VIEWPORT,
+    except: [`./${dir}`, "./shared", "./spec"],
     message:
       "The renderers don't import each other; share code via shared/ or spec/.",
   })),
-  {
-    target: "./src/app",
-    from: `${VIEWPORT}/mathbox`,
-    except: ["./Viewport.tsx"],
-    message:
-      "Import the MathBox viewport from mathbox/Viewport; anything else in mathbox/ pulls MathBox into the main bundle.",
-  },
   {
     target: `${VIEWPORT}/shared`,
     from: VIEWPORT,
@@ -260,36 +236,6 @@ module.exports = {
         "no-restricted-imports": [
           "error",
           restrictedImports({ allowBaseUi: true }),
-        ],
-      },
-    },
-    {
-      files: [
-        "src/features/viewport/spec/**",
-        "src/features/viewport/shared/**",
-      ],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          restrictedImports({ rendererPackages: noRendererPackages }),
-        ],
-      },
-    },
-    {
-      files: ["src/features/viewport/three/**"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          restrictedImports({ rendererPackages: threeAdapter }),
-        ],
-      },
-    },
-    {
-      files: ["src/features/viewport/mathbox/**"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          restrictedImports({ rendererPackages: null }),
         ],
       },
     },

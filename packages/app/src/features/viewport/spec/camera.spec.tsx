@@ -73,11 +73,20 @@ test.each(["rotate", "pan", "zoom"] as const)(
   },
 );
 
-test("a relative camera position is a fraction of the axes' scale", () => {
-  const scene = new SceneBuilder().camera({
-    useRelative: "true",
-    position: String.raw`\left[1,1,1\right]`,
-  });
-  const { result } = renderCameraSpec(scene, sceneCamera(scene));
-  expect(result.current.camera.position).toEqual(scale);
-});
+test.each([
+  { useRelative: false, position: [0.2, -0.4, 0.2], target: [-0.1, 1.2, 0.6] },
+  { useRelative: true, position: [1, -2, 1], target: [-0.5, 6, 3] },
+])(
+  "converts the stored position and target to view coordinates (useRelative $useRelative)",
+  ({ useRelative, position, target }) => {
+    const scene = new SceneBuilder().camera({
+      useRelative: String(useRelative),
+      position: String.raw`\left[1,-1,2\right]`,
+      target: String.raw`\left[-0.5,3,6\right]`,
+    });
+    const { result } = renderCameraSpec(scene, sceneCamera(scene));
+    const { camera } = result.current;
+    expect(camera.position).toEqual(position.map((x) => expect.closeTo(x)));
+    expect(camera.target).toEqual(target.map((x) => expect.closeTo(x)));
+  },
+);

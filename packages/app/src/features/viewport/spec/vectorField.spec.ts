@@ -52,7 +52,7 @@ test("a missing sample count samples once, at the range minimum", () => {
   expect(warn).toHaveBeenCalled();
 });
 
-test("without an evaluated scale, arrows are scaled by 0.5 as in MathBox", () => {
+test("without an evaluated scale, arrows are drawn at scale 1", () => {
   // An empty scale fails validation, which warns.
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const scene = new SceneBuilder();
@@ -66,7 +66,7 @@ test("without an evaluated scale, arrows are scaled by 0.5 as in MathBox", () =>
   // The default field is [y, -x, 0]/√(x² + y²); at (-5, 0, 0) that is [0, 1, 0].
   expect(spec.paths[0]).toEqual([
     [-5, 0, 0],
-    [-5, 0.5, 0],
+    [-5, 1, 0],
   ]);
   expect(warn).toHaveBeenCalled();
 });

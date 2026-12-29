@@ -1,6 +1,6 @@
 # 0010 — three.js as the default renderer
 
-**Status:** Accepted
+**Status:** Superseded by [0015](0015-remove-mathbox.md)
 
 ## Context
 

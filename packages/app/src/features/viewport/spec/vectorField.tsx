@@ -31,8 +31,8 @@ const VectorField: SpecComponent<MIT.VectorField> = ({ item }) => {
     samples1,
     samples2,
     samples3,
-    // MathBox's VectorField falls back to 0.5, not the item config's 1.
-    scale = 0.5,
+    // The item config's default, for a scene loaded with no valid scale.
+    scale = 1,
   } = useMathItemResults(scope, item, PROPS);
   const style = useLineStyle(scope, item, 2);
   // Apart from the style memo so a style-only change doesn't sample the
@@ -42,7 +42,7 @@ const VectorField: SpecComponent<MIT.VectorField> = ({ item }) => {
     // called again until reset, and an earlier fault isn't about these samples.
     resetSampleFault(expr);
     if (!visible || !expr || !domain) return null;
-    // MathBox rounds sample counts; a missing count acts as 0.
+    // Sample counts are rounded; a missing count acts as 0.
     const samples = [samples1, samples2, samples3].map((n) =>
       Math.round(n ?? 0),
     ) as [number, number, number];
