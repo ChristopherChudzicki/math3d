@@ -11,7 +11,11 @@ import {
   Active,
   Over,
   Data,
+  useDndContext,
   useDroppable,
+  CollisionDetection,
+  closestCenter,
+  rectIntersection,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -27,13 +31,22 @@ import PointerSensor from "./PointerSensor";
 import KeyboardSensor from "./KeyboardSensor";
 import isDraggableElement from "./isDraggableElement";
 
+/** Whether the dragged item has a different `type`; false if none is given. */
+const useIsOtherTypeDragged = (type?: string) => {
+  const { active } = useDndContext();
+  return !!active && !!type && active.data.current?.type !== type;
+};
+
 interface SortableItemProps {
   id: UniqueIdentifier;
   /** Accessible name of the item, announced when its drag wrapper has focus. */
   label: string;
-  data?: Data;
+  /** If set, only items of the same type can be dropped at its place. */
+  type?: string;
   /** A disabled item can't be dragged, and its wrapper is a plain element. */
   disabled?: boolean;
+  /** Dragged items ignore it: they can't be dropped at its place. */
+  noDrop?: boolean;
   draggingClassName?: string;
   className?: string;
   children?: React.ReactNode;
@@ -42,6 +55,8 @@ interface SortableItemProps {
 
 const SortableItem: React.FC<SortableItemProps> = (props) => {
   const { as: Component = "div", draggingClassName, className } = props;
+  const { type } = props;
+  const isOtherTypeDragged = useIsOtherTypeDragged(type);
   const {
     isDragging,
     attributes,
@@ -51,8 +66,11 @@ const SortableItem: React.FC<SortableItemProps> = (props) => {
     transition,
   } = useSortable({
     id: props.id,
-    data: props.data,
-    disabled: props.disabled,
+    data: { type },
+    disabled: {
+      draggable: props.disabled,
+      droppable: props.noDrop || isOtherTypeDragged,
+    },
     // dnd-kit's default is "button", and WebKit leaves a button's descendants
     // out of the accessibility tree: Safari's screen readers would find none of
     // the controls inside the item.
@@ -138,6 +156,24 @@ const dropAnimationConfig: DropAnimation = {
   }),
 };
 
+/**
+ * The target under the dragged box or, when it's over none, the nearest one
+ * directly above or below. Off to the side of them all there is no target, so
+ * a drop there changes nothing.
+ */
+const detectCollisions: CollisionDetection = (args) => {
+  const collisions = rectIntersection(args);
+  if (collisions.length > 0) return collisions;
+  const { left, right } = args.collisionRect;
+  return closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter(({ id }) => {
+      const rect = args.droppableRects.get(id);
+      return !!rect && rect.left < right && rect.right > left;
+    }),
+  });
+};
+
 const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
   children,
   renderActive,
@@ -182,14 +218,24 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
     },
     [onDragEnd],
   );
+  const handleDragCancel: OnDragCancel = useCallback(
+    (event) => {
+      setActiveItemId(null);
+      if (onDragCancel) {
+        onDragCancel(event);
+      }
+    },
+    [onDragCancel],
+  );
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={detectCollisions}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragMove={onDragMove}
       onDragOver={onDragOver}
-      onDragCancel={onDragCancel}
+      onDragCancel={handleDragCancel}
     >
       {children}
       <DragOverlay dropAnimation={dropAnimationConfig}>
@@ -205,6 +251,9 @@ interface DroppableAreaProps {
   children: React.ReactNode;
   className?: string;
   noDrag?: boolean;
+  noDrop?: boolean;
+  /** Only items of this `type` can be dropped here. */
+  accepts?: string;
 }
 
 const DroppableArea: React.FC<DroppableAreaProps> = ({
@@ -213,8 +262,15 @@ const DroppableArea: React.FC<DroppableAreaProps> = ({
   id,
   className,
   noDrag,
+  noDrop,
+  accepts,
 }) => {
-  const { setNodeRef } = useDroppable({ id, data });
+  const isOtherTypeDragged = useIsOtherTypeDragged(accepts);
+  const { setNodeRef } = useDroppable({
+    id,
+    data,
+    disabled: noDrop || isOtherTypeDragged,
+  });
   return (
     <div data-dndkit-no-drag={noDrag} className={className} ref={setNodeRef}>
       {children}
