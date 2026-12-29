@@ -13,6 +13,9 @@ import {
   Data,
   useDndContext,
   useDroppable,
+  CollisionDetection,
+  closestCenter,
+  rectIntersection,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -153,6 +156,24 @@ const dropAnimationConfig: DropAnimation = {
   }),
 };
 
+/**
+ * The target under the dragged box or, when it's over none, the nearest one
+ * directly above or below. Off to the side of them all there is no target, so
+ * a drop there changes nothing.
+ */
+const detectCollisions: CollisionDetection = (args) => {
+  const collisions = rectIntersection(args);
+  if (collisions.length > 0) return collisions;
+  const { left, right } = args.collisionRect;
+  return closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter(({ id }) => {
+      const rect = args.droppableRects.get(id);
+      return !!rect && rect.left < right && rect.right > left;
+    }),
+  });
+};
+
 const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
   children,
   renderActive,
@@ -209,6 +230,7 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={detectCollisions}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragMove={onDragMove}

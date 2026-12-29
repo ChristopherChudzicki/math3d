@@ -217,6 +217,41 @@ test("Items can be reordered below a collapsed folder", async ({
   });
 });
 
+[
+  {
+    name: "An item",
+    source: ["F3", "P3a"],
+    target: ["F3", "P3b"],
+    expected: "F1 P1a P1b F2 P2a P2b F3 P3b P3a",
+  },
+  {
+    name: "An item from another folder",
+    source: ["F2", "P2a"],
+    target: ["F3", "P3b"],
+    expected: "F1 P1a P1b F2 P2b F3 P3a P3b P2a",
+  },
+  {
+    name: "A folder",
+    source: ["F1"],
+    target: ["F3"],
+    expected: "F2 P2a P2b F3 P3a P3b F1 P1a P1b",
+  },
+].forEach(({ name, source, target, expected }) => {
+  test(`${name} dropped below the end of the list goes to the end`, async ({
+    page,
+  }) => {
+    await page.goto(`/${key}`);
+    const last = getItem(page, target[0], target[1]);
+    await last.waitFor();
+    const { height = 0 } = (await last.boundingBox()) ?? {};
+    await drag(page, getItem(page, source[0], source[1]), last, {
+      // Its box is wholly below the last one.
+      targetOffset: { x: 100, y: height + 30 },
+    });
+    expect(await getAllItemDescriptions(page)).toEqual(expected.split(" "));
+  });
+});
+
 test("An item dropped away from the list stays where it was", async ({
   page,
 }) => {
