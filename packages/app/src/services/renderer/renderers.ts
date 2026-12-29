@@ -1,8 +1,11 @@
 /**
  * The viewport renderers, in menu order. Each key is a `?renderer=` value and
  * a stored preference. `name` is the library, as the pill shows it;
- * `description` completes the pill's "You're using …". The menu offers a
- * choice only when there are two or more (docs/adr/0015).
+ * `description` completes the pill's "You're using …".
+ *
+ * One is listed today; the list, `?renderer=`, the stored preference and the
+ * controls for choosing are kept so another can be added (docs/adr/0015 has
+ * the steps).
  */
 const RENDERERS = {
   threejs: {

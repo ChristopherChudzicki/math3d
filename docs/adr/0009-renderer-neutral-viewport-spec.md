@@ -449,7 +449,7 @@ with zones written by hand in `packages/app/.eslintrc.cjs`:
 - A new renderer draws from `useViewportSpec`'s output and reports camera
   moves to its `onCameraMove`; what else touches the store (fallback on
   `onUnsupported`) stays in its `app` glue.
-  [ADR-0015](0015-remove-mathbox.md) lists the steps for adding one.
+  [ADR-0015](0015-remove-mathbox.md#adding-a-renderer) lists the steps for adding one.
 - In three.js, an item draws as one block: none of its parts can go between
   another item's parts. MathBox is the same, since math3d gives every part of
   an item one `zOrder`.

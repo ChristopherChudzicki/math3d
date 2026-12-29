@@ -28,7 +28,7 @@ Like production, the dev environment serves the frontend and API from separate s
 - **Frontend**: http://math3d.localhost:3000
 - **API**: http://api.math3d.localhost:8000
 
-Scenes draw with three.js, behind a boundary that lets the app have more than one renderer ([ADR-0015](docs/adr/0015-remove-mathbox.md), [ADR-0009](docs/adr/0009-renderer-neutral-viewport-spec.md)).
+Scenes draw with three.js, behind a boundary that lets the app have more than one renderer ([ADR-0009](docs/adr/0009-renderer-neutral-viewport-spec.md); [how to add one](docs/adr/0015-remove-mathbox.md#adding-a-renderer)).
 
 ### Signing in during development
 

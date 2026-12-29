@@ -9,7 +9,8 @@ import * as styles from "./RendererPill.module.css";
 
 /**
  * Names a non-default renderer, with a popover that switches back to the
- * default.
+ * default. Shows nothing while the default is the only renderer
+ * (docs/adr/0015).
  */
 const RendererPill: React.FC = () => {
   const { renderer } = useRenderer();

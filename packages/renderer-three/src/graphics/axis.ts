@@ -19,12 +19,17 @@ const TICK_DIRECTION: Record<AxisSpec["axis"], Coords> = {
   z: [0, 1, 0],
 };
 
-/** Below the axis, or right of z. */
+/**
+ * Below the axis, or right of z: where math3d-react's tick labels land. Its
+ * offsets, `[0, -20]` and `[20, 0]` for z, convert as in docs/adr/0009,
+ * "Drawing marks".
+ */
 const tickLabelStyle = (axis: AxisSpec["axis"]): LabelStyle => ({
   weight: "normal",
   offset: axis === "z" ? [13, -3] : [0, -16],
 });
 
+/** Nearer the axis than math3d-react's, which would convert to 24. */
 const END_LABEL_STYLE: LabelStyle = { weight: "normal", offset: [0, 17] };
 
 /** An axis line, its ticks and their labels, and its end label. */

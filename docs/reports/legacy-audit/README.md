@@ -93,7 +93,7 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
 
 Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3d-next (`/app/frame/<key>?renderer=…`), diffs each math3d-next target against math3d-react, and routes the pairs for review. The diff only orders the queue; a reviewer decides. Code: `packages/legacy-audit/src/pass3/`.
 
-- **Targets:** `react` (the baseline), `next:threejs` (by default; with order-independent transparency and glossy shading on, as math3d-next will ship) and `next:mathbox` (opt-in).
+- **Targets:** `react` (the baseline) and `next:threejs` (with order-independent transparency and glossy shading on, as math3d-next will ship).
 - **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters. The seeded draw is over every scene, so a snapshot that gains scenes draws a different 300; `--keys-from <earlier sample.json>` keeps an earlier run's keys and groups instead, so two runs compare the same scenes.
 - **Tags** (`tags.ts`), read from each scene's items:
 

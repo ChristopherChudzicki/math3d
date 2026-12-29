@@ -4,7 +4,10 @@ import { DEFAULT_RENDERER } from "@/services/renderer/renderers";
 import type { Renderer } from "@/services/renderer/renderers";
 import { useSwitchRenderer } from "@/services/renderer/useSwitchRenderer";
 
-/** Says why `renderer` isn't drawing and offers the default if it's another. */
+/**
+ * Says why `renderer` isn't drawing and offers the default if it's another. The
+ * button never shows while the default is the only renderer (docs/adr/0015).
+ */
 const RendererFallback: React.FC<{ renderer: Renderer; message: string }> = ({
   renderer,
   message,

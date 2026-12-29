@@ -32,10 +32,11 @@ structure for having several.**
 The rest of ADR-0010 stands: a valid `?renderer=` wins, then the stored
 preference, then the default, and no renderer falls back to another by itself.
 
-To add a renderer:
+## Adding a renderer
 
 1. Put its drawing code, and its library, in a workspace package
-   `packages/renderer-<name>` that draws a `ViewportSpec`.
+   `packages/renderer-<name>` that draws a `ViewportSpec`, and add the package
+   to `packages/app/package.json`.
 2. Give it a viewport in `features/viewport/<name>/`: a `ViewportShell`
    around one `React.lazy` of that package, fed by `useViewportSpec`, with a
    `coverage.ts`.
@@ -43,7 +44,10 @@ To add a renderer:
    `FramePage` map it to its viewport.
 4. In `packages/app/.eslintrc.cjs`, add its folder to `RENDERER_DIRS`, its
    library to `rendererLibraries` and its package to `rendererPackages`.
-5. If it can draw where three.js can't, offer it in `RendererFallback` and
+5. Mock the package in `packages/app/src/setupTests.ts`, as
+   `@math3d/renderer-three` is, and delete "offers nothing while there is one
+   renderer" in `RendererMenuGroup.spec.tsx`, which then fails.
+6. If it can draw where three.js can't, offer it in `RendererFallback` and
    reword three.js's `unsupportedMessage`.
 
 ## Consequences
