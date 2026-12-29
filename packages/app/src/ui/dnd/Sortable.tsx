@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   defaultDropAnimationSideEffects,
   DndContext,
@@ -11,8 +11,6 @@ import {
   Active,
   Over,
   Data,
-  CollisionDetection,
-  rectIntersection,
   useDndContext,
   useDroppable,
 } from "@dnd-kit/core";
@@ -180,11 +178,9 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
   const [activeItemId, setActiveItemId] = useState<null | UniqueIdentifier>(
     null,
   );
-  const lastOver = useRef<ReturnType<CollisionDetection>>([]);
   const handleDragStart: OnDragStart = useCallback(
     (event) => {
       const { id } = event.active;
-      lastOver.current = [];
       setActiveItemId(id);
       if (onDragStart) {
         onDragStart(event);
@@ -210,17 +206,9 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
     },
     [onDragCancel],
   );
-  // Away from every droppable, the drag stays over the last one: an item dragged
-  // past the end of a list goes at the end, not back where it was.
-  const detectCollisions: CollisionDetection = useCallback((args) => {
-    const collisions = rectIntersection(args);
-    if (collisions.length > 0) lastOver.current = collisions;
-    return lastOver.current;
-  }, []);
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={detectCollisions}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragMove={onDragMove}

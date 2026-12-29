@@ -208,7 +208,7 @@ test("Items can be reordered below a collapsed folder", async ({
     await drag(page, source, getItem(page, "F1"), {
       targetOffset: { x: 100, y: 5 },
     });
-    // It stays at the last place it could be dropped.
+    // On F1's header, its box still overlaps P2a, so it goes there.
     expect(await getAllItemDescriptions(page, contents.length + 4)).toEqual([
       "F1",
       ...contents,
@@ -217,18 +217,22 @@ test("Items can be reordered below a collapsed folder", async ({
   });
 });
 
-test("An item dragged past the end of the list drops at the end", async ({
+test("An item dropped away from the list stays where it was", async ({
   page,
 }) => {
   await page.goto(`/${key}`);
   const source = getItem(page, "F3", "P3a");
+  const target = getItem(page, "F3", "P3b");
   await source.waitFor();
-  await drag(page, source, getItem(page, "F3", "P3b"), {
-    targetOffset: { x: 100, y: 200 },
+  const { y = 0 } = (await target.boundingBox()) ?? {};
+  await drag(page, source, target, {
+    finish: async () => {
+      // Sideways, so that P3b is the last item it was over, to the 3D scene.
+      await page.mouse.move(1000, y + 25, { steps: 5 });
+      await page.mouse.up();
+    },
   });
-  expect(await getAllItemDescriptions(page)).toEqual(
-    "F1 P1a P1b F2 P2a P2b F3 P3b P3a".split(" "),
-  );
+  expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
 });
 
 test("An item much taller than an empty folder can be dropped in it", async ({
@@ -344,6 +348,25 @@ test("Escape puts a dragged item back", async ({ page }) => {
     await press(page, "Space");
     expect(await getAllItemDescriptions(page)).toEqual(expected.split(" "));
   });
+});
+
+test("An item can be moved into an empty folder with the keyboard", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  const f1 = scene.folder({ description: "F1" });
+  f1.point({ description: "P1a" });
+  f1.point({ description: "P1b" });
+  scene.folder({ description: "F2" });
+  await page.goto(`/${await prepareScene(scene.json())}`);
+  await getItem(page, "F1", "P1b").focus();
+  await press(page, "Space");
+  await press(page, "ArrowDown");
+  await press(page, "Space");
+  expect(await getAllItemDescriptions(page, 4)).toEqual(
+    "F1 P1a F2 P1b".split(" "),
+  );
 });
 
 test("An item can be deleted while the keyboard is dragging it", async ({
