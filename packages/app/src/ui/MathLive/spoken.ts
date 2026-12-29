@@ -38,11 +38,11 @@ const withoutMarkup = (latex: string): string => {
 };
 
 /**
- * MathLive's spoken form of `latex`, as plain text. MathLive
- * (0.111.4-math3d.7) says nothing for `\ne`, so its words go in as text. Nor
- * for `cases`, so they are read as a matrix, which the stored-math grammar
- * doesn't have, and named "cases" again. If MathLive comes to speak either,
- * its rewrite here can go.
+ * MathLive's spoken form of `latex`, as plain text. MathLive (0.111 and
+ * 0.112.1) says nothing for `\ne`, so its words go in as text. Nor for
+ * `cases`, so they are read as a matrix, which the stored-math grammar doesn't
+ * have, and named "cases" again. If MathLive comes to speak either, its
+ * rewrite here can go.
  */
 const spoken = (latex: string): string =>
   withoutMarkup(

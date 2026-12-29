@@ -11,8 +11,7 @@ interface Props {
  * form. LaTeX that MathLive refuses shows as text.
  */
 const TypesetMath: React.FC<Props> = ({ latex, className }) => (
-  // A new span for new LaTeX: MathLive (0.111) neither redraws nor renames a
-  // span when its text changes.
+  // A new span for new LaTeX: `drawMath` names a span only as it mounts.
   <math-span key={latex} ref={drawMath} class={className}>
     {latex}
   </math-span>

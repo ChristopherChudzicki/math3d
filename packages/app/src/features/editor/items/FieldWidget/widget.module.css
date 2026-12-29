@@ -98,9 +98,6 @@ textarea.field-widget-input {
 }
 
 .static-math {
-  /* Keeps MathLive's hidden box for MathML, which is absolutely positioned,
-     inside the sidebar's scroller. */
-  position: relative;
   /* As MathLive pads the math inside a field, so that the two line up. */
   padding: 6px 7px 6px 5px;
   /* As a <math-field>'s in globals.css. */

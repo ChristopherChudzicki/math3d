@@ -1,10 +1,12 @@
 /**
- * Shows its LaTeX as text, where MathLive would typeset it, and is named with
- * it, where MathLive would name it with its spoken form.
+ * Shows its LaTeX as text, where MathLive would typeset it. Unless it has a
+ * name already, it is named with its LaTeX, where MathLive would name it with
+ * its spoken form.
  */
 class MathSpan extends HTMLElement {
   render() {
     this.setAttribute("role", "img");
+    if (this.hasAttribute("aria-label")) return;
     this.setAttribute("aria-label", this.textContent ?? "");
   }
 }

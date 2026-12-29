@@ -28,6 +28,14 @@ test("Computed values, axes and grids are named with their spoken form", async (
   };
   await reads("vector", /^\[1 comma minus 3\]$/);
   await reads("boolean", /^true$/);
+  const { root: bool } = await app.getUniqueItemSettings({ id: "boolean" });
+  const bodySize = await page.evaluate(
+    () => getComputedStyle(document.body).fontSize,
+  );
+  await expect(bool.locator("math-span .ML__text").first()).toHaveCSS(
+    "font-size",
+    bodySize,
+  );
   await reads("infinite", /^\[Infinity comma minus Infinity\]$/);
 
   await page.getByRole("tab", { name: "Setup" }).click();

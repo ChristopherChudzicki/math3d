@@ -73,8 +73,6 @@ test("A field's error tooltip copies as one line, math included", async ({
   prepareScene,
   browserName,
 }) => {
-  test.skip(browserName !== "chromium", "Only Chromium grants the clipboard");
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await focusEmptyCoords(page, prepareScene);
   await page.keyboard.type("q+w");
   const tooltip = page.getByRole("tooltip");
@@ -83,9 +81,16 @@ test("A field's error tooltip copies as one line, math included", async ({
   await dragFromStart(page, tooltip, { x: -3, y: -12 });
   await page.keyboard.press("ControlOrMeta+c");
 
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe("Undefined symbols q, w");
+  const description = page.getByLabel("Description").last();
+  await description.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+v");
+  // Firefox breaks the line after each piece of math: a limit, not a goal.
+  await expect(description).toHaveValue(
+    browserName === "firefox"
+      ? "Undefined symbols q\n, w"
+      : "Undefined symbols q, w",
+  );
 });
 
 test("A field's notice doesn't stay behind when focus moves to the error tooltip", async ({

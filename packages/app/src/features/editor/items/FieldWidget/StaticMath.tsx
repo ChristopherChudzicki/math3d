@@ -10,9 +10,9 @@ interface Props {
 }
 
 /**
- * The words the app writes as bare letters, which MathLive typesets and speaks
- * as a product of variables: "t r u e". Also matches a whole `\text{…}`, so
- * that a word already in one isn't wrapped again.
+ * The words the app writes as bare letters, which MathLive typesets as a
+ * product of variables, spoken "'T' 'R' 'U' 'E'". Also matches a whole
+ * `\text{…}`, so that a word already in one isn't wrapped again.
  */
 const BARE_WORDS = /\\text\{[^{}]*\}|\b(true|false|Infinity)\b/g;
 

@@ -7,8 +7,8 @@ import { spoken } from "./spoken";
 /**
  * Makes the math select and copy as part of the text around it, one rule each:
  * - MathLive makes its markup unselectable.
- * - Its hidden MathML would be copied too, on a line of its own. Screen readers
- *   use the element's name instead.
+ * - Its hidden box of MathML would be copied too, on a line of its own, and
+ *   can make a page scroll. Screen readers use the element's name instead.
  * - Its flex box would put the math on a line of its own in a copy. An inline
  *   box in its place would add a line box, about 5px taller.
  *
@@ -16,7 +16,7 @@ import { spoken } from "./spoken";
  */
 const STYLES = `
 .ML__latex { -webkit-user-select: text; user-select: text; }
-math { display: none; }
+div:has(> math) { display: none; }
 [part="render"] { display: contents !important; }
 .ML__text { font-size: var(--typeset-text-size, 1em); }
 `;
