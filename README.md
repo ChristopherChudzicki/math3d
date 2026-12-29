@@ -2,7 +2,7 @@
 
 [Math3d](https://math3d.org) is a web-based, 3d math visualization tool—an online 3d graphing calculator.
 
-The repository represents the next generation of math3d, the current source code for which is at https://github.com/ChristopherChudzicki/math3d-react.
+This repository is the next generation of math3d. The source code for the current math3d.org is at https://github.com/ChristopherChudzicki/math3d-react.
 
 ## Development
 
