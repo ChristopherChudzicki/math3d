@@ -28,9 +28,8 @@ def test_it_lists_each_field_outside_the_grammar_and_the_totals(audit):
     _stored("1+")
     # Two texts, so that scenes and fields are not the same number.
     scene = _stored(["a b", "a" * 30 + " b"])
-    _stored("[1,2]", is_legacy=True)
 
-    *lines, total, not_checked = audit()
+    *lines, total = audit()
 
     assert lines == [
         f'{scene.key}\tp\tcoords.0\tgrammar\t1\t"a b"',
@@ -41,4 +40,8 @@ def test_it_lists_each_field_outside_the_grammar_and_the_totals(audit):
         "Checked 3 math fields in 2 scenes. "
         "Outside the grammar: 2 fields {'grammar': 2} in 1 scenes."
     )
-    assert not_checked.startswith("Not checked: 1 stored translations")
+
+
+def test_it_checks_the_stored_translation_of_a_legacy_scene(audit):
+    scene = _stored("[1,2]", is_legacy=True)
+    assert audit()[0].startswith(f"{scene.key}\tp\tcoords")

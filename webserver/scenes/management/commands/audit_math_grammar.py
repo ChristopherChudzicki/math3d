@@ -1,6 +1,8 @@
-"""Lists the math fields of this app's saved scenes that are outside the
-grammar for stored math (ADR 0014). A scene with one doesn't open: the API
-answers with a server error. Read-only. A line for each, tab-separated, then totals:
+"""Lists the math fields of stored scenes that are outside the grammar for
+stored math (ADR 0014). The API gives a server error rather than return such a
+scene, and ``pull_scenes`` stops at one. If it is a legacy scene's stored
+translation, ``migrate_legacy_data --filter <key>`` replaces or deletes it.
+Read-only. A line for each field, tab-separated, then totals:
 
     key  item id  field  reason  offset  the text around the offset
 
@@ -11,7 +13,6 @@ The lines are users' scenes: keep them out of the repository.
 
 import json
 from collections import Counter
-from collections.abc import Iterator
 from functools import lru_cache
 
 from django.core.management.base import BaseCommand
@@ -30,7 +31,8 @@ class Command(BaseCommand):
         checked: Counter[str] = Counter()
         reasons: Counter[str] = Counter()
         outside = set()
-        for key, items in self._saved():
+        scenes = Scene.objects.order_by("key").values_list("key", "items")
+        for key, items in scenes.iterator(chunk_size=500):
             checked["scenes"] += 1
             for item in items:
                 for field, text in math_texts(item["properties"]):
@@ -48,12 +50,3 @@ class Command(BaseCommand):
             f"Outside the grammar: {reasons.total()} fields {dict(reasons)} "
             f"in {len(outside)} scenes."
         )
-        legacy = Scene.objects.filter(is_legacy=True).count()
-        self.stdout.write(
-            f"Not checked: {legacy} stored translations of legacy scenes, "
-            "each written again when its scene is opened."
-        )
-
-    def _saved(self) -> Iterator[tuple[str, list]]:
-        scenes = Scene.objects.filter(is_legacy=False).order_by("key")
-        return scenes.values_list("key", "items").iterator(chunk_size=500)
