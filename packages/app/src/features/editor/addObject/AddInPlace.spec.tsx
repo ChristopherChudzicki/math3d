@@ -108,6 +108,18 @@ test("While Add Object is open, a marker shows where the object goes", async () 
   expect(markedPlace()).toBe("P1");
 });
 
+test("Add Object is described by the place it adds", async () => {
+  await setup();
+  const button = screen.getByRole("button", { name: "Add Object" });
+  expect(button).toHaveAccessibleDescription("Adds at end of list");
+
+  await pressBlankPart("P1");
+  expect(button).toHaveAccessibleDescription("Adds after P1");
+
+  await pressBlankPart("Surfaces");
+  expect(button).toHaveAccessibleDescription("Adds to Surfaces");
+});
+
 test("Setup objects have no add buttons", async () => {
   await setup();
   await user.click(screen.getByRole("tab", { name: "Setup" }));

@@ -73,11 +73,12 @@ html {
   --sidebar-duration: 0.5s;
   --transition-duration: 300ms;
   --transition-timing-function: ease;
-  /* Every overlay primitive in src/ui; above the sidebar (--sidebar-z). */
+  /* Every overlay primitive in src/ui but Menu; above the sidebar
+     (--sidebar-z). */
   --z-index-overlay: 1300;
-  /* Toasts draw above overlays, below MathLive's keyboard. */
+  /* Toasts draw above those overlays, below MathLive's keyboard. */
   --z-index-toast: calc(var(--z-index-overlay) + 50);
-  /* Read by MathLive (default 105); its keyboard must draw over overlays. */
+  /* Read by MathLive (default 105); its keyboard must draw over them. */
   --keyboard-zindex: calc(var(--z-index-overlay) + 100);
   --z-index-keyboard-button: calc(var(--keyboard-zindex) + 1);
   /* The keyboard's button floats over the page, and would cover menu items. */

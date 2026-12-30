@@ -4,11 +4,12 @@ import { useAppSelector } from "@/store/hooks";
 import * as select from "@/store/scene/state/selectors";
 import AddObjectMenu from "./AddObjectMenu";
 import NewObjectMarker from "./NewObjectMarker";
+import placeLabel from "./placeLabel";
 import styles from "./AddAtEnd.module.css";
 
 /** The row after the last object. Adds there, whatever is selected. */
 const AddAtEnd: React.FC = () => {
-  const addsAtEnd = useAppSelector(select.addsAtEnd);
+  const addsAtEnd = useAppSelector(select.insertAfterId) === undefined;
   return (
     <>
       <div className={styles.end}>{addsAtEnd && <NewObjectMarker />}</div>
@@ -18,7 +19,7 @@ const AddAtEnd: React.FC = () => {
           <Button
             variant="ghost"
             className={styles.button}
-            aria-label="Add object at end of list"
+            aria-label={`Add object ${placeLabel()}`}
           >
             + Add object
           </Button>

@@ -21,7 +21,8 @@
 /* The same first column in every item, so the equations share a left edge. */
 .entry {
   display: grid;
-  grid-template-columns: 11.5rem auto;
+  /* The label's column shrinks where the window is narrower than the menu. */
+  grid-template-columns: minmax(0, 11.5rem) auto;
   align-items: center;
 }
 

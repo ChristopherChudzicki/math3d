@@ -25,6 +25,10 @@ const EntryItem: React.FC<EntryItemProps> = ({ entry, onChoose }) => {
       aria-labelledby={labelId}
       aria-describedby={equation && equationId}
       onClick={() => onChoose(payload)}
+      // Base UI takes a mouse release on an item as choosing it, once 200 ms
+      // have passed since the press that opened the menu. Where the menu opens
+      // over its trigger, a slow click on the trigger would add an object.
+      onMouseUp={(event) => event.preventBaseUIHandler()}
     >
       <span className={styles.entry}>
         <span id={labelId}>{label}</span>
@@ -43,7 +47,7 @@ type Props = {
   /** Adds at the end of the list, not after the selected object. */
   at?: "end";
   /** What the menu opens beside; by default, the trigger. */
-  anchor?: HTMLElement | null;
+  anchor?: React.RefObject<Element | null>;
   onOpenChange?: (isOpen: boolean) => void;
 };
 

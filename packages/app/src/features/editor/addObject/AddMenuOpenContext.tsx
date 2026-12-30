@@ -3,8 +3,11 @@ import React, { createContext, useContext, useState } from "react";
 const IsOpenContext = createContext(false);
 const SetIsOpenContext = createContext<(isOpen: boolean) => void>(() => {});
 
-/** Lets the list show where the open Add Object menu would add. */
-const HeaderMenuProvider: React.FC<{ children: React.ReactNode }> = ({
+/**
+ * Whether the Add Object button's menu is open, so that the list can show
+ * where it would add.
+ */
+const AddMenuOpenProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -15,7 +18,7 @@ const HeaderMenuProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-const useIsHeaderMenuOpen = (): boolean => useContext(IsOpenContext);
-const useSetIsHeaderMenuOpen = () => useContext(SetIsOpenContext);
+const useIsAddMenuOpen = (): boolean => useContext(IsOpenContext);
+const useSetIsAddMenuOpen = () => useContext(SetIsOpenContext);
 
-export { HeaderMenuProvider, useIsHeaderMenuOpen, useSetIsHeaderMenuOpen };
+export { AddMenuOpenProvider, useIsAddMenuOpen, useSetIsAddMenuOpen };

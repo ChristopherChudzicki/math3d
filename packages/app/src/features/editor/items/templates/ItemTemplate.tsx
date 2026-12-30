@@ -6,7 +6,7 @@ import {
   MathItemType as MIT,
   WidgetType,
 } from "@math3d/mathitem-configs";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 import * as u from "@/util/styles/utils.module.css";
@@ -69,12 +69,16 @@ const ItemTemplate = <T extends MIT>({
   const selectItem = useCallback(() => {
     dispatch(actions.setActiveItem({ id: item.id }));
   }, [item.id, dispatch]);
-  const [sizer, setSizer] = useState<HTMLElement | null>(null);
+  const sizer = useRef<HTMLDivElement>(null);
 
   const permanent = useAppSelector(select.isPermanent(item.id));
+  const addsAfter = useAppSelector(select.insertAfterId) === item.id;
 
   return (
-    <div ref={setSizer} className={styles.sizer}>
+    <div
+      ref={sizer}
+      className={classNames(styles.sizer, { [styles.raised]: addsAfter })}
+    >
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onMouseDown only selects the object, as focus does, and keeps focus for the buttons inside */}
       <form
         data-testid={`settings-${item.id}`}
@@ -145,7 +149,7 @@ const ItemTemplate = <T extends MIT>({
           )}
         </div>
       </form>
-      {isActive && !permanent && <AddAfterItem item={item} anchor={sizer} />}
+      {addsAfter && <AddAfterItem item={item} anchor={sizer} />}
     </div>
   );
 };

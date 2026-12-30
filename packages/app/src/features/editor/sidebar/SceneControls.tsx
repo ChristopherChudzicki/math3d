@@ -3,7 +3,7 @@ import React from "react";
 import MathItemsList from "@/features/editor/items/MathItemsList/MathItemsList";
 import AddObjectButton from "@/features/editor/addObject/AddObjectButton";
 import AddAtEnd from "@/features/editor/addObject/AddAtEnd";
-import { HeaderMenuProvider } from "@/features/editor/addObject/HeaderMenuContext";
+import { AddMenuOpenProvider } from "@/features/editor/addObject/AddMenuOpenContext";
 import ControlTabs from "./ControlTabs";
 import styles from "./SceneControls.module.css";
 
@@ -18,7 +18,7 @@ type Props = {
 
 const SceneControls: React.FC<Props> = ({ loading }) => {
   return (
-    <HeaderMenuProvider>
+    <AddMenuOpenProvider>
       <ControlTabs
         loading={loading}
         tabBarExtraContent={
@@ -32,7 +32,7 @@ const SceneControls: React.FC<Props> = ({ loading }) => {
         }
         setupContent={<MathItemsList rootId="setup" />}
       />
-    </HeaderMenuProvider>
+    </AddMenuOpenProvider>
   );
 };
 

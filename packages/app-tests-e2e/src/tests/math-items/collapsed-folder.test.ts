@@ -19,12 +19,13 @@ test("Tab skips a collapsed folder's contents and returns to them once it opens"
     description: "F1",
   });
   const toggle = folder.root.getByRole("button", { name: "Folder contents" });
-  // The selected folder's last Tab stop.
+  const description = folder.field("Description");
   const add = page.getByRole("button", { name: "Add object to F1" });
 
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await folder.field("Description").focus();
-  await add.focus();
+  await description.focus();
+  await page.keyboard.press("Tab");
+  await expect(add).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("group", { name: "F2" })).toBeFocused();
 

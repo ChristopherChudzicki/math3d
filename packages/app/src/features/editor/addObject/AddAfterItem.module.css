@@ -18,13 +18,15 @@
 
 /* Chromium draws its default ring against the border, whatever the offset, and
    the two are the same color. */
-.button:focus-visible {
+.button:focus {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Clipped, not transparent, so that a pointer can't press it either. */
-.button:not(:focus-visible, [data-popup-open]) {
+/* Clipped, not transparent, so that a pointer can't press it either. On any
+   focus, not only :focus-visible: after a touch, focus that a script or a
+   screen reader sets doesn't count as visible. */
+.button:not(:focus, [data-popup-open]) {
   clip-path: inset(50%);
 }
 

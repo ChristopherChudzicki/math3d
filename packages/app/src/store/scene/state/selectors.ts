@@ -85,10 +85,14 @@ const isPermanent =
     return utils.isDescendantOf(order, id, SETTINGS_FOLDER);
   };
 
-/** Whether a new item goes at the end of the list, not after a selected one. */
-const addsAtEnd = (state: RootState): boolean => {
-  const { activeItemId } = state.scene;
-  return activeItemId === undefined || isPermanent(activeItemId)(state);
+/** The selected item, if a new item goes after it; undefined if at the end. */
+const insertAfterId = (state: RootState): string | undefined =>
+  utils.insertAfterId(state.scene);
+
+/** The item a new item goes after, if any. */
+const insertAfterItem = (state: RootState): MathItem | undefined => {
+  const id = insertAfterId(state);
+  return id === undefined ? undefined : state.scene.items[id];
 };
 
 const hasChildren =
@@ -179,7 +183,8 @@ export {
   title,
   subtree,
   isActive,
-  addsAtEnd,
+  insertAfterId,
+  insertAfterItem,
   mathItems,
   mathItem,
   stableOrderedMathItems,

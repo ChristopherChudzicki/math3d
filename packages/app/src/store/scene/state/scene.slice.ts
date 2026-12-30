@@ -24,7 +24,7 @@ import type { SceneContent } from "@/store/scene/drafts/fingerprint";
 import type { SceneState } from "./interfaces";
 import {
   hasCalculatedVisibility,
-  isDescendantOf,
+  insertAfterId,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
 } from "./util";
@@ -69,46 +69,26 @@ const getParent = (order: SceneState["order"], itemId: string): string => {
   return parentFolderId;
 };
 
-/** The Main folder that is selected or holds the selected item, if any. */
-const getActiveFolder = (
-  order: SceneState["order"],
-  activeId: string | undefined,
-): string | undefined => {
-  if (
-    activeId === undefined ||
-    isDescendantOf(order, activeId, SETTINGS_FOLDER)
-  ) {
-    return undefined;
-  }
-  // Only folders have an entry in `order`.
-  return order[activeId] ? activeId : getParent(order, activeId);
-};
-
-/** Where a new item goes: after the selected one, or else at the end. */
+/** Where a new item goes: after the Main item `afterId`, or else at the end. */
 const placeForNewItem = (
   order: SceneState["order"],
   type: MathItemType,
-  activeId: string | undefined,
+  afterId: string | undefined,
 ): { parentId: string; index: number } => {
   const main = order[MAIN_FOLDER];
   const isFolder = type === MathItemType.Folder;
-  const activeFolderId = getActiveFolder(order, activeId);
-  if (activeId === undefined || activeFolderId === undefined) {
+  if (afterId === undefined) {
     const parentId = isFolder ? MAIN_FOLDER : main.at(-1);
     assertNotNil(parentId);
     return { parentId, index: order[parentId].length };
   }
+  // Only folders have an entry in `order`.
+  const folderId = order[afterId] ? afterId : getParent(order, afterId);
   if (isFolder) {
-    return { parentId: MAIN_FOLDER, index: main.indexOf(activeFolderId) + 1 };
+    return { parentId: MAIN_FOLDER, index: main.indexOf(folderId) + 1 };
   }
   // A selected folder isn't among its own items: -1 + 1 puts the item first.
-  const index = order[activeFolderId].indexOf(activeId) + 1;
-  return { parentId: activeFolderId, index };
-};
-
-const insertAtIndex = <T>(array: T[], item: T, index: number) => {
-  const insertionIndex = index < 0 ? array.length : index;
-  array.splice(insertionIndex, 0, item);
+  return { parentId: folderId, index: order[folderId].indexOf(afterId) + 1 };
 };
 
 /** Makes and stores an item. The caller places it in `order`. */
@@ -216,8 +196,8 @@ const slice = createSlice({
           createItem(state, { type: MathItemType.Folder }),
         );
       }
-      const activeId = at === "end" ? undefined : state.activeItemId;
-      const { parentId, index } = placeForNewItem(order, type, activeId);
+      const afterId = at === "end" ? undefined : insertAfterId(state);
+      const { parentId, index } = placeForNewItem(order, type, afterId);
       const id = createItem(state, action.payload);
       order[parentId].splice(index, 0, id);
 
@@ -297,7 +277,8 @@ const slice = createSlice({
       const { id, newParent, newIndex } = action.payload;
       const oldParent = getParent(state.order, id);
       state.order[oldParent] = state.order[oldParent].filter((x) => x !== id);
-      insertAtIndex(state.order[newParent], id, newIndex);
+      const siblings = state.order[newParent];
+      siblings.splice(newIndex < 0 ? siblings.length : newIndex, 0, id);
     },
     setTitle: (state, action: PayloadAction<{ title: string }>) => {
       const { title } = action.payload;

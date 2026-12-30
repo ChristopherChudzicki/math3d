@@ -1,6 +1,7 @@
 import { assert, expect, test } from "vitest";
 import { addableTypes, MathItemType as MIT } from "@math3d/mathitem-configs";
 import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
+import { addItem } from "@/test_util/mathItems";
 import { entries } from "./entries";
 
 const openMenu = async () => {
@@ -83,9 +84,11 @@ test("Piecewise Function adds a Variable holding a two-piece cases", async () =>
   });
 });
 
-test("Escape closes the menu and returns to Add Object", async () => {
+test("Escape returns to Add Object, even after an earlier add", async () => {
   await renderTestApp("/");
   const button = await screen.findByRole("button", { name: "Add Object" });
+  await addItem("Point");
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   await user.click(button);
   await screen.findByRole("menu");
 

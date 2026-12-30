@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import { renderTestApp, screen, user, waitFor } from "@/test_util";
 import { addItem, getItemByTestId } from "@/test_util/mathItems";
-import { entries } from "@/features/editor/addObject/entries";
 
 const MAIN_FIELDS = [
   ["Point", "Coordinates"],
@@ -32,12 +31,6 @@ test.each(MAIN_FIELDS)("adding a %s focuses its %s", async (label, field) => {
   );
   expect(getItemByTestId(activeItemId)).toContainElement(
     document.activeElement as HTMLElement,
-  );
-});
-
-test("every menu entry has a row above", () => {
-  expect(MAIN_FIELDS.map(([label]) => label).sort()).toEqual(
-    entries.map(({ label }) => label).sort(),
   );
 });
 

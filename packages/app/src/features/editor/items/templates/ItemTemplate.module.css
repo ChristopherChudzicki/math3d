@@ -56,7 +56,7 @@
 
 /* Over the next object, which would cover the lower half of "+ Add" and of the
    "New object" marker. */
-.sizer:has(> button) {
+.raised {
   z-index: 1;
 }
 
