@@ -338,12 +338,6 @@ def _universal(out: _Out, item: dict, ctx: Context) -> None:
     # default, so saved scenes say it explicitly.
     z_index = item.get("zIndex")
     out.add("zIndex", "0" if is_blank(z_index) else _text(z_index), "render", "zIndex")
-    # An empty zOrder takes math3d-next's automatic order, which draws more
-    # opaque graphics first, as math3d-react's zOrder = (1 - opacity)*100 did
-    # (react:containers/MathBoxScene/components/MathBoxScene.js:106-110). Ties
-    # follow the item tree, surfaces last
-    # (next:app/src/store/scene/evaluation/zOrders.ts).
-    out.add("zOrder", "", "render", "constant")
     _visibility(out, item, ctx.item_id)
 
 
@@ -994,7 +988,7 @@ EXPECTATIONS: dict[str, Callable[[dict, Context], list[Expectation]]] = {
 _UNIVERSAL_COVERAGE = {
     "description": "description (identity)",
     "color": "color (identity)",
-    "opacity": "opacity (identity); zOrder is empty, so next orders by opacity, then tree",
+    "opacity": "opacity (identity); next draws by opacity, then tree",
     "zIndex": 'zIndex (identity); blank -> "0"',
     "zBias": "zBias (identity)",
     "visible": "visible (bool); with useCalculatedVisibility and a blank expression, as a fresh load drew it",

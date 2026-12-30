@@ -152,7 +152,6 @@ class AxisProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     label: str
     labelVisible: MathText
     min: MathText
@@ -193,7 +192,6 @@ class ExplicitSurfaceProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     shaded: MathText
     expr: FunctionObj
     domain: FunctionArray
@@ -218,7 +216,6 @@ class ExplicitSurfacePolarProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     shaded: MathText
     expr: FunctionObj
     domain: FunctionArray
@@ -245,7 +242,6 @@ class GridProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     width: MathText
     divisions: MathText
     snap: MathText
@@ -261,7 +257,6 @@ class ImplicitSurfaceProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     shaded: MathText
     domain: ExprArray
     lhs: FunctionObj
@@ -278,7 +273,6 @@ class LineProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     label: str
     labelVisible: MathText
     size: MathText
@@ -297,7 +291,6 @@ class ParametricCurveProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     size: MathText
     width: MathText
     start: MathText
@@ -316,7 +309,6 @@ class ParametricSurfaceProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     shaded: MathText
     expr: FunctionObj
     domain: FunctionArray
@@ -338,7 +330,6 @@ class PointProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     label: str
     labelVisible: MathText
     coords: MathText
@@ -369,7 +360,6 @@ class VectorProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     label: str
     labelVisible: MathText
     size: MathText
@@ -389,7 +379,6 @@ class VectorFieldProperties(_Strict):
     opacity: MathText
     zIndex: MathText
     zBias: MathText
-    zOrder: MathText
     size: MathText
     width: MathText
     start: MathText

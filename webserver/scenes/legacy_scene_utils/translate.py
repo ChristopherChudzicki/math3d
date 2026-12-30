@@ -436,7 +436,6 @@ class ItemMigrator:
             opacity=x.opacity,
             zIndex=self.z_index(x),
             zBias=x.zBias,
-            zOrder="",
             label=x.label,
             labelVisible=stringify(x.labelVisible),
             min=x.min,
@@ -527,7 +526,6 @@ class ItemMigrator:
             shaded=stringify(x.shaded),
             **self.visibility(x),
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -550,7 +548,6 @@ class ItemMigrator:
             shaded=stringify(x.shaded),
             **self.visibility(x),
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -562,7 +559,6 @@ class ItemMigrator:
             opacity=x.opacity,
             **self.visibility(x),
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
             divisions=x.divisions,
             width=x.width,
@@ -607,7 +603,6 @@ class ItemMigrator:
             shaded=stringify(x.shaded),
             **self.visibility(x),
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -626,7 +621,6 @@ class ItemMigrator:
             **self.visibility(x),
             width=x.width,
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -653,7 +647,6 @@ class ItemMigrator:
             **self.visibility(x),
             width=x.width,
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -676,7 +669,6 @@ class ItemMigrator:
             shaded=stringify(x.shaded),
             **self.visibility(x),
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -695,7 +687,6 @@ class ItemMigrator:
             size=x.size,
             **self.visibility(x),
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -735,7 +726,6 @@ class ItemMigrator:
             **self.visibility(x),
             width=x.width,
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 
@@ -780,7 +770,6 @@ class ItemMigrator:
             **self.visibility(x),
             width=x.width,
             zBias=x.zBias,
-            zOrder="",
             zIndex=self.z_index(x),
         )
 

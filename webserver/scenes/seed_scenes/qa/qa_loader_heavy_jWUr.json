@@ -45,7 +45,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "x",
         "labelVisible": "true",
         "min": "-5",
@@ -72,7 +71,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "y",
         "labelVisible": "true",
         "min": "-5",
@@ -99,7 +97,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "z",
         "labelVisible": "true",
         "min": "-5",
@@ -127,7 +124,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "width": "1/2",
         "divisions": "\\left[10,10\\right]",
         "snap": "false"
@@ -146,7 +142,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "width": "1/2",
         "divisions": "\\left[10,10\\right]",
         "snap": "false"
@@ -165,7 +160,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "width": "1/2",
         "divisions": "\\left[10,10\\right]",
         "snap": "false"
@@ -191,7 +185,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -235,7 +228,6 @@
         "opacity": "0.5",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "false",
         "domain": {
           "type": "array",
@@ -279,7 +271,6 @@
         "opacity": "0.5",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -323,7 +314,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -367,7 +357,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -411,7 +400,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -455,7 +443,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -499,7 +486,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -543,7 +529,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -587,7 +572,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -631,7 +615,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -675,7 +658,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -719,7 +701,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -763,7 +744,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",
@@ -807,7 +787,6 @@
         "opacity": "0.35",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "shaded": "true",
         "domain": {
           "type": "array",

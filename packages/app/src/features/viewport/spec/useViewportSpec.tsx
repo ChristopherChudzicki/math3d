@@ -2,23 +2,24 @@ import React, { useMemo } from "react";
 import type { RefObject } from "react";
 import type { ViewportSpec } from "@math3d/viewport-spec";
 import { useViewportItems } from "@/features/viewport/shared/useViewportItems";
-import { useZOrders } from "@/store/scene/evaluation/zOrders";
+import { useDrawOrder } from "@/store/scene/evaluation/drawOrder";
 import { SpecCollector, useSpecCollector } from "./collector";
 import { GraphicSpecReporter } from "./reporter";
 import { useCameraSpec } from "./camera";
 import { useCameraWriteBack } from "./useCameraWriteBack";
 
 /**
- * Lower zOrders first, as MathBox draws them. Equal ones keep their place;
- * graphics outside the tree go last.
+ * The graphics by their place in `drawOrder`; those outside the tree, which
+ * have none, go last.
  */
 const inDrawOrder = <T extends { id: string }>(
   graphics: T[],
-  zOrders: Record<string, number>,
+  drawOrder: Record<string, number>,
 ): T[] =>
   [...graphics].sort(
     (a, b) =>
-      (zOrders[a.id] ?? Number.MAX_VALUE) - (zOrders[b.id] ?? Number.MAX_VALUE),
+      (drawOrder[a.id] ?? Number.MAX_VALUE) -
+      (drawOrder[b.id] ?? Number.MAX_VALUE),
   );
 
 /**
@@ -38,18 +39,18 @@ export const useViewportSpec = (host: RefObject<HTMLElement | null>) => {
     scale,
   );
   const [specs, report] = useSpecCollector();
-  const zOrders = useZOrders();
+  const drawOrder = useDrawOrder();
   const spec = useMemo<ViewportSpec>(
     () => ({
       range,
       scale,
       ...cameraFields,
       cameraRevision,
-      graphics: inDrawOrder(graphics, zOrders).flatMap(({ id }) =>
+      graphics: inDrawOrder(graphics, drawOrder).flatMap(({ id }) =>
         specs[id] ? [{ id, spec: specs[id] }] : [],
       ),
     }),
-    [range, scale, cameraFields, cameraRevision, graphics, specs, zOrders],
+    [range, scale, cameraFields, cameraRevision, graphics, specs, drawOrder],
   );
   const reporters = useMemo(
     () => (

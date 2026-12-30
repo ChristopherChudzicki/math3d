@@ -7,8 +7,6 @@ const Z_BIAS =
 /** Where translucent items blend in MathBox's draw order. */
 const ORDERED = "with ?oit=0";
 
-const Z_ORDER = `approximate: by default, translucent items blend order-independently, so zOrder only says which of two coinciding opaque marks or labels is on top; ${ORDERED}, items draw in zOrder with depth writes, as in MathBox`;
-
 const Z_INDEX_BLEND = `by default, two overlapping translucent items blend by depth whatever their zIndex; MathBox blends the higher over the lower, as this renderer does ${ORDERED}`;
 
 const Z_INDEX = `approximate: draws over lower ones as in MathBox, but ${Z_INDEX_BLEND}`;
@@ -33,7 +31,6 @@ const STROKE = {
   width: "drawn",
   zBias: Z_BIAS,
   zIndex: Z_INDEX,
-  zOrder: Z_ORDER,
   start: "drawn",
   end: "drawn",
 } as const;
@@ -58,7 +55,6 @@ const SURFACE = {
   useCalculatedVisibility: "drawn",
   zBias: `${Z_BIAS}; gridlines sit at the surface's zBias + 5, MathBox's at a fixed 5, so there a surface with zBias above 5 hides its own gridlines`,
   zIndex: `approximate: gridlines share the surface's zIndex; MathBox's stay at 0, so there a surface with zIndex 1 or more hides its own gridlines. Also, ${Z_INDEX_BLEND}`,
-  zOrder: Z_ORDER,
 } as const;
 
 /** What the three.js renderer does with each stored property. */
@@ -90,7 +86,6 @@ export const coverage = {
     width: "drawn",
     zBias: Z_BIAS,
     zIndex: Z_INDEX,
-    zOrder: Z_ORDER,
   },
   [MIT.Point]: {
     color: "drawn",
@@ -102,7 +97,6 @@ export const coverage = {
     size: "drawn",
     zBias: Z_BIAS,
     zIndex: Z_INDEX,
-    zOrder: Z_ORDER,
     visible: "drawn",
     calculatedVisibility: "drawn",
     useCalculatedVisibility: "drawn",
@@ -153,7 +147,6 @@ export const coverage = {
     rhs: "drawn",
     zBias: Z_BIAS,
     zIndex: Z_INDEX,
-    zOrder: Z_ORDER,
   },
   [MIT.Camera]: {
     description: "n/a: editor only",

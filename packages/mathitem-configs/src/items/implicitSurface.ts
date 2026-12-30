@@ -16,7 +16,6 @@ import {
   visibilityProps,
   zBias,
   zIndex,
-  zOrder,
   MAX_SAMPLES,
   sampleCount,
 } from "../shared";
@@ -30,7 +29,6 @@ interface ImplicitSurfaceProperties {
   opacity: string;
   zIndex: string;
   zBias: string;
-  zOrder: string;
   shaded: string;
   domain: ParseableArray<ParseableObjs["expr"]>;
   lhs: ParseableObjs["function"];
@@ -47,7 +45,6 @@ const defaultValues: ImplicitSurfaceProperties = {
   opacity: "1",
   zIndex: "0",
   zBias: "0",
-  zOrder: "",
   shaded: "true",
   domain: {
     type: "array",
@@ -95,7 +92,6 @@ type EvaluatedProperties = {
   calculatedVisibility: boolean;
   zBias: number;
   zIndex: number;
-  zOrder: number | undefined;
   samples: number;
   lhs: (x: number, y: number, z: number) => number;
   rhs: (x: number, y: number, z: number) => number;
@@ -135,7 +131,6 @@ const config: IMathItemConfig<
     },
     zBias,
     zIndex,
-    zOrder,
   },
   settingsProperties: [
     "color",

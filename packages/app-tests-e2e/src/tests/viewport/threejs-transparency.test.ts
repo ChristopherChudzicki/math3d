@@ -13,7 +13,7 @@ import {
   RED_OVER_BLUE_COLOR,
   THREE_LAYERS_COLOR,
   TOUCHING_COLOR,
-  blueFirstOverRed,
+  TRANSLUCENT_PAIR_COLOR,
   blueOver,
   blueOverRedAt,
   coincidentPairOverGreen,
@@ -45,25 +45,29 @@ import {
 
 const canvas = (page: Page) => page.getByTestId("scene").locator("canvas");
 
-test("three.js with ?oit=0 draws in MathBox's order: zOrder decides what a translucent item hides", async ({
+test("three.js with ?oit=0 draws in MathBox's order, which decides what a translucent item hides", async ({
   page,
   prepareScene,
 }) => {
+  // It loads two scenes.
+  test.slow();
   const errors = collectPageErrors(page);
-  const key = await prepareScene(blueFirstOverRed().json());
-  await page.goto(`/${key}?renderer=threejs&controls=0&oit=0`);
+  const overlapWith = async (first: "blue" | "red") => {
+    const key = await prepareScene(translucentPair(first).json());
+    await page.goto(`/${key}?renderer=threejs&controls=0&oit=0`);
+    await expectThreeViewport(page);
+    await expect(canvas(page)).toHaveAttribute("data-backend", "webgl2");
+    await expect(canvas(page)).toHaveAttribute("data-transparency", "ordered");
+    return overlapColor(page);
+  };
 
-  await expectThreeViewport(page);
-  await expect(canvas(page)).toHaveAttribute("data-backend", "webgl2");
-  await expect(canvas(page)).toHaveAttribute("data-transparency", "ordered");
-  const { red, blueOverRed } = await sharesOnce(page, "blueOverWhite");
-  // The red plane is drawn: it shows where it sticks out from under the blue.
-  expect(red).toBeGreaterThan(0.01);
-  expect(blueOverRed).toBeLessThan(0.001);
+  // Drawn first, the blue plane hides the red one behind it.
+  expectSameColor(await overlapWith("blue"), LONE_PLANE_COLOR);
+  expectSameColor(await overlapWith("red"), TRANSLUCENT_PAIR_COLOR);
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 blends two translucent items alike in either zOrder", async ({
+test("three.js order-independent transparency on WebGL2 blends two translucent items alike in either draw order", async ({
   page,
   prepareScene,
 }) => {
@@ -136,7 +140,7 @@ test("three.js on WebGL2 without per-attachment blending draws in MathBox's orde
         : Reflect.apply(getExtension, this, [name]);
     };
   });
-  const key = await prepareScene(blueFirstOverRed().json());
+  const key = await prepareScene(translucentPair("blue").json());
   await page.goto(`/${key}?renderer=threejs&controls=0`);
 
   await expectThreeViewport(page);

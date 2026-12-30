@@ -21,7 +21,6 @@ import {
   samples2,
   zBias,
   zIndex,
-  zOrder,
   domain2,
   MAX_SAMPLES,
 } from "../shared";
@@ -36,7 +35,6 @@ interface ExplicitSurfaceProperties {
   opacity: string;
   zIndex: string;
   zBias: string;
-  zOrder: string;
   shaded: string; // eval to boolean;
   expr: ParseableObjs["function"];
   domain: ParseableArray<ParseableObjs["function"]>;
@@ -58,7 +56,6 @@ const defaultValues: ExplicitSurfaceProperties = {
   opacity: "0.75",
   zIndex: "0",
   zBias: "0",
-  zOrder: "",
   shaded: "true",
   expr: {
     type: "function",
@@ -115,7 +112,6 @@ type EvaluatedProperties = {
   calculatedVisibility: boolean;
   zBias: number;
   zIndex: number;
-  zOrder: number | undefined;
   expr: (x: number, y: number) => number;
   colorExpr: (x: number, y: number, z: number) => number;
 };
@@ -154,7 +150,6 @@ const config: IMathItemConfig<
     ...visibilityProps,
     zBias,
     zIndex,
-    zOrder,
   },
   settingsProperties: [
     "color",

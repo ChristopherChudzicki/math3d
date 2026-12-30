@@ -45,7 +45,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "x",
         "labelVisible": "true",
         "min": "-5",
@@ -72,7 +71,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "y",
         "labelVisible": "true",
         "min": "-5",
@@ -99,7 +97,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "z",
         "labelVisible": "true",
         "min": "-5",
@@ -127,7 +124,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "width": "1/2",
         "divisions": "\\left[10,10\\right]",
         "snap": "false"
@@ -146,7 +142,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "width": "1/2",
         "divisions": "\\left[10,10\\right]",
         "snap": "false"
@@ -165,7 +160,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "width": "1/2",
         "divisions": "\\left[10,10\\right]",
         "snap": "false"
@@ -193,7 +187,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "should be hidden",
         "labelVisible": "true"
       }
@@ -212,7 +205,6 @@
         "opacity": "1",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "",
         "label": "shown by expression",
         "labelVisible": "true"
       }
@@ -229,7 +221,6 @@
         "opacity": "0.5",
         "zIndex": "0",
         "zBias": "0",
-        "zOrder": "1",
         "shaded": "true",
         "expr": {
           "type": "function",
@@ -276,7 +267,6 @@
         "opacity": "0.5",
         "zIndex": "1",
         "zBias": "0",
-        "zOrder": "2",
         "shaded": "true",
         "expr": {
           "type": "function",
@@ -323,7 +313,6 @@
         "opacity": "0.5",
         "zIndex": "-1",
         "zBias": "0",
-        "zOrder": "0",
         "shaded": "true",
         "expr": {
           "type": "function",
@@ -372,7 +361,7 @@
     }
   ],
   "itemOrder": {
-    "0": ["6", "1", "2", "3", "4", "5"],
+    "0": ["6", "1", "2", "4", "3", "5"],
     "main": ["0"],
     "setup": ["cameraFolder", "axes"],
     "cameraFolder": ["camera"],

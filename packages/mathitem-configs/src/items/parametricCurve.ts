@@ -18,7 +18,6 @@ import {
   width,
   zBias,
   zIndex,
-  zOrder,
   samples1,
   EvaluatedDomain1,
   MAX_SAMPLES,
@@ -33,7 +32,6 @@ interface ParametricCurveProperties {
   opacity: string;
   zIndex: string;
   zBias: string;
-  zOrder: string;
   size: string;
   width: string;
   start: string;
@@ -52,7 +50,6 @@ const defaultValues: ParametricCurveProperties = {
   opacity: "1",
   zIndex: "0",
   zBias: "0",
-  zOrder: "",
   size: "6",
   width: "4",
   start: "false",
@@ -90,7 +87,6 @@ type EvaluatedProperties = {
   width: number;
   zBias: number;
   zIndex: number;
-  zOrder: number | undefined;
   start: boolean;
   end: boolean;
   samples1: number;
@@ -120,7 +116,6 @@ const config: IMathItemConfig<
     width,
     zBias,
     zIndex,
-    zOrder,
     start,
     end,
     domain: domain1,

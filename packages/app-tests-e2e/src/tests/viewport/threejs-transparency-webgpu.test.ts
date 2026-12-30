@@ -43,7 +43,7 @@ test("three.js order-independent transparency on WebGPU tests depth, also after 
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGPU blends two translucent items alike in either zOrder", async ({
+test("three.js order-independent transparency on WebGPU blends two translucent items alike in either draw order", async ({
   page,
   prepareScene,
 }) => {

@@ -150,9 +150,9 @@ const strings = (value: unknown): string[] => {
 };
 
 /**
- * Whether two or more translucent surfaces with an empty zOrder tie on
- * opacity and math3d-react (by numeric id) and math3d-next (by reverse tree
- * order) draw them in different orders.
+ * Whether two or more translucent surfaces tie on opacity and math3d-react (by
+ * numeric id) and math3d-next (by reverse tree order) draw them in different
+ * orders.
  */
 const tiesReorder = (items: Item[], order: Record<string, string[]>) => {
   const tree = [...(order.main ?? []), ...(order.setup ?? [])].flatMap(
@@ -162,7 +162,6 @@ const tiesReorder = (items: Item[], order: Record<string, string[]>) => {
   for (const item of items) {
     const p = item.properties;
     if (!GRIDDED_SURFACES.has(item.type) || !mayBeVisible(item)) continue;
-    if (String(p.zOrder ?? "").trim()) continue;
     const opacity = literal(p.opacity);
     if (opacity !== null && opacity >= 1) continue;
     const key =

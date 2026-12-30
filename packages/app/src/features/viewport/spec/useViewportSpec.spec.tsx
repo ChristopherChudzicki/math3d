@@ -45,23 +45,24 @@ test("lists drawable graphics, including one that becomes visible later", () => 
   expect(points()).toEqual(["r", "q", "p"]);
 });
 
-test("lists graphics in MathBox's draw order: by zOrder, by default opaque first, then up the tree", async () => {
+test("lists graphics in MathBox's draw order: more opaque first, then up the tree", async () => {
   const scene = new SceneBuilder();
   const folder = scene.folder();
   // Tree order alone would draw these bottom to top.
-  folder.point({ zOrder: "-1" }, "first");
   folder.point({}, "upper");
   folder.point({}, "lower");
   folder.point({ opacity: "0.5" }, "translucent");
   const { latest } = renderViewportSpec(scene);
   await waitFor(() =>
-    expect(
-      ids(latest.spec, ["translucent", "upper", "lower", "first"]),
-    ).toEqual(["first", "lower", "upper", "translucent"]),
+    expect(ids(latest.spec, ["translucent", "upper", "lower"])).toEqual([
+      "lower",
+      "upper",
+      "translucent",
+    ]),
   );
 });
 
-test("a new zOrder reorders the graphics; one that only moved keeps its spec", async () => {
+test("a new opacity reorders the graphics; one that only moved keeps its spec", async () => {
   const scene = new SceneBuilder();
   const folder = scene.folder();
   folder.point({}, "p");
@@ -74,7 +75,7 @@ test("a new zOrder reorders the graphics; one that only moved keeps its spec", a
 
   act(() => {
     store.dispatch(
-      actions.patchProperty({ id: "q", path: "/zOrder", value: "9" }),
+      actions.patchProperty({ id: "q", path: "/opacity", value: "0.5" }),
     );
   });
   await waitFor(() => expect(points()[1].id).toBe("q"));

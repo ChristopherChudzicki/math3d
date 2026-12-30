@@ -49,7 +49,6 @@ KNOWN_UNPAIRED: dict[tuple[str, str], str] = {
         )
     },
     # Set by the translator, not from user math; pass 1 checks them.
-    ("next", "zOrder"): "constant (empty by policy, #1010)",
     ("next", "fps"): "constant",
     ("next", "duration"): "derived from speedMultiplier",
     ("next", "useRelative"): "derived from useComputed",

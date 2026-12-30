@@ -13,7 +13,7 @@ describe("itemsText", () => {
   const item = (id: string) => ({
     id,
     type: "POINT",
-    properties: { coords: "[1,2,3]", zOrder: "" },
+    properties: { coords: "[1,2,3]" },
   });
 
   it("drops empty properties and cuts at whole items", () => {
