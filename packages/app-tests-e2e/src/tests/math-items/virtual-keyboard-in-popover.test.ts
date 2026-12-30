@@ -99,7 +99,7 @@ test.describe("in a short window", () => {
   // window.
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test("Typing into a settings popover whose button has scrolled out of view", async ({
+  test("Typing and clicking in a settings popover whose button has scrolled out of view", async ({
     page,
     prepareScene,
   }) => {
@@ -128,6 +128,11 @@ test.describe("in a short window", () => {
     await expect(zBias).toBeFocused();
     await expect.poll(() => zBias.evaluate(getLatex)).toBe("12");
     await expect(moreSettings.opener()).not.toBeInViewport();
+
+    const shaded = moreSettings.root.getByRole("switch", { name: "Shaded" });
+    await expect(shaded).toBeChecked();
+    await shaded.click();
+    await expect(shaded).not.toBeChecked();
   });
 });
 

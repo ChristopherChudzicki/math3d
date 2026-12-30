@@ -42,3 +42,27 @@ test("Settings details toggle", async ({ page, prepareScene }) => {
   await expect(descriptionToggle).toHaveAttribute("aria-pressed", "true");
   await expectDescriptions(zBias, [/Offset the object/]);
 });
+
+test("A settings popover hides when the sidebar scrolls its button out of view", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  const folder = scene.folder();
+  folder.point({}, "the_point");
+  // Enough items that the sidebar scrolls.
+  for (let i = 0; i < 12; i += 1) folder.point();
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  const item = await app.getUniqueItemSettings({ id: "the_point" });
+  const moreSettings = item.moreSettings();
+  await moreSettings.opener().click();
+  await expect(moreSettings.root).toBeVisible();
+
+  await item.root.hover();
+  await page.mouse.wheel(0, 400);
+
+  await expect(moreSettings.opener()).not.toBeInViewport();
+  await expect(moreSettings.root).toBeHidden();
+});
