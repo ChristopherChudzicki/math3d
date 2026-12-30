@@ -571,7 +571,9 @@ class ItemMigrator:
     def translate_folder(self, props) -> FolderProperties:
         x = self.legacy(old.FolderProperties, props)
         return FolderProperties(
-            description=x.description, isCollapsed=stringify(x.isCollapsed)
+            description=x.description,
+            isCollapsed=stringify(x.isCollapsed),
+            visible=True,
         )
 
     def translate_implicit_surface(self, props) -> ImplicitSurfaceProperties:

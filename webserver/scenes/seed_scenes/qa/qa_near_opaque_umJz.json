@@ -7,7 +7,8 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Camera Controls"
+        "description": "Camera Controls",
+        "visible": true
       }
     },
     {
@@ -30,7 +31,8 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Axes and Grids"
+        "description": "Axes and Grids",
+        "visible": true
       }
     },
     {
@@ -170,7 +172,8 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Overlapping surfaces at opacity 0.99: should look almost as they do at 1"
+        "description": "Overlapping surfaces at opacity 0.99: should look almost as they do at 1",
+        "visible": true
       }
     },
     {

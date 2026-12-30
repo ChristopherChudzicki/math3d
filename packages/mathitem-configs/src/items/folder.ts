@@ -5,15 +5,18 @@ import type {
   IMathItemConfig,
   MathItemGenerator,
 } from "../interfaces";
-import { description } from "../shared";
+import { description, visible } from "../shared";
 
 interface FolderProperties {
   description: string;
   isCollapsed: string; // eval to boolean;
+  /** Whether its graphics are shown. Each also has its own `visible`. */
+  visible: boolean;
 }
 
 const defaultValues: FolderProperties = {
   isCollapsed: "false",
+  visible: true,
   description: "Folder",
 };
 
@@ -44,6 +47,7 @@ const config: IMathItemConfig<
       widget: WidgetType.MathBoolean,
       validate: validators.boolean,
     },
+    visible,
   },
   settingsProperties: [],
   make,

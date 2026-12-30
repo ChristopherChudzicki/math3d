@@ -508,6 +508,8 @@ def test_get_returns_full_scene_with_typed_items():
         "isLegacy",
     } <= set(out.keys())
     assert out["items"][0]["type"] == "FOLDER"
+    # The stored folder has no `visible`, like those saved before the field.
+    assert out["items"][0]["properties"]["visible"] is True
 
 
 @pytest.mark.django_db

@@ -412,6 +412,7 @@ def _folder(item: dict, ctx: Context) -> list[Expectation]:
     out = _Out()
     out.add("description", _text(item.get("description")), "editor", "description")
     out.add("isCollapsed", _bool_str(item.get("isCollapsed")), "editor", "isCollapsed")
+    out.add("visible", True, "render", "constant")
     return out.items
 
 
