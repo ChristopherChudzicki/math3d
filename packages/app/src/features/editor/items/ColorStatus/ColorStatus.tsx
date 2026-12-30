@@ -1,6 +1,6 @@
 import classNames from "classnames";
 import { Icon } from "@iconify/react/offline";
-import { getColorConfig } from "@math3d/mathitem-configs";
+import { getColorConfig, MathItemType } from "@math3d/mathitem-configs";
 import type { MathGraphic } from "@math3d/mathitem-configs";
 import React, {
   useCallback,
@@ -20,9 +20,10 @@ import { showNotice } from "@/ui/Toast/toasts";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
-import { useFinalVisibility } from "@/store/scene/evaluation/mathScope";
+import { useOwnVisibility } from "@/store/scene/evaluation/mathScope";
 import itemIcons from "@/features/editor/items/itemIcons";
 import VisibilityBadge from "@/features/editor/items/visibility/VisibilityBadge";
+import { hiddenFolderOf } from "@/store/scene/state/selectors";
 import { visibilityMode } from "@/store/scene/state/util";
 import ColorPopup from "./ColorPopup";
 import needsDarkIcon from "./needsDarkIcon";
@@ -39,7 +40,9 @@ const ColorStatus: React.FC<Props> = (props) => {
   const [buttonEl, setButtonEl] = useState<HTMLElement | null>(null);
   const { color } = item.properties;
   const mathScope = useMathScope();
-  const finalVisibility = useFinalVisibility(mathScope, item);
+  const isOn = useOwnVisibility(mathScope, item);
+  const hiddenFolder = useAppSelector(hiddenFolderOf(item.id));
+  const isDrawn = isOn && hiddenFolder === undefined;
   const mode = visibilityMode(item.properties);
   const dispatch = useAppDispatch();
   const loadCount = useAppSelector((state) => state.scene.loadCount);
@@ -66,33 +69,45 @@ const ColorStatus: React.FC<Props> = (props) => {
       return;
     }
     closeNotice.current?.();
+    const setFolderShown = (visible: boolean) => {
+      if (hiddenFolder === undefined) return;
+      dispatch(
+        actions.setProperties({
+          id: hiddenFolder,
+          type: MathItemType.Folder,
+          properties: { visible },
+        }),
+      );
+    };
+    setFolderShown(true);
+    // An item that is on only needed its folder shown.
+    if (isOn && !isDrawn) return;
     // Flip what's shown, not `visible`, which the expression may be overriding.
     dispatch(
       actions.setProperties({
         id: item.id,
         type: item.type,
-        properties: {
-          visible: !finalVisibility,
-          useCalculatedVisibility: false,
-        },
+        properties: { visible: !isOn, useCalculatedVisibility: false },
       }),
     );
     if (mode !== "following" || !buttonEl) return;
     const { visible } = item.properties;
     closeNotice.current = showNotice({
-      description: finalVisibility ? "Hidden by hand." : "Shown by hand.",
+      description: isOn ? "Hidden by hand." : "Shown by hand.",
       anchor: buttonEl,
       action: {
         label: "Undo",
         // The notice closes if the expression is cleared or the item removed.
-        onClick: () =>
+        onClick: () => {
           dispatch(
             actions.setProperties({
               id: item.id,
               type: item.type,
               properties: { visible, useCalculatedVisibility: true },
             }),
-          ),
+          );
+          setFolderShown(false);
+        },
       },
     });
   }, [
@@ -100,7 +115,9 @@ const ColorStatus: React.FC<Props> = (props) => {
     setDialogVisible,
     dispatch,
     item,
-    finalVisibility,
+    isOn,
+    isDrawn,
+    hiddenFolder,
     mode,
     buttonEl,
   ]);
@@ -135,14 +152,14 @@ const ColorStatus: React.FC<Props> = (props) => {
               type="button"
               style={style}
               ref={setButtonEl}
-              aria-pressed={finalVisibility}
+              aria-pressed={isDrawn}
               aria-label="Show Graphic"
               className={classNames(styles.circle, {
-                [styles.empty]: !finalVisibility,
+                [styles.empty]: !isDrawn,
               })}
               {...longAndShortClick.handlers}
             >
-              {finalVisibility ? (
+              {isDrawn ? (
                 <Icon
                   icon={itemIcons[item.type]}
                   aria-hidden="true"
@@ -162,7 +179,10 @@ const ColorStatus: React.FC<Props> = (props) => {
           }
         />
         <Tooltip.Popup>
-          Click to {finalVisibility ? "hide" : "show"}. <br />
+          {hiddenFolder === undefined
+            ? `Click to ${isDrawn ? "hide" : "show"}.`
+            : "Folder is hidden. Click to show this object and the folder."}{" "}
+          <br />
           Press and hold to change color.
         </Tooltip.Popup>
       </Tooltip.Root>
