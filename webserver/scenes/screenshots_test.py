@@ -156,18 +156,7 @@ def test_maybe_render_reports_a_failed_nudge(settings):
         assert screenshots.maybe_render("abc", "v1") == RenderOutcome.NUDGE_FAILED
 
 
-@pytest.fixture
-def scenes_caplog(caplog):
-    """`scenes` has propagate=False, so caplog's root handler never sees it."""
-    logger = logging.getLogger("scenes")
-    logger.addHandler(caplog.handler)
-    try:
-        yield caplog
-    finally:
-        logger.removeHandler(caplog.handler)
-
-
-def test_maybe_render_swallows_reserve_exception(settings, scenes_caplog):
+def test_maybe_render_swallows_reserve_exception(settings, caplog):
     # The isolation invariant: a failure inside maybe_render must not propagate
     # (it runs inline in the save's request cycle — an escape would 500 the save).
     settings.SCREENSHOTS_ORIGIN = "https://s.math3d.org"
@@ -176,7 +165,7 @@ def test_maybe_render_swallows_reserve_exception(settings, scenes_caplog):
         screenshots, "reserve_render_slot", side_effect=RuntimeError("db down")
     ):
         assert screenshots.maybe_render("abc", "v1") == RenderOutcome.ERROR
-    (record,) = [r for r in scenes_caplog.records if r.levelno == logging.ERROR]
+    (record,) = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert record.name == "scenes.screenshots"
     assert record.getMessage() == "maybe_render failed for key=abc"
 
@@ -201,14 +190,14 @@ def test_nudge_render_sends_key_and_version(settings):
     assert json.loads(req.data) == {"key": "abc", "version": "v1"}
 
 
-def test_nudge_render_swallows_transport_error(settings, scenes_caplog):
+def test_nudge_render_swallows_transport_error(settings, caplog):
     settings.SCREENSHOTS_ORIGIN = "https://s.math3d.org"
     settings.RENDER_SECRET = "shh"  # pragma: allowlist secret
     with mock.patch(
         "scenes.screenshots.urllib.request.urlopen", side_effect=OSError("refused")
     ):
         assert screenshots.nudge_render("abc", "v1") is False  # must not raise
-    (record,) = [r for r in scenes_caplog.records if r.levelno == logging.ERROR]
+    (record,) = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert record.name == "scenes.screenshots"
     assert record.getMessage() == "nudge_render failed for key=abc"
 
