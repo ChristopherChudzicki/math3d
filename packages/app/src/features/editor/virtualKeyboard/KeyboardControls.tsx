@@ -21,11 +21,11 @@ const showKeyboard = (event: FocusEvent) => {
   if (!(target instanceof HTMLElement)) return;
   const mf = target.closest<MathfieldElement>("math-field");
   if (mf) {
-    // After MathLive's own focus() call returns: showing the keyboard makes
-    // MathLive blur and refocus the field, and a refocus nested in that call
-    // is skipped, which leaves a clicked field without focus. The field's
-    // command also fills the keyboard's toolbar, which show() alone doesn't.
-    queueMicrotask(() => mf.executeCommand("showVirtualKeyboard"));
+    // Not mathVirtualKeyboard.show(): it makes MathLive blur and refocus the
+    // field at once, and a refocus during a click's own focus() call is
+    // skipped, which leaves the field without focus. The field's command does
+    // that a frame later, and also fills the keyboard's toolbar.
+    mf.executeCommand("showVirtualKeyboard");
   }
 };
 

@@ -364,6 +364,12 @@ test("Toggling keyboard visibility auto-focuses a math-field and shows virtual k
   await expect(page.locator(".ML__keyboard")).toBeHidden();
 });
 
+/** One of the keyboard's edit keys, beside undo and redo in its toolbar. */
+const keyboardPasteKey = (page: Page) =>
+  page
+    .locator(".ML__keyboard .MLK__layer.is-visible")
+    .locator('[data-command*="pasteFromClipboard"]');
+
 test("A math field clicked while the math keyboard is on keeps focus, and the keyboard has its edit keys", async ({
   page,
 }) => {
@@ -379,11 +385,18 @@ test("A math field clicked while the math keyboard is on keeps focus, and the ke
 
   await expect(keyboard).toBeVisible();
   await expect(mf).toBeFocused();
-  await expect(
-    keyboard
-      .locator(".MLK__layer.is-visible")
-      .locator('[data-command*="pasteFromClipboard"]'),
-  ).toBeVisible();
+  await expect(keyboardPasteKey(page)).toBeVisible();
+});
+
+test("The math keyboard turned on from a focused math field has its edit keys", async ({
+  page,
+}) => {
+  await page.goto(`/`);
+  await page.locator("math-field").first().click();
+
+  await page.getByRole("button", { name: "Enable math keyboard" }).click();
+
+  await expect(keyboardPasteKey(page)).toBeVisible();
 });
 
 test("Escape leaves a math field in math mode and focused", async ({
