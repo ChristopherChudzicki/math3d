@@ -1983,7 +1983,7 @@ __metadata:
     "@math3d/api": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     citty: "npm:^0.2.2"
     eslint: "npm:^10.17.0"
     openapi-fetch: "npm:^0.17.0"
@@ -1998,7 +1998,7 @@ __metadata:
     "@math3d/eslint-config": "workspace:^"
     "@math3d/test-utils": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
     mathjs: "npm:^15.2.0"
     vite: "npm:^8.4.6"
@@ -2036,7 +2036,7 @@ __metadata:
     "@math3d/tsconfig": "workspace:^"
     "@math3d/validators": "workspace:^"
     "@playwright/test": "npm:^1.64.1"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
     mathjs: "npm:^15.2.0"
     sharp: "npm:^0.35.6"
@@ -2051,7 +2051,7 @@ __metadata:
   dependencies:
     "@math3d/eslint-config": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
     jsdom: "npm:^31.0.1"
     mathlive: "npm:@math3d/math-live@0.112.1-math3d.1"
@@ -2074,7 +2074,7 @@ __metadata:
     "@math3d/tsconfig": "workspace:^"
     "@math3d/utils": "workspace:^"
     "@math3d/validators": "workspace:^"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     ajv: "npm:^8.20.0"
     eslint: "npm:^10.17.0"
     js-yaml: "npm:^5.6.1"
@@ -2147,7 +2147,7 @@ __metadata:
     "@math3d/tsconfig": "workspace:^"
     "@math3d/utils": "workspace:^"
     "@types/lodash-es": "npm:^4.17.12"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
     jsdom: "npm:^31.0.1"
     lodash-es: "npm:4.18.1"
@@ -3705,12 +3705,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^26.6.11":
-  version: 26.6.11
-  resolution: "@types/node@npm:26.6.11"
+"@types/node@npm:^26.6.12":
+  version: 26.6.12
+  resolution: "@types/node@npm:26.6.12"
   dependencies:
     undici-types: "npm:~8.9.0"
-  checksum: 10/684887f6f6d1fec32605d9707a11614ededc482b270708d7da0aad6ef2a8641d3aad52c060178450373f88d770743cd43f0d43f9d977da6813b020639e800f58
+  checksum: 10/118a36a9f5d69ca8b2d4e7ced7ea3c79d283f6be064da4775235c7bc0917cb44257be1d4e75811da494a7434e52a7c687a0c1513b01ddd4197385e2ce1f40fe2
   languageName: node
   linkType: hard
 
@@ -4302,7 +4302,7 @@ __metadata:
     "@math3d/mathitem-configs": "workspace:^"
     "@math3d/mock-api": "workspace:^"
     "@playwright/test": "npm:^1.65.2"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     envalid: "npm:^9.0.0"
     eslint: "npm:^10.17.0"
     mathlive: "npm:@math3d/math-live@0.112.1-math3d.1"
@@ -4355,7 +4355,7 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
     "@types/lodash-es": "npm:^4.17.12"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     "@types/react": "npm:^19.3.4"
     "@types/react-dom": "npm:^19.3.0"
     "@types/tinycolor2": "npm:1.4.6"
