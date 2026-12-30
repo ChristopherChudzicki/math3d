@@ -1,0 +1,33 @@
+/* Base UI moves focus once the exit transition ends, and keys typed before
+   then are lost. */
+.popup[data-ending-style] {
+  transition: none;
+}
+
+/* Tighter than other menus', so that all the types fit in a short window. */
+.popup .item {
+  padding-block: 0.375rem;
+}
+
+.popup .heading {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.popup .heading ~ .item {
+  padding-left: 1.75rem;
+}
+
+/* The same first column in every item, so the equations share a left edge. */
+.entry {
+  display: grid;
+  /* The label's column shrinks where the window is narrower than the menu. */
+  grid-template-columns: minmax(0, 11.5rem) auto;
+  align-items: center;
+}
+
+.equation {
+  color: var(--color-text-light);
+  /* The math font looks smaller than the text font at the same size. */
+  font-size: 1.1em;
+}

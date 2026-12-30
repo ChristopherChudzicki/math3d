@@ -60,10 +60,11 @@ dependencies.
   because they load at runtime from the Iconify API.
 - **No grid or collection component.** Card grids with sub-actions, such as My
   Scenes, use plain markup: an `<li>` with a primary link and a ⋯ menu.
-- **Overlays and MathLive.** Every overlay sits at `--z-index-overlay`, toasts
-  at `--z-index-toast` above it, and the keyboard's `--keyboard-zindex` above
-  both. `ui/Popover` cancels outside-press dismissal for presses on the
-  keyboard or its toggle.
+- **Overlays and MathLive.** Every overlay but a menu sits at
+  `--z-index-overlay`, toasts at `--z-index-toast` above it, and the keyboard's
+  `--keyboard-zindex` above both. Menus sit above the keyboard and its button
+  (`--z-index-menu`), which would otherwise cover their items. `ui/Popover`
+  cancels outside-press dismissal for presses on the keyboard or its toggle.
   Popovers inside sortable items need `data-dndkit-no-drag` on the popup,
   because portal events bubble through the React tree.
 - **Field errors** show in a tooltip beside the focused field. For screen

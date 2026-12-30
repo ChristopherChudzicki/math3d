@@ -1,5 +1,5 @@
 .positioner {
-  z-index: var(--z-index-overlay);
+  z-index: var(--z-index-menu);
   outline: 0;
 }
 

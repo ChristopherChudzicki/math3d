@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
-import { makeItem, makeSceneFromItems } from "@math3d/mock-api";
+import { makeItem, makeSceneFromItems, SceneBuilder } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
 import { actions, reducer } from "./scene.slice";
 import type { SceneState } from "./scene.slice";
@@ -171,6 +171,56 @@ test("removing a folder removes its entry in the order", () => {
   const removed = reducer(loaded, actions.remove({ id: folderId }));
 
   expect(removed.order).not.toHaveProperty(folderId);
+});
+
+describe("adding an item", () => {
+  const loadFolders = () => {
+    const scene = new SceneBuilder();
+    scene.folder({}, "A").point({}, "a");
+    scene.folder({}, "B").point({}, "b");
+    return load(scene.json());
+  };
+  const select = (state: SceneState, id: string) =>
+    reducer(state, actions.setActiveItem({ id }));
+
+  test("`at: end` ignores the selection", () => {
+    const next = reducer(
+      select(loadFolders(), "a"),
+      actions.addNewItem({ type: MIT.Point, at: "end" }),
+    );
+
+    expect(next.order).toMatchObject({ A: ["a"], B: ["b", next.activeItemId] });
+  });
+
+  test("a folder added `at: end` goes last", () => {
+    const next = reducer(
+      select(loadFolders(), "a"),
+      actions.addNewItem({ type: MIT.Folder, at: "end" }),
+    );
+
+    expect(next.order.main).toEqual(["A", "B", next.activeItemId]);
+  });
+
+  test("with no folders, an add makes one first", () => {
+    const next = reducer(
+      load(new SceneBuilder().json()),
+      actions.addNewItem({ type: MIT.Point }),
+    );
+
+    expect(next.order.main).toHaveLength(1);
+    const [folderId] = next.order.main;
+    expect(next.items[folderId].type).toBe(MIT.Folder);
+    expect(next.order[folderId]).toEqual([next.activeItemId]);
+  });
+
+  test("with no folders, adding a folder adds only it", () => {
+    const next = reducer(
+      load(new SceneBuilder().json()),
+      actions.addNewItem({ type: MIT.Folder }),
+    );
+
+    expect(next.order.main).toEqual([next.activeItemId]);
+  });
 });
 
 describe("calculated visibility", () => {

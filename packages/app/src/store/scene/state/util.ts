@@ -46,8 +46,22 @@ const isDescendantOf = (
   return isDescendantOf(order, parent, candidateAncestor);
 };
 
+/**
+ * The id of the item that new items go after: the selected one, unless it is in
+ * Setup. Undefined means they go at the end.
+ */
+const insertAfterId = ({
+  activeItemId,
+  order,
+}: Pick<SceneState, "activeItemId" | "order">): string | undefined =>
+  activeItemId === undefined ||
+  isDescendantOf(order, activeItemId, SETTINGS_FOLDER)
+    ? undefined
+    : activeItemId;
+
 export {
   hasCalculatedVisibility,
+  insertAfterId,
   isDescendantOf,
   MAIN_FOLDER,
   SETTINGS_FOLDER,

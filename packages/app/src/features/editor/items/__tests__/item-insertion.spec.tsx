@@ -42,7 +42,7 @@ test.each([
   {
     beforeAdd: async () => {},
     itemToAdd: "Point",
-    expected: "F1 P1a P1b F2 P2a P2b F3 Point P3a P3b",
+    expected: "F1 P1a P1b F2 P2a P2b F3 P3a P3b Point",
     description: "[active item = None] Point insertion occurs at end",
   },
   {
@@ -56,7 +56,7 @@ test.each([
     itemToAdd: "Point",
     expected: "F1 P1a P1b F2 Point P2a P2b F3 P3a P3b",
     description:
-      "[active item = folder] items are inserted at end of active folder",
+      "[active item = folder] items are inserted first in the active folder",
   },
   {
     beforeAdd: async () => {},
@@ -135,7 +135,7 @@ test("Inserting items after deletion---active item resets", async () => {
    * P2b was active, but then we removed it.
    * ActiveItem should reset, so Line should be at the bottom of the last folder
    */
-  const expected = "F1 P1a P1b F2 P2a F3 Line P3a P3b";
+  const expected = "F1 P1a P1b F2 P2a F3 P3a P3b Line";
   expect(descriptions).toHaveLength(9);
   expect(descriptions).toStrictEqual(expected.split(" "));
 });
@@ -165,7 +165,7 @@ test.each(permanentItems)(
     const order1 = store.getState().scene.order;
     expect(order1).toEqual({
       ...order0,
-      initialFolder: [expect.any(String), ...order0.initialFolder],
+      initialFolder: [...order0.initialFolder, expect.any(String)],
     });
   },
 );

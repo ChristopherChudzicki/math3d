@@ -71,7 +71,7 @@ const Trigger: React.FC<TriggerProps> = ({ delay = 100, ...others }) => {
 type PopupProps = Omit<BaseTooltip.Popup.Props, "className"> &
   Pick<
     BaseTooltip.Positioner.Props,
-    "anchor" | "side" | "align" | "sideOffset"
+    "anchor" | "side" | "align" | "sideOffset" | "collisionPadding"
   > & {
     className?: string;
   };
@@ -85,6 +85,7 @@ const Popup: React.FC<PopupProps> = ({
   side = "top",
   align = "center",
   sideOffset = 8,
+  collisionPadding,
   className,
   children,
   ...others
@@ -98,6 +99,7 @@ const Popup: React.FC<PopupProps> = ({
         side={side}
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
       >
         <BaseTooltip.Popup
           id={popupId}

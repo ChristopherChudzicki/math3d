@@ -7,6 +7,7 @@ import { useToggle } from "@/util/hooks";
 import { Tooltip } from "@/ui/Tooltip";
 import { MathText, spokenText } from "@/ui/MathLive";
 import * as u from "@/util/styles/utils.module.css";
+import useKeyboardInset from "@/features/editor/virtualKeyboard/useKeyboardInset";
 import styles from "./ErrorTooltip.module.css";
 import { useErrorSpeech } from "./useErrorSpeech";
 
@@ -41,6 +42,7 @@ const ErrorTooltip: React.FC<Props> = ({
   const [isFocused, setIsFocused] = useToggle(false);
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   const descriptionId = useId();
+  const keyboardInset = useKeyboardInset();
   const message = error?.message;
   const showTooltip = isFocused && !!message;
   // Whether the API would refuse the field's text. The error's class wouldn't
@@ -87,7 +89,18 @@ const ErrorTooltip: React.FC<Props> = ({
       >
         {/* React also passes a press on the message to the sortable item around
             the field, which would drag it as the user selects text. */}
-        <Tooltip.Popup anchor={anchor} side="bottom" data-dndkit-no-drag>
+        <Tooltip.Popup
+          anchor={anchor}
+          side="bottom"
+          // Opens above the field when the math keyboard would cover it.
+          collisionPadding={{
+            top: 5,
+            right: 5,
+            bottom: keyboardInset,
+            left: 5,
+          }}
+          data-dndkit-no-drag
+        >
           {message && <MathText text={message} />}
           {preventsSaving && (
             <div className={styles.critical}>

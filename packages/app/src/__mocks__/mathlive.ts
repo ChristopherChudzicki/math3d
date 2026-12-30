@@ -16,7 +16,8 @@ customElements.define("math-span", MathSpan);
 export const MathfieldElement = {};
 
 // @ts-expect-error - not fully mocked
-window.mathVirtualKeyboard = {
+window.mathVirtualKeyboard = Object.assign(new EventTarget(), {
+  boundingRect: { height: 0 },
   // `ui/MathLive/keyboards.ts` builds its Greek page from MathLive's.
   normalizedLayouts: [{ layers: [] }],
-};
+});

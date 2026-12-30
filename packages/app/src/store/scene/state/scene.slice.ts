@@ -24,7 +24,7 @@ import type { SceneContent } from "@/store/scene/drafts/fingerprint";
 import type { SceneState } from "./interfaces";
 import {
   hasCalculatedVisibility,
-  isDescendantOf,
+  insertAfterId,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
 } from "./util";
@@ -35,7 +35,10 @@ type NewItem = {
     type: T;
     properties?: Partial<MathItem<T>["properties"]>;
   };
-}[MathItemType];
+}[MathItemType] & {
+  /** Adds at the end of the scene, not after the selected item. */
+  at?: "end";
+};
 
 const getInitialState = (): SceneState => ({
   key: null,
@@ -58,25 +61,6 @@ const getInitialState = (): SceneState => ({
   savedSince: false,
 });
 
-const getInsertionFolder = (
-  order: SceneState["order"],
-  itemId?: string,
-): string => {
-  if (itemId === undefined || isDescendantOf(order, itemId, SETTINGS_FOLDER)) {
-    const folderId = order[MAIN_FOLDER].at(-1);
-    assertNotNil(folderId, "Main folder should have at least one child.");
-    return folderId;
-  }
-  /**
-   * If the item exists on `order`, then it's a folder.
-   */
-  if (order[itemId]) return itemId;
-  const folderEntry = Object.entries(order).find(([_folderId, itemIds]) => {
-    return itemIds.includes(itemId);
-  });
-  assertNotNil(folderEntry, "Could not find active folder.");
-  return folderEntry[0];
-};
 const getParent = (order: SceneState["order"], itemId: string): string => {
   const parentFolderId = Object.keys(order).find((folderId) => {
     return order[folderId].includes(itemId);
@@ -85,9 +69,41 @@ const getParent = (order: SceneState["order"], itemId: string): string => {
   return parentFolderId;
 };
 
-const insertAtIndex = <T>(array: T[], item: T, index: number) => {
-  const insertionIndex = index < 0 ? array.length : index;
-  array.splice(insertionIndex, 0, item);
+/** Where a new item goes: after the Main item `afterId`, or else at the end. */
+const placeForNewItem = (
+  order: SceneState["order"],
+  type: MathItemType,
+  afterId: string | undefined,
+): { parentId: string; index: number } => {
+  const main = order[MAIN_FOLDER];
+  const isFolder = type === MathItemType.Folder;
+  if (afterId === undefined) {
+    const parentId = isFolder ? MAIN_FOLDER : main.at(-1);
+    assertNotNil(parentId);
+    return { parentId, index: order[parentId].length };
+  }
+  // Only folders have an entry in `order`.
+  const folderId = order[afterId] ? afterId : getParent(order, afterId);
+  if (isFolder) {
+    return { parentId: MAIN_FOLDER, index: main.indexOf(folderId) + 1 };
+  }
+  // A selected folder isn't among its own items: -1 + 1 puts the item first.
+  return { parentId: folderId, index: order[folderId].indexOf(afterId) + 1 };
+};
+
+/** Makes and stores an item. The caller places it in `order`. */
+const createItem = (
+  state: SceneState,
+  { type, properties }: Pick<NewItem, "type" | "properties">,
+): string => {
+  const id = `${state.nextItemId}`;
+  state.nextItemId += 1;
+  invariant(state.items[id] === undefined, "id should be unique");
+  const item: MathItem = mathItemConfigs[type].make(id);
+  Object.assign(item.properties, properties);
+  state.items[id] = item;
+  if (type === MathItemType.Folder) state.order[id] = [];
+  return id;
 };
 
 type SetScenePayload = {
@@ -173,36 +189,25 @@ const slice = createSlice({
       },
     },
     addNewItem: (state, action: PayloadAction<NewItem>) => {
-      const id = `${state.nextItemId}`;
-      state.nextItemId += 1;
-      invariant(state.items[id] === undefined, "id should be unique");
-      const { type } = action.payload;
-      const item = mathItemConfigs[type].make(id);
-      Object.assign(item.properties, action.payload.properties);
-      state.items[id] = item;
-      state.activeTabId = MAIN_FOLDER;
-
-      const isFolder = type === MathItemType.Folder;
-      const activeFolderId = getInsertionFolder(
-        state.order,
-        state.activeItemId,
-      );
-      const targetFolderId = isFolder ? MAIN_FOLDER : activeFolderId;
-      const insertAfterId = isFolder ? activeFolderId : state.activeItemId;
-      assertNotNil(targetFolderId);
-      const folderItems = state.order[targetFolderId];
-      const atIndex =
-        folderItems.findIndex((itemId) => itemId === insertAfterId) + 1;
-      insertAtIndex(state.order[targetFolderId], id, atIndex);
-      if (isFolder) {
-        state.order[id] = [];
+      const { type, at } = action.payload;
+      const { order } = state;
+      if (type !== MathItemType.Folder && order[MAIN_FOLDER].length === 0) {
+        order[MAIN_FOLDER].push(
+          createItem(state, { type: MathItemType.Folder }),
+        );
       }
-      if (state.items[targetFolderId]) {
-        const folder = state.items[targetFolderId];
+      const afterId = at === "end" ? undefined : insertAfterId(state);
+      const { parentId, index } = placeForNewItem(order, type, afterId);
+      const id = createItem(state, action.payload);
+      order[parentId].splice(index, 0, id);
+
+      const folder = state.items[parentId];
+      if (folder) {
         invariant(folder.type === MathItemType.Folder, "expected folder");
         folder.properties.isCollapsed = "false";
       }
       state.activeItemId = id;
+      state.activeTabId = MAIN_FOLDER;
     },
     remove: (state, action: PayloadAction<{ id: string }>) => {
       const { id } = action.payload;
@@ -272,7 +277,8 @@ const slice = createSlice({
       const { id, newParent, newIndex } = action.payload;
       const oldParent = getParent(state.order, id);
       state.order[oldParent] = state.order[oldParent].filter((x) => x !== id);
-      insertAtIndex(state.order[newParent], id, newIndex);
+      const siblings = state.order[newParent];
+      siblings.splice(newIndex < 0 ? siblings.length : newIndex, 0, id);
     },
     setTitle: (state, action: PayloadAction<{ title: string }>) => {
       const { title } = action.payload;
@@ -344,6 +350,6 @@ const reducer: Reducer<SceneState, UnknownMaybeCleanAction> = (
 
 const sceneSlice = { ...slice, reducer };
 
-export type { Clean, SceneState };
+export type { Clean, NewItem, SceneState };
 export default sceneSlice;
 export { actions, reducer };

@@ -51,6 +51,13 @@
 /* Size container for .grid-center-top's 100cqi cap. */
 .sizer {
   container-type: inline-size;
+  position: relative;
+}
+
+/* Over the next object, which would cover the lower half of "+ Add" and of the
+   "New object" marker. */
+.raised {
+  z-index: 1;
 }
 
 .description {

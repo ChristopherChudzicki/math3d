@@ -1,7 +1,9 @@
 import React from "react";
 
 import MathItemsList from "@/features/editor/items/MathItemsList/MathItemsList";
-import AddObjectButton from "./AddObjectButton";
+import AddObjectButton from "@/features/editor/addObject/AddObjectButton";
+import AddAtEnd from "@/features/editor/addObject/AddAtEnd";
+import { AddMenuOpenProvider } from "@/features/editor/addObject/AddMenuOpenContext";
 import ControlTabs from "./ControlTabs";
 import styles from "./SceneControls.module.css";
 
@@ -16,14 +18,24 @@ type Props = {
 
 const SceneControls: React.FC<Props> = ({ loading }) => {
   return (
-    <ControlTabs
-      loading={loading}
-      tabBarExtraContent={
-        <AddObjectButton className={styles.AddObjectButton} />
-      }
-      mainContent={<MathItemsList rootId="main" />}
-      setupContent={<MathItemsList rootId="setup" />}
-    />
+    <AddMenuOpenProvider>
+      <ControlTabs
+        loading={loading}
+        tabBarExtraContent={
+          <AddObjectButton
+            className={styles.AddObjectButton}
+            loading={loading}
+          />
+        }
+        mainContent={
+          <>
+            <MathItemsList rootId="main" />
+            {!loading && <AddAtEnd />}
+          </>
+        }
+        setupContent={<MathItemsList rootId="setup" />}
+      />
+    </AddMenuOpenProvider>
   );
 };
 

@@ -1,0 +1,36 @@
+.button {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  height: 24px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 12px;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Chromium draws its default ring against the border, whatever the offset, and
+   the two are the same color. */
+.button:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Clipped, not transparent, so that a pointer can't press it either. `:focus`,
+   because `:focus-visible` doesn't match focus set by a script or a screen
+   reader after a touch. */
+.button:not(:focus, [data-popup-open]) {
+  clip-path: inset(50%);
+}
+
+.button[data-popup-open] {
+  background-color: var(--color-primary);
+  color: var(--color-background);
+}
