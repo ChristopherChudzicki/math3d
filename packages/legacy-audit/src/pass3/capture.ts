@@ -36,6 +36,14 @@ type FailedCapture = CaptureBase & {
 
 export type Capture = OkCapture | FailedCapture;
 
+/** What `captureOne` gives: a failure, or a capture with its images unsaved. */
+type Taken =
+  | { capture: FailedCapture }
+  | {
+      capture: Omit<OkCapture, "image" | "second">;
+      shots: { image: Buffer; second: Buffer };
+    };
+
 export const CAPTURES = "captures.jsonl";
 export const captureId = (c: { key: string; target: string; commit: string }) =>
   `${c.target}|${c.commit}|${c.key}`;
@@ -52,13 +60,12 @@ const ATTRS = `(() => {
 })()`;
 
 const captureOne = async (
-  store: Store,
   browser: Browser,
   config: Config,
   target: string,
   key: string,
   commit: string,
-): Promise<Capture> => {
+): Promise<Taken> => {
   const spec = TARGETS[target];
   const url = `${config[spec.app].url}${spec.path(key)}`;
   const started = Date.now();
@@ -83,31 +90,29 @@ const captureOne = async (
       .catch(() => "timeout" as const);
     const attrs = await page.evaluate<Record<string, string | null>>(ATTRS);
     if (outcome === "timeout") {
-      return { ...base, status: "timeout", attrs, ms: Date.now() - started };
+      const ms = Date.now() - started;
+      return { capture: { ...base, status: "timeout", attrs, ms } };
     }
     if (await page.locator(spec.error).count()) {
       const error = attrs["data-scene-error"] ?? "error";
       const ms = Date.now() - started;
-      return { ...base, status: "error", error, attrs, ms };
+      return { capture: { ...base, status: "error", error, attrs, ms } };
     }
-    const first = await page.screenshot();
+    const image = await page.screenshot();
     await page.waitForTimeout(SECOND_SHOT_MS);
     const second = await page.screenshot();
-    const drift = first.equals(second)
+    const drift = image.equals(second)
       ? 0
-      : (await diffImages(first, second)).score;
+      : (await diffImages(image, second)).score;
+    const ms = Date.now() - started;
     return {
-      ...base,
-      status: "ok",
-      drift,
-      attrs,
-      ms: Date.now() - started,
-      image: store.putImage(first),
-      second: store.putImage(second),
+      capture: { ...base, status: "ok", drift, attrs, ms },
+      shots: { image, second },
     };
   } catch (e) {
     const error = `harness: ${(e as Error).message.split("\n")[0]}`;
-    return { ...base, status: "error", error, ms: Date.now() - started };
+    const ms = Date.now() - started;
+    return { capture: { ...base, status: "error", error, ms } };
   } finally {
     await context.close();
   }
@@ -147,14 +152,21 @@ export const captureAll = async (
     const queue = [...jobs];
     const worker = async () => {
       for (let job = queue.shift(); job; job = queue.shift()) {
-        const capture = await captureOne(
-          store,
+        const taken = await captureOne(
           browser,
           config,
           job.target,
           job.key,
           job.commit,
         );
+        const capture: Capture =
+          "shots" in taken
+            ? {
+                ...taken.capture,
+                image: store.putImage(taken.shots.image),
+                second: store.putImage(taken.shots.second),
+              }
+            : taken.capture;
         store.append(CAPTURES, capture);
         done += 1;
         options.onProgress?.(done, jobs.length, capture);

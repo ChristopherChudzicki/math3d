@@ -371,12 +371,7 @@ const aiReviewCommand = async () => {
     new Anthropic(),
     store,
     eligible,
-    submit.map((pair) => {
-      const { key } = pair.entry;
-      const sceneItems = items.get(key);
-      if (!sceneItems) throw new Error(`--legacy has no scene ${key}`);
-      return { pair, items: sceneItems };
-    }),
+    submit.map((pair) => ({ pair, items: items.get(pair.entry.key) })),
     { force: !!wanted },
   );
 };

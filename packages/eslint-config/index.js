@@ -88,7 +88,7 @@ export default defineConfig(
       "no-template-curly-in-string": "error",
       "no-unreachable-loop": "error",
       "@typescript-eslint/no-shadow": "error",
-      // A new item type has to be handled by each switch that has no default.
+      // A switch on a union handles every member or has a default.
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
         { considerDefaultExhaustiveForUnions: true },

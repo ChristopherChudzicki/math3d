@@ -22,7 +22,13 @@ import {
   rewrittenChars,
   type Verdict,
 } from "./classify";
-import { dirFile, readJsonl, type RoundTrip, type StringEntry } from "./io";
+import {
+  dirFile,
+  type LegacyScene,
+  readJsonl,
+  type RoundTrip,
+  type StringEntry,
+} from "./io";
 import { mathStrings } from "./strings";
 
 /** Scenes evaluated per candidate string, most-viewed first. */
@@ -107,12 +113,6 @@ class Tallies {
     });
   }
 }
-
-type LegacyScene = {
-  key: string;
-  times_accessed: number | null;
-  migrated: { items: MathItemPatch[] } | null;
-};
 
 describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
   beforeAll(() => {

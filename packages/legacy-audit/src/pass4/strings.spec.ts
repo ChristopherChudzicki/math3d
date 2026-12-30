@@ -8,8 +8,7 @@
  */
 import * as fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { MathItemPatch } from "@math3d/mathitem-configs";
-import { dirFile, readJsonl, type StringEntry } from "./io";
+import { dirFile, type LegacyScene, readJsonl, type StringEntry } from "./io";
 import { mathStrings, type Role } from "./strings";
 
 /** The most-viewed scenes a string appears in, kept per string. */
@@ -18,12 +17,6 @@ const TOP = 5;
 type Entry = Omit<StringEntry, "roles" | "fields"> & {
   roles: Set<Role>;
   fields: Map<string, number>;
-};
-
-type LegacyScene = {
-  key: string;
-  times_accessed: number | null;
-  migrated: { items: MathItemPatch[] } | null;
 };
 
 describe.skipIf(!process.env.PASS4_DIR)("pass 4: math strings", () => {

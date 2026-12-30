@@ -40,8 +40,7 @@ export const sampleGrid = (
   return { cols, rows, points };
 };
 
-// Indexed writes, as in `stroke/packPaths.ts`: this runs on every refill.
-
+// Indexed reads, not destructuring: this runs on every refill.
 export const writePositions = (
   { points }: ParametricGrid,
   out: Float32Array,

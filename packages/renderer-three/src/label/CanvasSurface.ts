@@ -31,7 +31,8 @@ const contextOf = (canvas: HTMLCanvasElement) => {
  * serves every color.
  */
 export class CanvasSurface implements AtlasSurface {
-  private readonly measuring = contextOf(document.createElement("canvas"));
+  /** Made at the first label, so a scene without labels needs no 2D context. */
+  private measuring: CanvasRenderingContext2D | null = null;
 
   private context: CanvasRenderingContext2D | null = null;
 
@@ -43,6 +44,7 @@ export class CanvasSurface implements AtlasSurface {
   ) {}
 
   measure(label: LabelText, pixelRatio: number): [number, number] {
+    this.measuring ??= contextOf(document.createElement("canvas"));
     this.measuring.font = fontOf(label);
     return rasterSize(this.measuring.measureText(label.text).width, pixelRatio);
   }

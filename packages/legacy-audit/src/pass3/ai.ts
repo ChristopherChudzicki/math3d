@@ -132,12 +132,13 @@ const image = (store: Store, sha: string) => ({
 export const requestFor = (
   store: Store,
   pair: Pair,
-  items: Item[],
+  items: Item[] | undefined,
 ): Anthropic.Messages.BatchCreateParams.Request => {
   const { react, next } = pair;
   if (react?.status !== "ok" || next?.status !== "ok") {
     throw new Error(`${pair.entry.key} has no pair of images to review`);
   }
+  if (!items) throw new Error(`--legacy has no scene ${pair.entry.key}`);
   return {
     custom_id: customId(pair.entry.key, pair.id),
     params: {
@@ -201,7 +202,7 @@ export const review = async (
   client: Anthropic,
   store: Store,
   all: Pair[],
-  submit: { pair: Pair; items: Item[] }[],
+  submit: { pair: Pair; items: Item[] | undefined }[],
   { force = false, log = console.log } = {},
 ) => {
   const byCustomId = new Map(all.map((p) => [customId(p.entry.key, p.id), p]));

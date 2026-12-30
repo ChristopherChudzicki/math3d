@@ -5,9 +5,17 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline";
+import type { MathItemPatch } from "@math3d/mathitem-configs";
 import { assertGitignored } from "../outputDir.ts";
 import type { Read } from "./page/api.ts";
 import type { Role } from "./strings.ts";
+
+/** A line of legacy.jsonl, as far as pass 4 reads it. */
+export type LegacyScene = {
+  key: string;
+  times_accessed: number | null;
+  migrated: { items: MathItemPatch[] } | null;
+};
 
 /** A line of strings.jsonl. */
 export type StringEntry = {

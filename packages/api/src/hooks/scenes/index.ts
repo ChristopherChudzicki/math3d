@@ -17,7 +17,7 @@ type ScenePatchSchema = Schemas["ScenePatchSchema"];
 
 const detailKey = (key?: string) => ["scenes", "detail", String(key)];
 
-/** `useScene`'s query, for use outside a component (e.g. `queryClient.fetchQuery`). */
+/** `useScene`'s query, for use outside a component (e.g. `queryClient.query`). */
 const sceneQueryOptions = (key?: string) =>
   queryOptions({
     queryKey: detailKey(key),
