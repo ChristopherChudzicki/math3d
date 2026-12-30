@@ -242,5 +242,5 @@ report = (
 )
 (ROOT / "README.md").write_text(report)
 # As the repo's pre-commit hook would, so a rebuild doesn't churn the file.
-subprocess.run(["npx", "prettier", "--write", "README.md"], cwd=ROOT, check=True)
+subprocess.run(["yarn", "prettier", "--write", "README.md"], cwd=ROOT, check=True)
 print("wrote README.md")
