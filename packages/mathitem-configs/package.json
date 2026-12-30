@@ -8,7 +8,7 @@
     "@math3d/eslint-config": "workspace:^",
     "@math3d/math-grammar": "workspace:^",
     "@math3d/tsconfig": "workspace:^",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "eslint": "^10.17.0",
     "js-yaml": "^5.6.1",
