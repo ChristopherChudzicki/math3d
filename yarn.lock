@@ -2017,7 +2017,7 @@ __metadata:
     eslint-plugin-jsx-a11y: "npm:^6.10.2"
     eslint-plugin-react-hooks: "npm:^7.1.1"
     eslint-plugin-testing-library: "npm:^7.16.3"
-    typescript-eslint: "npm:^8.78.0"
+    typescript-eslint: "npm:^8.79.0"
   peerDependencies:
     eslint: ^10.17.0
   languageName: unknown
@@ -9669,7 +9669,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript-eslint@npm:^8.78.0":
+"typescript-eslint@npm:^8.79.0":
   version: 8.79.0
   resolution: "typescript-eslint@npm:8.79.0"
   dependencies:
