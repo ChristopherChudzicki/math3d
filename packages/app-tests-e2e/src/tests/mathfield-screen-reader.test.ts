@@ -21,11 +21,10 @@ const recordAnnouncements = (page: Page) =>
     const announced: string[] = [];
     Object.assign(window, { announced });
     new MutationObserver((records) => {
-      const regions = records.map(
-        ({ target }) =>
-          (target instanceof Element ? target : target.parentElement)?.closest(
-            "[aria-live=polite]",
-          ),
+      const regions = records.map(({ target }) =>
+        (target instanceof Element ? target : target.parentElement)?.closest(
+          "[aria-live=polite]",
+        ),
       );
       new Set(regions).forEach((region) => {
         if (!region) return;

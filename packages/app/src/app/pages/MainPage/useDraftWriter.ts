@@ -32,7 +32,7 @@ const writeFor = (scene: SceneState, owner: Owner) => {
     key: scene.key,
     author: scene.author,
     baseModifiedDate: scene.modifiedDate,
-    owner: owner === undefined ? existing?.owner ?? null : owner,
+    owner: owner === undefined ? (existing?.owner ?? null) : owner,
     updatedAt: Date.now(),
   });
 };

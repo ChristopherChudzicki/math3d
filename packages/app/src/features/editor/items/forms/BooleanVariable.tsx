@@ -31,7 +31,7 @@ const Vector: MathItemForm<MIT.BooleanVariable> = ({ item }) => {
   // The whole error says only "Invalid assignment".
   const nameError =
     errors.value instanceof DetailedAssignmentError
-      ? errors.value.lhs ?? errors.value.rhs
+      ? (errors.value.lhs ?? errors.value.rhs)
       : errors.value;
   const onChangeName: OnWidgetChange<string> = useCallback(
     (e) => {

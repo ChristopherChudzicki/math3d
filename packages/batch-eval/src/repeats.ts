@@ -80,7 +80,7 @@ export const createRepeats = (params: number) => {
           // isn't ours to write.
           const out = pool.take();
           for (let i = 0; i < length; i += 1) out[i] = values[i];
-          for (let filled = length; filled < count; ) {
+          for (let filled = length; filled < count;) {
             const copied = Math.min(filled, count - filled);
             out.copyWithin(filled, 0, copied);
             filled += copied;

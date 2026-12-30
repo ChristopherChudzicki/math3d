@@ -288,12 +288,7 @@ const { nthRoot, mod: mathjsMod, atan2: mathjsAtan2 } = mathjs;
 const { expression, typed } = mathjs as unknown as Internals;
 
 type Comparison =
-  | "smaller"
-  | "larger"
-  | "smallerEq"
-  | "largerEq"
-  | "equal"
-  | "unequal";
+  "smaller" | "larger" | "smallerEq" | "largerEq" | "equal" | "unequal";
 
 /**
  * In expressions, mathjs's comparison `name` applied to its operands after

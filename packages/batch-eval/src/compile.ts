@@ -228,14 +228,12 @@ export const compile = (
     const inner = compiledOf(fn);
     if (inner && inner.params === operands.length) {
       const evaluates = reused.map(toEvaluate);
-      const components = inner.components.map(
-        (component): NumberPart => ({
-          constant: false,
-          evaluate: applying(component, evaluates),
-          reads,
-          calls: true,
-        }),
-      );
+      const components = inner.components.map((component): NumberPart => ({
+        constant: false,
+        evaluate: applying(component, evaluates),
+        reads,
+        calls: true,
+      }));
       return inner.vector ? { components } : components[0];
     }
     const { evaluate, arithmetic } = kernelOf(fn, reused);

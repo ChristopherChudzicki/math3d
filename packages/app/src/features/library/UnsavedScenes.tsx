@@ -68,7 +68,7 @@ const objectCount = ({ items, itemOrder }: DraftRecord) => {
       .map((item) => item.id),
   );
   const n = itemOrder[MAIN_FOLDER].reduce(
-    (sum, id) => sum + (folders.has(id) ? itemOrder[id]?.length ?? 0 : 1),
+    (sum, id) => sum + (folders.has(id) ? (itemOrder[id]?.length ?? 0) : 1),
     0,
   );
   return n === 1 ? "1 object" : `${n} objects`;

@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "package": "^1.0.1",
-    "prettier": "4.0.0-alpha.8"
+    "prettier": "3.10.3"
   },
   "msw": {
     "workerDirectory": "packages/app/public"

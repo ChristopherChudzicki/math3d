@@ -43,9 +43,8 @@ mkdir -p packages/api/src/generated-allauth
 npx openapi-typescript webserver/openapi.allauth.yaml ${OTS_FLAGS} \
 	-o packages/api/src/generated-allauth/index.ts
 
-# Format the generated clients via pre-commit (prettier) so a single run of this
-# script leaves a clean working tree. pre-commit exits non-zero when it
-# reformats, which is expected.
-find packages/api/src/generated-v1 packages/api/src/generated-allauth -type f -print0 |
-	xargs -0 pre-commit run --files ||
-	echo "OpenAPI generation complete."
+# CI's openapi-generated-client-check formats its fresh clients with Prettier
+# before diffing them against these, so unformatted ones fail it.
+yarn prettier --write packages/api/src/generated-v1 packages/api/src/generated-allauth
+
+echo "OpenAPI generation complete."
