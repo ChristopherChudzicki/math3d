@@ -14,6 +14,7 @@ declare const styles: {
   readonly "number": string;
   readonly "raised": string;
   readonly "sizer": string;
+  readonly "title": string;
   readonly "vertical-line": string;
 };
 export = styles;

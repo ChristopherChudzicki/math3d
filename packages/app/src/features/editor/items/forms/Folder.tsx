@@ -1,20 +1,28 @@
 import classNames from "classnames";
 import { Icon } from "@iconify/react/offline";
 import chevronDown from "@iconify-icons/lucide/chevron-down";
+import folderOutline from "@iconify-icons/lucide/folder";
 import {
   mathItemConfigs as configs,
   MathItemType as MIT,
 } from "@math3d/mathitem-configs";
+import type { MathItem } from "@math3d/mathitem-configs";
 import React, { useCallback } from "react";
 
 import IconButton from "@/ui/IconButton";
+import { Tooltip } from "@/ui/Tooltip";
 import { positioning } from "@/util/styles";
 import u from "@/util/styles/utils.module.css";
+import itemIcons from "@/features/editor/items/itemIcons";
 import ItemTemplate from "@/features/editor/items/templates/ItemTemplate";
 import { useMathResults } from "@/store/scene/evaluation/mathScope";
 import { useOnWidgetChange } from "@/features/editor/items/FieldWidget";
 import { WidgetChangeEvent } from "@/features/editor/items/FieldWidget/types";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { actions } from "@/store/scene/state/scene.slice";
+import { hasGraphics } from "@/store/scene/state/selectors";
+import { isFolderShown } from "@/store/scene/state/util";
 import styles from "./Folder.module.css";
 import { MathItemForm } from "./interfaces";
 
@@ -31,10 +39,7 @@ const FolderButton: React.FC<FolderButtonProps> = ({
     <IconButton
       size="sm"
       onClick={onClick}
-      className={classNames(
-        positioning["absolute-centered"],
-        styles.toggleButton,
-      )}
+      className={styles.toggleButton}
       label="Folder contents"
       aria-expanded={!isCollapsed}
     >
@@ -55,6 +60,39 @@ const FolderButton: React.FC<FolderButtonProps> = ({
   );
 };
 
+/** Shows or hides the folder's graphics; the icon is filled while shown. */
+const VisibilityButton: React.FC<{ item: MathItem<MIT.Folder> }> = ({
+  item,
+}) => {
+  const dispatch = useAppDispatch();
+  const shown = isFolderShown(item.properties);
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        render={
+          <IconButton
+            label="Show folder graphics"
+            aria-pressed={shown}
+            className={classNames(
+              positioning["absolute-centered"],
+              styles.visibilityButton,
+            )}
+            onClick={() =>
+              dispatch(actions.toggleFolderVisibility({ id: item.id }))
+            }
+          >
+            <Icon
+              icon={shown ? itemIcons[MIT.Folder] : folderOutline}
+              aria-hidden="true"
+            />
+          </IconButton>
+        }
+      />
+      <Tooltip.Popup>Show or hide this folder&apos;s graphics</Tooltip.Popup>
+    </Tooltip.Root>
+  );
+};
+
 const EVALUATED_PROPS = ["isCollapsed"];
 
 const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
@@ -62,6 +100,7 @@ const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
   const evaluated = useMathResults(mathScope, item.id, EVALUATED_PROPS);
   const isCollapsed = !!evaluated.isCollapsed;
   const onWidgetChange = useOnWidgetChange(item);
+  const showsButton = useAppSelector(hasGraphics(item.id));
   const onClick = useCallback(() => {
     const value = String(!isCollapsed);
     const event: WidgetChangeEvent = {
@@ -76,7 +115,8 @@ const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
       childItem={false}
       config={configs[MIT.Folder]}
       showAlignmentBar={false}
-      sideContent={<FolderButton onClick={onClick} isCollapsed={isCollapsed} />}
+      sideContent={showsButton && <VisibilityButton item={item} />}
+      titleStart={<FolderButton onClick={onClick} isCollapsed={isCollapsed} />}
     />
   );
 };

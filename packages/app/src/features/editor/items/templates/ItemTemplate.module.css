@@ -80,6 +80,14 @@
   /* Unlike a % max-width, a fixed one also caps the description's intrinsic
      width, so widening never re-wraps it. */
   max-width: var(--narrow-center-width);
+  display: flex;
+  align-items: center;
+}
+/* The description is in here, not the flex row itself: as a flex item it is
+   sized a little too narrow for its text, which then wraps. */
+.title {
+  flex: 1;
+  min-width: 0;
 }
 .grid-center-bottom {
   grid-column-start: 2;
