@@ -213,7 +213,6 @@ class NearestDepth {
       renderer.render(scene, camera);
     } finally {
       renderer.setRenderObjectFunction(previous);
-      // eslint-disable-next-line no-param-reassign
       camera.layers.mask = mask;
     }
   }

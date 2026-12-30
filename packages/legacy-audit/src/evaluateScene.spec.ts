@@ -7,8 +7,8 @@ import {
 import samplePoints from "../sample_points.json";
 import { evaluateScene } from "./evaluateNext";
 
-const make = <T extends MathItemType>(
-  type: T,
+const make = (
+  type: MathItemType,
   id: string,
   properties: Record<string, unknown> = {},
 ) => {

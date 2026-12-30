@@ -133,33 +133,39 @@ export const requestFor = (
   store: Store,
   pair: Pair,
   items: Item[],
-): Anthropic.Messages.BatchCreateParams.Request => ({
-  custom_id: customId(pair.entry.key, pair.id),
-  params: {
-    model: MODEL,
-    max_tokens: 16000,
-    output_config: {
-      effort: "high",
-      format: { type: "json_schema", schema: SCHEMA },
-    },
-    system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "text", text: "Image 1: math3d-react" },
-          image(store, pair.react!.image!),
-          { type: "text", text: "Image 2: math3d-next" },
-          image(store, pair.next!.image!),
-          {
-            type: "text",
-            text: `Intended differences that may apply: ${pair.tags.join(", ") || "none"}\n\nItems:\n${itemsText(items)}`,
-          },
-        ],
+): Anthropic.Messages.BatchCreateParams.Request => {
+  const { react, next } = pair;
+  if (react?.status !== "ok" || next?.status !== "ok") {
+    throw new Error(`${pair.entry.key} has no pair of images to review`);
+  }
+  return {
+    custom_id: customId(pair.entry.key, pair.id),
+    params: {
+      model: MODEL,
+      max_tokens: 16000,
+      output_config: {
+        effort: "high",
+        format: { type: "json_schema", schema: SCHEMA },
       },
-    ],
-  },
-});
+      system: SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Image 1: math3d-react" },
+            image(store, react.image),
+            { type: "text", text: "Image 2: math3d-next" },
+            image(store, next.image),
+            {
+              type: "text",
+              text: `Intended differences that may apply: ${pair.tags.join(", ") || "none"}\n\nItems:\n${itemsText(items)}`,
+            },
+          ],
+        },
+      ],
+    },
+  };
+};
 
 /** The review a batch result holds, or why it holds none. */
 export const outputOf = (

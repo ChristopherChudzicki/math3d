@@ -58,7 +58,7 @@ export const dirFile = (name: string) => {
   return path.join(dir, name);
 };
 
-export const readJsonl = async <T>(file: string, each: (row: T) => void) => {
+export const readJsonl = async (file: string, each: (row: unknown) => void) => {
   const lines = readline.createInterface({
     input: fs.createReadStream(file),
     crlfDelay: Infinity,

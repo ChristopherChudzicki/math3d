@@ -93,15 +93,11 @@ const fingerprint = (value: unknown, depth = 0): Fingerprint => {
   }
   if (Array.isArray(value)) return value.map((v) => fingerprint(v, depth));
   if (typeof value === "object" && value !== null) {
-    const v = value as {
-      isMatrix?: boolean;
-      isComplex?: boolean;
-      toArray?: () => unknown[];
-      re?: number;
-      im?: number;
-    };
+    const v = value as
+      | { isComplex: true; re: number; im: number }
+      | { isComplex?: false; isMatrix?: boolean; toArray?: () => unknown[] };
+    if (v.isComplex) return { re: number(v.re), im: number(v.im) };
     if (v.isMatrix && v.toArray) return fingerprint(v.toArray(), depth);
-    if (v.isComplex) return { re: number(v.re!), im: number(v.im!) };
   }
   return {
     other: value === null ? "null" : value.constructor?.name || typeof value,

@@ -1,5 +1,5 @@
-import { env } from "cloudflare:test";
-import { afterEach, expect, it, vi } from "vitest";
+import { env } from "cloudflare:workers";
+import { afterEach, assert, expect, it, vi } from "vitest";
 import { renderAndCache } from "./renderAndCache";
 import { sceneImageKey } from "./keys";
 
@@ -15,7 +15,8 @@ it("renders and caches (no lock, no existence gate)", async () => {
   await renderAndCache(env, "k", undefined, render);
   expect(render).toHaveBeenCalledWith(env, "k", env.RENDER_DEADLINE_MS);
   const stored = await env.SCREENSHOTS_BUCKET.get(sceneImageKey("k"));
-  expect(new Uint8Array(await stored!.arrayBuffer())).toEqual(PNG);
+  assert(stored);
+  expect(new Uint8Array(await stored.arrayBuffer())).toEqual(PNG);
 });
 
 it("swallows a render failure without throwing or storing", async () => {

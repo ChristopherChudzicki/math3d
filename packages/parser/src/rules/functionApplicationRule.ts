@@ -8,7 +8,7 @@ const functionName = (node: mjs.MathNode): string | null =>
   math.isSymbolNode(node) && functionArity(node.name) ? node.name : null;
 
 const isImplicitProduct = (node: mjs.MathNode): node is mjs.OperatorNode =>
-  math.isOperatorNode(node) && node.op === "*" && !!node.implicit;
+  math.isOperatorNode(node) && node.op === "*" && node.implicit;
 
 const isUnarySign = (node: mjs.MathNode): node is mjs.OperatorNode =>
   math.isOperatorNode(node) &&

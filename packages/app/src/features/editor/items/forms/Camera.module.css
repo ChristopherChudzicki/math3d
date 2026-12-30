@@ -15,10 +15,3 @@
 .input {
   grid-column: 2 / 3;
 }
-
-.divider {
-  grid-column: 1 / 3;
-  border-bottom: 1pt solid var(--color-secondary-light);
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-}

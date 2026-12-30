@@ -389,7 +389,7 @@ const WRAP_END = ",1\\right)";
 
 const balanced = (text: string) => {
   let depth = 0;
-  const neverBelowZero = [...text].every((char) => {
+  const neverBelowZero = Array.from(text).every((char) => {
     if ("([{".includes(char)) depth += 1;
     if (")]}".includes(char)) depth -= 1;
     return depth >= 0;

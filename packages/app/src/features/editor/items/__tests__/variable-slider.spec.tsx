@@ -211,7 +211,7 @@ describe("Variable Slider", () => {
   );
 
   test.each([
-    { btn: "btnIncrement" as const, dirMultiplier: +1, adjective: "up" },
+    { btn: "btnIncrement" as const, dirMultiplier: 1, adjective: "up" },
     { btn: "btnDecrement" as const, dirMultiplier: -1, adjective: "down" },
   ])(
     "Clicking step $adjective button increments slider $adjective",
@@ -265,7 +265,7 @@ describe("Variable Slider", () => {
    * See https://github.com/testing-library/user-event/issues/1067
    */
   test.skip.each([
-    { key: "ArrowLeft", dirMultiplier: +1, adjective: "up" },
+    { key: "ArrowLeft", dirMultiplier: 1, adjective: "up" },
     { key: "ArrowRight", dirMultiplier: -1, adjective: "down" },
   ])(
     "Pressing $key with slider focused increments slider $adjective",

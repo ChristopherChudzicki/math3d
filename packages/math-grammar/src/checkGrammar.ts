@@ -21,10 +21,14 @@ type Node =
 const { rules } = grammar as unknown as {
   rules: { name: string; expression: Node }[];
 };
-/** Each rule of the grammar, by name. */
-const GRAMMAR = new Map(
-  rules.map(({ name, expression }) => [name, expression]),
-);
+const RULES = new Map(rules.map(({ name, expression }) => [name, expression]));
+
+/** What the grammar's rule `name` reads. */
+const ruleNamed = (name: string): Node => {
+  const rule = RULES.get(name);
+  if (!rule) throw new Error(`The grammar has no rule ${name}.`);
+  return rule;
+};
 
 const literalsOf = (node: Node): string[] => {
   if (node.type === "literal") return [node.value];
@@ -114,7 +118,7 @@ const furthestFailure = (text: string): number | undefined => {
   const read = (node: Node, at: number): number => {
     switch (node.type) {
       case "rule_ref":
-        return read(GRAMMAR.get(node.name)!, at);
+        return read(ruleNamed(node.name), at);
       case "group":
         return read(node.expression, at);
       case "literal":
@@ -201,5 +205,5 @@ const checkGrammar = (text: string): GrammarCheck => {
   return { ok: false, reason: "grammar", offset: tokenStart(text, furthest) };
 };
 
-export { checkGrammar, GRAMMAR, GRAMMAR_WORDS, MAX_DEPTH, MAX_LENGTH, TOKEN };
+export { checkGrammar, GRAMMAR_WORDS, MAX_DEPTH, MAX_LENGTH, ruleNamed, TOKEN };
 export type { GrammarCheck, Node };

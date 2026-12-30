@@ -8,13 +8,12 @@ import type { SceneState, Subtree } from "./interfaces";
 import * as utils from "./util";
 import { SETTINGS_FOLDER } from "./util";
 
-const title: SelectorReturn<SceneState["title"]> = (state: RootState) =>
-  state.scene.title;
+const title: SelectorReturn<SceneState["title"]> = (state) => state.scene.title;
 
-const author: SelectorReturn<SceneState["author"]> = (state: RootState) =>
+const author: SelectorReturn<SceneState["author"]> = (state) =>
   state.scene.author;
 
-const mathItems: SelectorReturn<SceneState["items"]> = (state: RootState) =>
+const mathItems: SelectorReturn<SceneState["items"]> = (state) =>
   state.scene.items;
 
 const stableOrderedMathItems: SelectorReturn<MathItem[]> = createSelector(

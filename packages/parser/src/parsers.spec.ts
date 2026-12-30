@@ -3,6 +3,7 @@ import invariant from "tiny-invariant";
 import math from "@math3d/custom-mathjs";
 import { Parseable } from "./interfaces";
 import { DetailedAssignmentError } from "./MathJsParser";
+import nodeText from "./nodeText";
 import { latexParser as parser } from "./parsers";
 import { ParameterErrors } from "./rules";
 
@@ -610,7 +611,7 @@ describe("Parsing arrays", () => {
 
     const shouldThrow = () =>
       parser.parse({ type: "array", items: ["2", "1"], validate }).evaluate();
-    expect(shouldThrow).toThrowError("Shucks!");
+    expect(shouldThrow).toThrow("Shucks!");
   });
 
   it("Records dependencies of all items", () => {
@@ -775,13 +776,13 @@ describe("returned node's MathNode.evaluate", () => {
       definition(String.raw`f\left(x\right)=2^{\left[1,2,3\right]}`),
     );
     const f = nodeF.evaluate() as (x: number) => unknown;
-    expect(() => f(1)).toThrowError(
+    expect(() => f(1)).toThrow(
       /Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
 
     const nodeG = parse(definition("g=f"));
     const g = nodeG.evaluate(new Map([["f", f]])) as (x: number) => unknown;
-    expect(() => g(1)).toThrowError(
+    expect(() => g(1)).toThrow(
       /Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
   });
@@ -813,14 +814,14 @@ describe("parsing derivatives", () => {
     "\\frac{\\partial x^3}{\\partial x}",
   ])("simple derivative", (expr) => {
     const node = parse(expr);
-    expect(node.toString()).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
+    expect(nodeText(node)).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
   });
 
   test("top with parens", () => {
     const node = parse(
       String.raw`\frac{\differentialD\left(x^3\right)}{\differentialD x}`,
     );
-    expect(node.toString()).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
+    expect(nodeText(node)).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
   });
 
   test.each([
@@ -843,7 +844,7 @@ describe("parsing derivatives", () => {
     const node = parse(
       String.raw`\frac{\differentialD f\left(x+y,3x+z\right)}{\differentialD ${varname}}`,
     );
-    expect(node.toString()).toBe(expected);
+    expect(nodeText(node)).toBe(expected);
     expect(node.dependencies).toEqual(expectedDeps);
   });
 
@@ -852,7 +853,7 @@ describe("parsing derivatives", () => {
     const node = parse(
       String.raw`\frac{\differentialD\left(${nested}\right)}{\differentialD x}`,
     );
-    expect(node.toString()).toBe(
+    expect(nodeText(node)).toBe(
       "diff($$f(x$0) = diff($$f(x$1) = x$1 ^ (3), x$0) + 2 x$0 ^ (2), x)",
     );
     expect(node.dependencies).toEqual(new Set(["diff", "x"]));

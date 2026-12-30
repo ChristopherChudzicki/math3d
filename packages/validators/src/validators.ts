@@ -6,7 +6,7 @@ import type { Validator } from "./interfaces";
 import { recordThrow, recordWrongShape, trackSamples } from "./sampleFaults";
 import type { Samples } from "./sampleFaults";
 
-const firstArg = <A, B, C>(f: (a: A, b?: B) => C) => {
+const firstArg = <A, C>(f: (a: A) => C) => {
   return (x: A) => f(x);
 };
 

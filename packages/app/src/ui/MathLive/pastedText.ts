@@ -150,7 +150,7 @@ const toGrammarSpelling = (latex: string): string => {
  * later text inside it.
  */
 const asMathLiveSpells = (latex: string): string => {
-  const field = document.createElement("math-field") as MathfieldElement;
+  const field = document.createElement("math-field");
   field.style.display = "none";
   document.body.append(field);
   field.setValue(latex);

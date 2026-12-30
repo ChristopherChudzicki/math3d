@@ -123,7 +123,6 @@ export class LabelAtlas {
       this.shelves = [];
       this.used = 0;
       this.entries.forEach((entry) => {
-        // eslint-disable-next-line no-param-reassign
         entry.slot = this.place(entry.label);
       });
       this.surfaceHeight = Math.max(MIN_HEIGHT, nextPowerOfTwo(this.used));

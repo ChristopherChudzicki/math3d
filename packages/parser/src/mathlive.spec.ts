@@ -5,6 +5,7 @@ import {
   generateTexts,
   mountRewriter,
 } from "@math3d/math-grammar/test_util";
+import nodeText from "./nodeText";
 import { latexParser } from "./parsers";
 
 const ERROR = "an error";
@@ -12,7 +13,7 @@ const ERROR = "an error";
 /** `text` as the parser reads it: mathjs's own text for the tree. */
 const reading = (text: string): string => {
   try {
-    return String(latexParser.parse(text));
+    return nodeText(latexParser.parse(text));
   } catch {
     return ERROR;
   }
@@ -27,7 +28,7 @@ const TEXTS = [
 ];
 
 const CONSTRUCTS = [
-  ..."+/,<^_",
+  ...Array.from("+/,<^_"),
   ...["cdot", "frac", "sqrt", "left(", "lbrace", "begin"].map((c) => `\\${c}`),
 ];
 

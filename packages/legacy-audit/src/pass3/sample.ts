@@ -145,9 +145,10 @@ export const selectSample = (
       .forEach((key) => add(key, `calibration:${cluster}`));
   }
 
-  return ranked
-    .filter((s) => groups.has(s.key))
-    .map((s) => ({ ...s, groups: groups.get(s.key)! }));
+  return ranked.flatMap((scene) => {
+    const sampled = groups.get(scene.key);
+    return sampled ? [{ ...scene, groups: sampled }] : [];
+  });
 };
 
 /**
@@ -159,8 +160,8 @@ export const reuseSample = (
   previous: Pick<SampleEntry, "key" | "groups">[],
 ): SampleEntry[] => {
   const groups = new Map(previous.map((e) => [e.key, e.groups]));
-  return [...scenes]
-    .sort(byWeight)
-    .filter((s) => groups.has(s.key))
-    .map((s) => ({ ...s, groups: groups.get(s.key)! }));
+  return [...scenes].sort(byWeight).flatMap((scene) => {
+    const sampled = groups.get(scene.key);
+    return sampled ? [{ ...scene, groups: sampled }] : [];
+  });
 };

@@ -40,6 +40,10 @@ const Harness = () => {
   const n = useRef(0);
 
   useEffect(() => {
+    const mounted = () => {
+      if (!mf.current) throw new Error("The math field isn't mounted");
+      return mf.current;
+    };
     window.pass4 = {
       ready: true,
       load: (latex, caret) =>
@@ -49,7 +53,7 @@ const Harness = () => {
           stored.current = { value: null, inputs: 0 };
           setState({ latex, n: n.current });
         }).then(() => {
-          const field = mf.current!;
+          const field = mounted();
           field.focus();
           field.position = caret === "end" ? field.lastOffset : caret;
           return { value: field.getValue(), errors: errorsOf(field) };
@@ -68,9 +72,9 @@ const Harness = () => {
             resolve(false);
           }, timeoutMs);
         }),
-      arguments: () => argumentsOf(mf.current!),
+      arguments: () => argumentsOf(mounted()),
       read: () => {
-        const field = mf.current!;
+        const field = mounted();
         return {
           stored: stored.current.value,
           inputs: stored.current.inputs,
@@ -100,4 +104,6 @@ const Harness = () => {
   );
 };
 
-createRoot(document.getElementById("root")!).render(<Harness />);
+const root = document.getElementById("root");
+if (!root) throw new Error("The page has no #root");
+createRoot(root).render(<Harness />);

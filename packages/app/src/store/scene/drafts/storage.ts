@@ -152,8 +152,13 @@ const writeDraft = (record: DraftRecord, now = Date.now()) => {
   };
 
   if (readRaw(key) === null) {
-    while (own().length >= MAX_DRAFTS_PER_OWNER) evict(own().at(-1)!);
-    while (getOthers().length >= MAX_DRAFTS) evict(getOthers().at(-1)!);
+    // Both lists are newest first.
+    own()
+      .slice(MAX_DRAFTS_PER_OWNER - 1)
+      .forEach(evict);
+    getOthers()
+      .slice(MAX_DRAFTS - 1)
+      .forEach(evict);
   }
   for (let evictions = 0; ; evictions += 1) {
     try {

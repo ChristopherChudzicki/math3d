@@ -32,7 +32,7 @@ export default defineConfig(
     files: TS_FILES,
     extends: [
       js.configs.recommended,
-      tseslint.configs.recommendedTypeChecked,
+      tseslint.configs.strictTypeChecked,
       eslintReact.configs["recommended-typescript"],
     ],
     languageOptions: {
@@ -68,13 +68,31 @@ export default defineConfig(
         { props: true, ignorePropertyModificationsFor: ["state"] },
       ],
       "no-console": "error",
+      "no-eval": "error",
+      // TypeScript accepts these browser globals where a declaration is missing.
+      "no-restricted-globals": [
+        "error",
+        "name",
+        "event",
+        "status",
+        "length",
+        "origin",
+        "parent",
+        "top",
+        "find",
+      ],
       eqeqeq: ["error", "always", { null: "ignore" }],
       "array-callback-return": "error",
-      "consistent-return": "error",
       "no-promise-executor-return": "error",
       "no-self-compare": "error",
       "no-template-curly-in-string": "error",
       "no-unreachable-loop": "error",
+      "@typescript-eslint/no-shadow": "error",
+      // A new item type has to be handled by each switch that has no default.
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: true },
+      ],
       "no-restricted-syntax": [
         "error",
         {
@@ -92,6 +110,7 @@ export default defineConfig(
       ],
       "import/no-cycle": "error",
       "import/no-duplicates": "error",
+      "import/no-relative-packages": "error",
       "import/order": [
         "error",
         { groups: [["builtin", "external", "internal"]] },
@@ -114,7 +133,6 @@ export default defineConfig(
             "**/*.stories.tsx",
             "**/.storybook/**",
             "**/src/setupTests.ts",
-            "**/src/playwright/**",
             "**/src/test_util/**/*.ts",
             "**/src/test_util/**/*.tsx",
           ],
@@ -172,6 +190,21 @@ export default defineConfig(
         { allowInterfaces: "with-single-extends" },
       ],
 
+      // `() => doThing()` is fine; using a void result as a value is not.
+      "@typescript-eslint/no-confusing-void-expression": [
+        "error",
+        { ignoreArrowShorthand: true, ignoreVoidReturningFunctions: true },
+      ],
+
+      // Off: satisfying these makes the code worse.
+      // Index lookups are typed as always present, so it reports the guards on
+      // them.
+      "@typescript-eslint/no-unnecessary-condition": "off",
+      // `Promise.withResolvers<void>()`; `<undefined>` needs `resolve(undefined)`.
+      "@typescript-eslint/no-invalid-void-type": "off",
+      // Deleting items by ID from Immer state.
+      "@typescript-eslint/no-dynamic-delete": "off",
+
       // Off: in this codebase these report correct code.
       // `any` from library types, parsed JSON and lines under @ts-expect-error;
       // writing `any` is an error.
@@ -182,9 +215,8 @@ export default defineConfig(
       "@typescript-eslint/no-unsafe-return": "off",
       // Math.js functions, and methods passed to `expect`.
       "@typescript-eslint/unbound-method": "off",
-      // Parsed nodes, whose toString mathscope's `MathNode` doesn't declare, and
-      // values printed in error messages.
-      "@typescript-eslint/no-base-to-string": "off",
+      // Numbers, and values printed in error messages. no-base-to-string catches
+      // an object printed as "[object Object]".
       "@typescript-eslint/restrict-template-expressions": "off",
       // Types that check two lists agree have redundant members while they do.
       // Autofix would delete the check (`WorkerRouteMismatch` in the app).
@@ -208,7 +240,6 @@ export default defineConfig(
   },
   {
     files: ["**/*.spec.ts", "**/*.spec.tsx"],
-    ignores: ["**/src/playwright/**"],
     extends: [testingLibrary.configs["flat/react"]],
     rules: {
       // A stub component that records what one test's render passes it.

@@ -43,7 +43,7 @@ const SliderControls: React.FC<SliderControlsProps> = ({
     onAnimationChange(!isAnimating);
   }, [onAnimationChange, isAnimating]);
 
-  const faster = adjacentSpeed(speed, +1);
+  const faster = adjacentSpeed(speed, 1);
   const slower = adjacentSpeed(speed, -1);
   const canIncrease = !!faster;
   const canDecrease = !!slower;
@@ -53,7 +53,7 @@ const SliderControls: React.FC<SliderControlsProps> = ({
   const onDecrease = useCallback(() => {
     if (slower) onSpeedChange(slower);
   }, [onSpeedChange, slower]);
-  const onStepUp = useCallback(() => onStep(+1), [onStep]);
+  const onStepUp = useCallback(() => onStep(1), [onStep]);
   const onStepDown = useCallback(() => onStep(-1), [onStep]);
 
   return (

@@ -15,7 +15,7 @@ export const withTimeout = async <T>(
   deadlineMs: number,
   fn: () => Promise<T>,
 ): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(
       () => reject(new Error(`deadline of ${deadlineMs}ms passed`)),
@@ -25,7 +25,7 @@ export const withTimeout = async <T>(
   try {
     return await Promise.race([fn(), deadline]);
   } finally {
-    clearTimeout(timer!);
+    clearTimeout(timer);
   }
 };
 

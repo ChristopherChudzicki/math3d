@@ -20,15 +20,18 @@ type Entry = Omit<StringEntry, "roles" | "fields"> & {
   fields: Map<string, number>;
 };
 
+type LegacyScene = {
+  key: string;
+  times_accessed: number | null;
+  migrated: { items: MathItemPatch[] } | null;
+};
+
 describe.skipIf(!process.env.PASS4_DIR)("pass 4: math strings", () => {
   it("collects every distinct string", async () => {
     const entries = new Map<string, Entry>();
     let scenes = 0;
-    await readJsonl<{
-      key: string;
-      times_accessed: number | null;
-      migrated: { items: MathItemPatch[] } | null;
-    }>(dirFile("legacy.jsonl"), (scene) => {
+    await readJsonl(dirFile("legacy.jsonl"), (row) => {
+      const scene = row as LegacyScene;
       if (!scene.migrated) return;
       scenes += 1;
       const weight = scene.times_accessed ?? 0;

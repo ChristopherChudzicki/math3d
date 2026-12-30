@@ -56,7 +56,9 @@ const read = (db: Db, table: string, keys: string[]) => {
 
 /** Records the counts of keys not already recorded. */
 export const save = (store: Store, db: Db, keys: string[]) => {
-  const counts: Counts = store.has(FILE) ? store.readJson<Counts>(FILE) : {};
+  const counts: Counts = store.has(FILE)
+    ? (store.readJson(FILE) as Counts)
+    : {};
   const fresh = keys.filter((key) => !(key in counts));
   if (!fresh.length) return;
   const legacy = read(db, "scenes_legacyscene", fresh);
@@ -78,7 +80,7 @@ export const save = (store: Store, db: Db, keys: string[]) => {
  */
 export const restore = (store: Store, db: Db) => {
   if (!store.has(FILE)) return;
-  const counts = store.readJson<Counts>(FILE);
+  const counts = store.readJson(FILE) as Counts;
   const rows = (pick: (c: Counts[string]) => number | null) =>
     Object.entries(counts)
       .map(([key, c]) => [key, pick(c)] as const)

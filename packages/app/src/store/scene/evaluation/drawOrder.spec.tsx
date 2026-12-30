@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SceneBuilder } from "@math3d/mock-api";
+import { loadIntoStore } from "@/test_util/storeWithScene";
 import { MathItemType } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
@@ -50,7 +51,7 @@ describe("useDrawOrder", () => {
       .explicitSurface({ opacity: "a" }, "varying")
       .explicitSurface({}, "translucent");
     const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+    loadIntoStore(store, scene);
     const { result } = renderHook(() => useDrawOrder(), {
       wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
     });

@@ -1,9 +1,9 @@
 import {
   createExecutionContext,
   waitOnExecutionContext,
-  env,
 } from "cloudflare:test";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { env } from "cloudflare:workers";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import worker from "./index";
 import { sceneImageKey } from "./keys";
 import { renderScene } from "./render";
@@ -142,7 +142,7 @@ it("redirects to the default URL (not a 500 or corrupt body) when the default-PN
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) =>
-      String(url).includes("/og/default.png")
+      url.includes("/og/default.png")
         ? Promise.reject(new Error("network down"))
         : new Response("{}", { status: 404 }),
     ),
@@ -284,9 +284,10 @@ it("202 + schedules a render for a valid secret + key, unversioned without a ver
   const res = await post({ key: "good" }, { authorization: "Bearer shh" });
   expect(res.status).toBe(202);
   const stored = await env.SCREENSHOTS_BUCKET.get(sceneImageKey("good"));
-  expect(new Uint8Array(await stored!.arrayBuffer())).toEqual(PNG);
+  assert(stored);
+  expect(new Uint8Array(await stored.arrayBuffer())).toEqual(PNG);
   // Not the string "undefined", which a `?v=undefined` would match.
-  expect(stored!.customMetadata).not.toHaveProperty("version");
+  expect(stored.customMetadata).not.toHaveProperty("version");
 });
 
 it.each([
@@ -306,7 +307,7 @@ it("stores the version a render was requested for", async () => {
   );
   expect(res.status).toBe(202);
   const stored = await env.SCREENSHOTS_BUCKET.head(sceneImageKey("good"));
-  expect(stored!.customMetadata?.version).toBe("2026-10-02T01:53:32+00:00");
+  expect(stored?.customMetadata?.version).toBe("2026-10-02T01:53:32+00:00");
 });
 
 it.each([

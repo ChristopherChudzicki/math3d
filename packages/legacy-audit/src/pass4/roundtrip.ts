@@ -104,12 +104,14 @@ const roundTrip = async (page: Page, latex: string): Promise<RoundTrip> => {
 const main = async () => {
   const done = new Set<string>();
   if (fs.existsSync(outFile)) {
-    await readJsonl<RoundTrip>(outFile, (r) => {
+    await readJsonl(outFile, (row) => {
+      const r = row as RoundTrip;
       if (!r.failure) done.add(r.latex);
     });
   }
   const todo: string[] = [];
-  await readJsonl<{ latex: string }>(stringsFile, (s) => {
+  await readJsonl(stringsFile, (row) => {
+    const s = row as { latex: string };
     if (todo.length < limit && !done.has(s.latex)) todo.push(s.latex);
   });
   console.error(`${done.size} done, ${todo.length} to go`);
@@ -128,7 +130,8 @@ const main = async () => {
     },
   });
   await server.listen();
-  const url = server.resolvedUrls!.local[0];
+  const url = server.resolvedUrls?.local[0];
+  if (!url) throw new Error("The Vite server has no local URL");
   const browser = await chromium.launch();
   const out = fs.openSync(outFile, "a");
   const start = Date.now();

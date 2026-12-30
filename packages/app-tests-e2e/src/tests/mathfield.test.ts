@@ -12,7 +12,7 @@ test("Typing arrays into an empty <math-field />", async ({
   prepareScene,
 }) => {
   const mf = await focusEmptyCoords(page, prepareScene);
-  await mf.type("[1,2,3,]");
+  await mf.pressSequentially("[1,2,3,]");
   await expect(mf).toHaveJSProperty(
     "value",
     String.raw`\left\lbrack1,2,3,\right\rbrack`,

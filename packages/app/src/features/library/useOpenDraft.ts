@@ -49,7 +49,7 @@ const useOpenDraft = () => {
       // The loader's cache never goes stale, so fetch fresh; that also hands
       // the loader the current scene. Opening shouldn't wait out retries, or
       // pause while offline.
-      const scene = await queryClient.fetchQuery({
+      const scene = await queryClient.query({
         ...sceneQueryOptions(key),
         staleTime: 0,
         retry: false,

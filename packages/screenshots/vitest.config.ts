@@ -3,7 +3,7 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 
 // Runs in workerd via @cloudflare/vitest-plugin so runtime globals
 // (HTMLRewriter, R2) exist. r2Buckets gives tests a REAL in-memory R2 binding
-// (env.SCREENSHOTS_BUCKET from "cloudflare:test") to exercise the cache
+// (env.SCREENSHOTS_BUCKET from "cloudflare:workers") to exercise the cache
 // get/put semantics for real. Keep compatibilityDate and
 // compatibilityFlags in sync with wrangler.jsonc.
 export default defineProject({
@@ -15,7 +15,7 @@ export default defineProject({
         r2Buckets: ["SCREENSHOTS_BUCKET"],
         // Plain-text vars are `bindings` in miniflare (NOT `vars` — that's the
         // wrangler.jsonc spelling). This surfaces as env.FRAME_ORIGIN via
-        // `import { env } from "cloudflare:test"`.
+        // `import { env } from "cloudflare:workers"`.
         bindings: {
           FRAME_ORIGIN: "https://next.math3d.org",
           RENDER_SECRET: "shh", // pragma: allowlist secret — test fixture, not a real secret

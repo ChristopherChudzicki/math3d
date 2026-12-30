@@ -56,7 +56,7 @@ type Expr2 = (a: number, b: number) => number;
 /** An explicit surface z = f(x, y) as a parametric surface. */
 const explicitSurface =
   (expr: Expr2) =>
-  (x: number, y: number): Coords => [x, y, +expr(x, y)];
+  (x: number, y: number): Coords => [x, y, expr(x, y)];
 
 /** A polar explicit surface z = f(r, θ) as a parametric surface. */
 const explicitPolarSurface =
@@ -64,7 +64,7 @@ const explicitPolarSurface =
   (r: number, q: number): Coords => [
     r * Math.cos(q),
     r * Math.sin(q),
-    +expr(r, q),
+    expr(r, q),
   ];
 
 export { domainMap, explicitSurface, explicitPolarSurface };

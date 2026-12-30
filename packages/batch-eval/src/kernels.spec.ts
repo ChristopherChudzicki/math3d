@@ -1,7 +1,6 @@
 import { mathWithTransform, typed } from "@math3d/custom-mathjs";
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 import * as kernels from "./kernels";
-import type { Kernel2 } from "./kernels";
 import { createPool } from "./pool";
 import { randomDoubles, SPECIAL } from "./testColumns";
 import { Decline } from "./types";
@@ -10,9 +9,14 @@ import type { Column } from "./types";
 type NumberFn = (...args: number[]) => number;
 
 /** mathjs's own implementation of `name` for number operands. */
-const numberFn = (name: string, arity: number) =>
-  typed.resolve(mathWithTransform[name], Array(arity).fill(0))!
-    .implementation as NumberFn;
+const numberFn = (name: string, arity: number) => {
+  const signature = typed.resolve(
+    mathWithTransform[name],
+    Array(arity).fill(0),
+  );
+  assert(signature);
+  return signature.implementation as NumberFn;
+};
 
 /** Every pair of special values, then pairs of random doubles. */
 const pairs = (): [number[], number[]] => {
@@ -47,7 +51,7 @@ const expectSame = (actual: Column, expected: number[]) => {
 describe.each(["add", "subtract", "multiply", "divide"] as const)(
   "%s",
   (name) => {
-    const kernel: Kernel2 = kernels[name];
+    const kernel = kernels[name];
     const reference = numberFn(name, 2);
     const [xs, ys] = pairs();
 

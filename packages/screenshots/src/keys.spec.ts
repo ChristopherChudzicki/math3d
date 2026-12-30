@@ -23,7 +23,7 @@ it("builds storage keys", () => {
 });
 
 it("builds the frame URL from FRAME_ORIGIN and key", () => {
-  const env = { FRAME_ORIGIN: "https://next.math3d.org" } as never;
+  const env = { FRAME_ORIGIN: "https://next.math3d.org" };
   expect(sceneFrameUrl(env, "abc")).toBe(
     "https://next.math3d.org/app/frame/abc",
   );

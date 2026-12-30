@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import * as Sentry from "@sentry/react";
-import type { AnyRouter } from "@tanstack/react-router";
+import { createRootRoute, createRouter } from "@tanstack/react-router";
 
 vi.mock("@sentry/react", () => ({
   init: vi.fn(),
@@ -8,7 +8,7 @@ vi.mock("@sentry/react", () => ({
   tanstackRouterBrowserTracingIntegration: vi.fn(() => ({ name: "mock" })),
 }));
 
-const router = {} as AnyRouter;
+const router = createRouter({ routeTree: createRootRoute() });
 
 describe("Sentry init", () => {
   beforeEach(() => {

@@ -20,6 +20,22 @@ const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </NotificationsProvider>
 );
 
+/** Adds a confirmation, and gives the promise of its answer. */
+const addConfirmation = (result: {
+  current: ReturnType<typeof useNotifications>;
+}) => {
+  const added: Promise<boolean>[] = [];
+  act(() => {
+    const { confirmed } = result.current.add({
+      title: "Confirm 1",
+      body: "body 1",
+      type: "confirmation",
+    });
+    added.push(confirmed);
+  });
+  return added[0];
+};
+
 const assertNotResolvedSoon = async (
   promise: Promise<unknown>,
   { timeout = 20 }: { timeout?: number } = {},
@@ -91,15 +107,7 @@ describe("NotificationsDisplay and useNotifications", () => {
     "Confirmations resolve to $expectedConfirmed when clicking $buttonName",
     async ({ buttonName, expectedConfirmed }) => {
       const { result } = renderHook(useNotifications, { wrapper: Wrapper });
-      let confirmed: Promise<boolean>;
-      act(() => {
-        const notification = result.current.add({
-          title: "Confirm 1",
-          body: "body 1",
-          type: "confirmation",
-        });
-        confirmed = notification.confirmed;
-      });
+      const confirmed = addConfirmation(result);
 
       await act(() => assertNotResolvedSoon(confirmed));
 
@@ -109,20 +117,13 @@ describe("NotificationsDisplay and useNotifications", () => {
       );
       await waitFor(() => expect(dialog).not.toBeInTheDocument());
 
-      expect(await confirmed!).toBe(expectedConfirmed);
+      expect(await confirmed).toBe(expectedConfirmed);
     },
   );
 
   test("Escape dismisses a confirmation as not confirmed", async () => {
     const { result } = renderHook(useNotifications, { wrapper: Wrapper });
-    let confirmed: Promise<boolean>;
-    act(() => {
-      confirmed = result.current.add({
-        title: "Confirm 1",
-        body: "body 1",
-        type: "confirmation",
-      }).confirmed;
-    });
+    const confirmed = addConfirmation(result);
     const dialog = screen.getByRole("alertdialog", { name: "Confirm 1" });
     // Focus starts on the safe choice.
     await waitFor(() =>
@@ -134,19 +135,12 @@ describe("NotificationsDisplay and useNotifications", () => {
     await user.keyboard("{Escape}");
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(await confirmed!).toBe(false);
+    expect(await confirmed).toBe(false);
   });
 
   test("A confirmation answered just before another arrives keeps its answer", async () => {
     const { result } = renderHook(useNotifications, { wrapper: Wrapper });
-    let confirmed: Promise<boolean>;
-    act(() => {
-      confirmed = result.current.add({
-        title: "Confirm 1",
-        body: "body 1",
-        type: "confirmation",
-      }).confirmed;
-    });
+    const confirmed = addConfirmation(result);
     const dialog = screen.getByRole("alertdialog", { name: "Confirm 1" });
 
     // The newer notice must replace the first before the first's exit
@@ -161,7 +155,7 @@ describe("NotificationsDisplay and useNotifications", () => {
       result.current.add({ title: "Alert 2", body: "body 2", type: "alert" });
     });
 
-    expect(await settledWithin(confirmed!)).toBe(true);
+    expect(await settledWithin(confirmed)).toBe(true);
     expect(
       screen.getByRole("alertdialog", { name: "Alert 2" }),
     ).toBeInTheDocument();
@@ -170,14 +164,7 @@ describe("NotificationsDisplay and useNotifications", () => {
 
   test("A newer notification covers an unanswered one, which returns once it resolves", async () => {
     const { result } = renderHook(useNotifications, { wrapper: Wrapper });
-    let confirmed: Promise<boolean>;
-    act(() => {
-      confirmed = result.current.add({
-        title: "Confirm 1",
-        body: "body 1",
-        type: "confirmation",
-      }).confirmed;
-    });
+    const confirmed = addConfirmation(result);
     await screen.findByRole("alertdialog", { name: "Confirm 1" });
     act(() => {
       result.current.add({ title: "Alert 2", body: "body 2", type: "alert" });
@@ -191,7 +178,7 @@ describe("NotificationsDisplay and useNotifications", () => {
       name: "Confirm 1",
     });
     await user.click(within(confirm).getByRole("button", { name: "Confirm" }));
-    expect(await settledWithin(confirmed!)).toBe(true);
+    expect(await settledWithin(confirmed)).toBe(true);
   });
 
   test("Add, remove, throw errors without NotificationsProvider", async () => {

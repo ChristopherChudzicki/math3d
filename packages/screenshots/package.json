@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest --run",
     "test-watch": "vitest",
-    "lint": "eslint --max-warnings 0 \"src/**/*.ts\"",
+    "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\"",
     "typecheck": "tsc --noEmit",
     "deploy": "wrangler deploy"
   },

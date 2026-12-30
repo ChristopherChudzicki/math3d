@@ -97,8 +97,7 @@ export const ParametricCurve: SpecComponent<MIT.ParametricCurve> = ({
     const n = sampleCount(samples1, 128);
     const path: Coords[] = [];
     for (let i = 0; i < n; i += 1) {
-      const [x, y, z] = expr(t1 + ((t2 - t1) * i) / (n - 1));
-      path.push([+x, +y, +z]);
+      path.push(expr(t1 + ((t2 - t1) * i) / (n - 1)));
     }
     return { kind: "line", paths: [path], ...style, label: null };
   }, [visible, expr, domain, samples1, style]);

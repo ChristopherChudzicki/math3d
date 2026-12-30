@@ -120,12 +120,10 @@ export class Labels {
           slots.set(label, slot);
         }
         const offset = put(out, i * STRIDE, anchor);
-        /* eslint-disable no-param-reassign */
         out[offset] = slot.x;
         out[offset + 1] = slot.y;
         out[offset + 2] = slot.width;
         out[offset + 3] = slot.height;
-        /* eslint-enable no-param-reassign */
       });
       return anchors.length;
     });

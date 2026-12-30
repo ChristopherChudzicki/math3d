@@ -1,4 +1,4 @@
-import { checkGrammar, GRAMMAR } from "../checkGrammar.ts";
+import { checkGrammar, ruleNamed } from "../checkGrammar.ts";
 import type { Node } from "../checkGrammar.ts";
 
 /** After this many rules a text is ended as soon as the grammar lets it. */
@@ -53,7 +53,9 @@ const join = (before: string, after: string): string =>
 /** The characters a class holds. */
 const charsOf = (parts: (string | [string, string])[]): string[] =>
   parts.flatMap((part) => {
-    const [first, last] = [part[0], part.at(-1)!].map((c) => c.charCodeAt(0));
+    const [first, last] = (typeof part === "string" ? [part, part] : part).map(
+      (c) => c.charCodeAt(0),
+    );
     return Array.from({ length: last - first + 1 }, (_, i) =>
       String.fromCharCode(first + i),
     );
@@ -97,7 +99,7 @@ const generateTexts = (count: number, seed: number): string[] => {
           return `${join(`\\left${open}`, inside)}\\right${close}`;
         }
         return (
-          write(GRAMMAR.get(node.name)!) +
+          write(ruleNamed(node.name)) +
           (node.name === "Item" && takes(node, 1 / 3)
             ? join(pick(OPERATORS), write(node))
             : "")
@@ -114,7 +116,7 @@ const generateTexts = (count: number, seed: number): string[] => {
         // Where a rule can nest, its last choice doesn't, so this ends.
         return write(
           rules > MAX_RULES
-            ? node.alternatives.at(-1)!
+            ? node.alternatives[node.alternatives.length - 1]
             : pickWeighted(node.alternatives),
         );
       case "optional":

@@ -1,6 +1,12 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { batchOf, vectorBatchOf } from "./registry";
-import { define, mismatches, runForm, vectorMismatches } from "./testForms";
+import {
+  define,
+  mismatches,
+  present,
+  runForm,
+  vectorMismatches,
+} from "./testForms";
 import type { Fn } from "./testForms";
 
 /** Every point of a grid with `axis` on each of `params` axes, first axis fastest. */
@@ -18,8 +24,10 @@ const grid = (axis: number[], params: number): number[][] => {
 // edge of a tile or run.
 const AXIS = [-2.5, NaN, -1, -0, 0, Infinity, 0.3, 1, 7.25];
 
-const expectMatches = (f: Fn, columns = grid(AXIS, batchOf(f)!.params)) =>
-  expect(mismatches(f, columns)).toEqual([]);
+const expectMatches = (
+  f: Fn,
+  columns = grid(AXIS, present(batchOf(f)).params),
+) => expect(mismatches(f, columns)).toEqual([]);
 
 describe("columns that repeat give the numbers the function gives", () => {
   test.each([
@@ -78,7 +86,7 @@ describe("columns that repeat give the numbers the function gives", () => {
       [0, -0, 0, 0],
       [1, 1, 1, 1],
     ]);
-    expect(Array.from(result!)).toEqual([0, -0, 0, 0]);
+    expect(Array.from(present(result))).toEqual([0, -0, 0, 0]);
   });
 
   test("after a run that declined", () => {
@@ -119,7 +127,11 @@ describe("how often a subexpression of one parameter runs", () => {
   test("in a component of a vector", () => {
     const g = counted();
     const [xs, ys] = grid(AXIS_4, 2).map((column) => Float64Array.from(column));
-    vectorBatchOf(define("f(x, y) = [g(x), y, 0]", { g }))!.run(16, xs, ys);
+    present(vectorBatchOf(define("f(x, y) = [g(x), y, 0]", { g }))).run(
+      16,
+      xs,
+      ys,
+    );
     expect(g).toHaveBeenCalledTimes(4);
   });
 

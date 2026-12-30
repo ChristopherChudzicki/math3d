@@ -233,10 +233,9 @@ const fixedPage = (path: FixedPath, shell: Response, env: Env): Response => {
       page.headers.set("X-Robots-Tag", "noindex");
       return page;
     }
-    default: {
-      const unhandled: never = path;
-      throw new Error(`No page for ${unhandled as string}`);
-    }
+    default:
+      path satisfies never;
+      throw new Error(`No page for ${String(path)}`);
   }
 };
 

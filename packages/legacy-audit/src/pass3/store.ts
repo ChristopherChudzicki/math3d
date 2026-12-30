@@ -58,8 +58,8 @@ export class Store {
     return map;
   }
 
-  readJson<T>(name: string): T {
-    return JSON.parse(fs.readFileSync(this.file(name), "utf8")) as T;
+  readJson(name: string): unknown {
+    return JSON.parse(fs.readFileSync(this.file(name), "utf8"));
   }
 
   writeJson(name: string, value: unknown) {

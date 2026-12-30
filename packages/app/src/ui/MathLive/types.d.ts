@@ -21,6 +21,12 @@ export type MathFieldWebComponentProps = React.DetailedHTMLProps<
   MathfieldElement
 >;
 
+declare global {
+  interface HTMLElementTagNameMap {
+    "math-field": MathfieldElement;
+  }
+}
+
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {

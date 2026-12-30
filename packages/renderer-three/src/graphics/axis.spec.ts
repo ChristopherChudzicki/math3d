@@ -3,6 +3,7 @@ import type { InstancedBufferGeometry, Mesh } from "three/webgpu";
 import type { AxisSpec } from "@math3d/viewport-spec";
 import { LabelAtlas } from "../label/LabelAtlas";
 import { fakeSurface } from "../label/__tests__/fakeSurface";
+import { asInstanced } from "./__tests__/meshes";
 import { buildAxis } from "./axis";
 
 vi.mock("../label/atlas", () => {
@@ -27,8 +28,8 @@ const axisSpec = (overrides: Partial<AxisSpec> = {}): AxisSpec => ({
 });
 
 const partsOf = (graphic: ReturnType<typeof buildAxis>) => {
-  const [line, arrows, ticks, tickLabels, endLabel] = graphic.object
-    .children as Mesh<InstancedBufferGeometry>[];
+  const [line, arrows, ticks, tickLabels, endLabel] =
+    graphic.object.children.map(asInstanced);
   return { line, arrows, ticks, tickLabels, endLabel };
 };
 

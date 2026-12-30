@@ -27,8 +27,6 @@ const OFFSETS = [
   [1, -1],
 ];
 
-/* eslint-disable no-param-reassign */
-
 /** Sets `a` and `b`, two copies of one seam vertex, to the larger of their weights. */
 const joinWeights = (out: Float32Array, a: number, b: number) => {
   const weight = Math.max(out[2 * a + 1], out[2 * b + 1]);
@@ -82,5 +80,3 @@ export const writeMappedValues = (
       joinWeights(out, i, (rows - 1) * cols + i);
   }
 };
-
-/* eslint-enable no-param-reassign */

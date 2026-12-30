@@ -76,7 +76,6 @@ export class Instances {
     }
     this.mesh.geometry.instanceCount = count;
     this.meshes.forEach((mesh) => {
-      // eslint-disable-next-line no-param-reassign
       mesh.visible = count > 0;
     });
   }
@@ -112,7 +111,6 @@ export class Instances {
     });
     this.buffer = buffer;
     this.meshes.forEach((mesh) => {
-      // eslint-disable-next-line no-param-reassign
       mesh.geometry = geometry;
     });
   }

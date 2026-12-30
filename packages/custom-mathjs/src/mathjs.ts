@@ -287,6 +287,13 @@ const principalPow = mathjs.pow;
 const { nthRoot, mod: mathjsMod, atan2: mathjsAtan2 } = mathjs;
 const { expression, typed } = mathjs as unknown as Internals;
 
+/** The implementation typed function `f` runs for two numbers. */
+const numbersImplementation = (f: unknown) => {
+  const signature = typed.resolve(f, [0, 0]);
+  if (!signature) throw new Error("The function doesn't take two numbers.");
+  return signature.implementation;
+};
+
 type Comparison =
   "smaller" | "larger" | "smallerEq" | "largerEq" | "equal" | "unequal";
 
@@ -303,7 +310,7 @@ const comparison = (name: Comparison, prepare: (x: unknown) => unknown) =>
       const compare = deps[name] as (a: unknown, b: unknown) => unknown;
       return mathjs.typed(name, {
         // mathjs's own, which fastCompile then calls without a dispatch.
-        "number, number": typed.resolve(compare, [0, 0])!.implementation,
+        "number, number": numbersImplementation(compare),
         // Complex operands, vectors and the rest.
         "any, any": (x: unknown, y: unknown) => compare(prepare(x), prepare(y)),
       });
@@ -340,7 +347,7 @@ const numberMod = (x: number, y: number) => {
 // real root, and for a 0th root: x^(1/n) goes to Infinity on one side of
 // n = 0 and to 0 on the other. A NaN index is NaN at x = 0 too, where
 // nthRoot returns 0 without reading it.
-const nthRootNumber = typed.resolve(nthRoot, [0, 0])!.implementation;
+const nthRootNumber = numbersImplementation(nthRoot);
 const realRoot = (x: number, n = 2) =>
   n === 0 || Number.isNaN(n) || (x < 0 && Math.abs(n % 2) !== 1)
     ? NaN
@@ -414,7 +421,7 @@ mathjs.import(
 (["max", "min"] as const).forEach((name) => {
   const transform = expression.mathWithTransform[name];
   // The transform's one signature, called without its dispatch.
-  const { implementation } = typed.resolve(transform, [0, 0])!;
+  const implementation = numbersImplementation(transform);
   expression.mathWithTransform[name] = (...args: unknown[]) =>
     implementation(
       ...(args.every((a) => typeof a === "number")

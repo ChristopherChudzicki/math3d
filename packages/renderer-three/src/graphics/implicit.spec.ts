@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { BufferAttribute, Mesh } from "three/webgpu";
 import type { ImplicitSurfaceSpec } from "@math3d/viewport-spec";
 import { sampleScalarGrid } from "../mesh/scalarGrid";
+import { asMesh } from "./__tests__/meshes";
 import { buildImplicit } from "./implicit";
 
 /** A unit sphere, and how many times it has been evaluated. */
@@ -44,7 +45,7 @@ const build = (spec: ImplicitSurfaceSpec): Implicit => {
 };
 afterEach(() => built.splice(0).forEach((graphic) => graphic.dispose()));
 
-const meshOf = (graphic: Implicit) => graphic.object.children[0] as Mesh;
+const meshOf = (graphic: Implicit) => asMesh(graphic.object.children[0]);
 
 const colorOf = (mesh: Mesh, vertex: number) => {
   const colors = mesh.geometry.getAttribute("color") as BufferAttribute;

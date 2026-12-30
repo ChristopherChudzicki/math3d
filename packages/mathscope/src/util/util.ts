@@ -1,18 +1,12 @@
 import { AnonAssignmentNode, AnonMathNode, FullDiff } from "../interfaces";
 
-const isAssignmentNode = <
-  N extends AnonMathNode,
-  AN extends N & AnonAssignmentNode,
->(
+const isAssignmentNode = <N extends AnonMathNode>(
   node: N,
-): node is AN => node.name !== undefined;
+): node is N & AnonAssignmentNode => node.name !== undefined;
 
-const assertIsAssignmentNode: <
-  N extends AnonMathNode,
-  AN extends N & AnonAssignmentNode,
->(
+const assertIsAssignmentNode: <N extends AnonMathNode>(
   node: N,
-) => asserts node is AN = (node) => {
+) => asserts node is N & AnonAssignmentNode = (node) => {
   if (isAssignmentNode(node)) return;
   throw new Error("Node should be an assignment node.");
 };

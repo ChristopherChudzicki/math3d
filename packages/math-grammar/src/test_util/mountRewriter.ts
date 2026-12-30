@@ -1,6 +1,5 @@
 import { createRequire } from "node:module";
 import path from "node:path";
-import type { MathfieldElement } from "mathlive";
 
 /**
  * Mounts a MathLive field in jsdom. The function returned gives what MathLive
@@ -33,7 +32,7 @@ const mountRewriter = async (): Promise<(text: string) => string> => {
   ) as typeof import("mathlive");
   Field.fontsDirectory = null;
   Field.soundsDirectory = null;
-  const field: MathfieldElement = new Field();
+  const field = new Field();
   document.body.append(field);
   return (text) => {
     field.setValue(text);

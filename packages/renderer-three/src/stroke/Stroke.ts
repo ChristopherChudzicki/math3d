@@ -44,7 +44,6 @@ export class Stroke {
     );
     this.objects = [this.line.mesh, this.arrows.mesh];
     this.objects.forEach((mesh) => {
-      // eslint-disable-next-line no-param-reassign
       mesh.userData.stroke = this.uniforms;
     });
   }

@@ -1,7 +1,7 @@
 import math, { mathWithTransform, typed } from "@math3d/custom-mathjs";
 import type * as mjs from "mathjs";
 
-type Scope = mjs.MapLike<string, unknown>;
+type Scope = mjs.MapLike;
 
 type Fn = (...args: unknown[]) => unknown;
 

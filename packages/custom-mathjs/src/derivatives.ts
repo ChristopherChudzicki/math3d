@@ -25,7 +25,7 @@ const createTotalDerivative = factory(
           copy[j] = add(arg, -EPS2);
           const initialValue = f(...copy);
           // @ts-expect-error the MathJS types only support numeric to matrices
-          copy[j] = add(arg, +EPS2);
+          copy[j] = add(arg, EPS2);
           const finalValue = f(...copy);
           copy[j] = arg;
           // @ts-expect-error the MathJS types only support numeric to matrices

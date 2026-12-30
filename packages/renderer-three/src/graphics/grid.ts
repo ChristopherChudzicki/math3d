@@ -13,7 +13,7 @@ export const buildGrid = (
 ): Graphic<GridSpec> => {
   const stroke = new Stroke(transparency);
   const set = (next: GridSpec) => {
-    const axes = [...next.axes] as AxisName[];
+    const axes = Array.from(next.axes) as AxisName[];
     const at = (u: number, v: number) => pointOn(axes, [u, v]);
     const [[min1, max1], [min2, max2]] = next.range;
     const [along1, along2] = next.values;

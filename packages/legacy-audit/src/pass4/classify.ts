@@ -3,7 +3,12 @@
  * stored string (docs/reports/legacy-audit/2026-12-08-pass4-spec.md).
  */
 import math from "@math3d/custom-mathjs";
-import { latexParser, type ValidatedParseable } from "@math3d/parser";
+import {
+  latexParser,
+  nodeText,
+  nonAsciiChars,
+  type ValidatedParseable,
+} from "@math3d/parser";
 import type { Edit, RoundTrip, StringEntry } from "./io";
 import type { Role } from "./strings";
 
@@ -46,7 +51,7 @@ const PARSEABLE: Record<Role, (latex: string) => ValidatedParseable> = {
 export const parse = (latex: string, role: Role): Parsed => {
   let text: string;
   try {
-    text = latexParser.parse(PARSEABLE[role](latex)).toString();
+    text = nodeText(latexParser.parse(PARSEABLE[role](latex)));
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }
@@ -135,18 +140,13 @@ export const changeSignature = (a: string, b: string): string => {
 
 const count = (s: string, c: string) => s.split(c).length - 1;
 
-/** The non-ASCII characters of `latex`, each once. */
-export const nonAscii = (latex: string): string[] => [
-  ...new Set([...latex].filter((c) => c.codePointAt(0)! > 0x7f)),
-];
-
 /**
  * The non-ASCII characters of `a` that occur fewer times in `b`, unless `b`
  * only deletes part of `a`.
  */
 export const rewrittenChars = (a: string, b: string): string[] =>
   differingParts(a, b)[1]
-    ? nonAscii(a).filter((c) => count(b, c) < count(a, c))
+    ? nonAsciiChars(a).filter((c) => count(b, c) < count(a, c))
     : [];
 
 /**
