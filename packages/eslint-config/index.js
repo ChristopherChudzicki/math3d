@@ -103,6 +103,9 @@ export default defineConfig(
         "error",
         { ignoreStringArrays: true },
       ],
+      // `import { type A } from "x"` still loads "x" where Node runs the source;
+      // `import type { A }` doesn't.
+      "@typescript-eslint/no-import-type-side-effects": "error",
       // A switch on a union handles every member or has a default.
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
