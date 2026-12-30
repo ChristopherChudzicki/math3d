@@ -58,6 +58,12 @@ export class OAuthError extends ReportedError {
   }
 }
 
+const hasErrorCode = (body: unknown): body is { error: string } =>
+  typeof body === "object" &&
+  body !== null &&
+  "error" in body &&
+  typeof body.error === "string";
+
 /** OAuth bodies are form-encoded; the device-code endpoint refuses any other. */
 async function postForm(
   url: string,
@@ -68,9 +74,11 @@ async function postForm(
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(fields).toString(),
   });
-  const body = await response.json().catch(() => ({}));
+  const body: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new OAuthError(body.error ?? `http_${response.status}`);
+    throw new OAuthError(
+      hasErrorCode(body) ? body.error : `http_${response.status}`,
+    );
   }
   return body;
 }

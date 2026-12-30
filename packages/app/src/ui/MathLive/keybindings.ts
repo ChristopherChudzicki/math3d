@@ -40,12 +40,14 @@ const grammarKeybindings = (bindings: readonly Keybinding[]): Keybinding[] =>
       return REFUSED_COMMANDS.has(command) ? [] : [binding];
     }
     if (switchesMathAndText(command)) return [];
-    const [name, text] = command;
+    const [name, text]: readonly unknown[] = command;
     if (name !== "insert") return [binding];
     // The "^" key of a German layout. Inserted, "^" stays bare in an empty
     // field, and after `x^2` it writes `x^2^{}`.
     if (text === "^") return [{ ...binding, command: "moveToSuperscript" }];
-    return REFUSED_INSERTS.has(text) ? [] : [binding];
+    return typeof text === "string" && REFUSED_INSERTS.has(text)
+      ? []
+      : [binding];
   });
 
 export { grammarKeybindings };

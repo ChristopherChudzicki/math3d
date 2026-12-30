@@ -243,7 +243,9 @@ const realFuncValidators = {
 // A column vector such as [1;2;3] evaluates to [[1],[2],[3]].
 const flattenColumn = (value: unknown) =>
   Array.isArray(value) &&
-  value.every((row) => Array.isArray(row) && row.length === 1)
+  value.every(
+    (row: unknown): row is [unknown] => Array.isArray(row) && row.length === 1,
+  )
     ? value.map((row) => row[0])
     : value;
 

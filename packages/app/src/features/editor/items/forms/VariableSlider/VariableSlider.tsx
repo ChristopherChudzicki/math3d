@@ -111,10 +111,8 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
   const rangeErrors: { min?: Error; max?: Error } = useMemo(() => {
     if (!errors.range) return {};
     if (errors.range instanceof AggregateError) {
-      return {
-        min: errors.range.errors[0],
-        max: errors.range.errors[1],
-      };
+      const byIndex = errors.range.errors as (Error | undefined)[];
+      return { min: byIndex[0], max: byIndex[1] };
     }
     return { min: errors.range, max: errors.range };
   }, [errors.range]);

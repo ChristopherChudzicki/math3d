@@ -7,9 +7,7 @@ const aggregate = <T, R>(
   cb: (item: T, i: number, arr: T[]) => R,
 ): R[] => {
   let hasError = false;
-  const itemErrors: (Error | undefined)[] = new Array(items.length).fill(
-    undefined,
-  );
+  const itemErrors = new Array<Error | undefined>(items.length).fill(undefined);
   const results = items.map((item, i, arr) => {
     try {
       return cb(item, i, arr);

@@ -45,9 +45,9 @@ setup("Verify a production build sends the CSP", async ({ request }) => {
 setup("Verify DISPLAY_AUTH_FLOWS is enabled", async ({ page }) => {
   await page.goto(env.TEST_APP_URL);
   const flag = await page.evaluate(
+    // Set in main.tsx.
     () =>
-      // @ts-expect-error Accessing test flag set in main.tsx
-      window.__DISPLAY_AUTH_FLOWS__,
+      (window as { __DISPLAY_AUTH_FLOWS__?: unknown }).__DISPLAY_AUTH_FLOWS__,
   );
   expect(
     flag,

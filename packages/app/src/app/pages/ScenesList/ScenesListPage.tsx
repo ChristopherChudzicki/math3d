@@ -62,7 +62,7 @@ const ScenesListContent: React.FC<{ children?: React.ReactNode }> = ({
       <Tabs.Root
         className={styles.tabs}
         value={listType}
-        onValueChange={(value) => open("scenes", { list: value })}
+        onValueChange={(value: ListType) => open("scenes", { list: value })}
       >
         <Drawer.Header>
           <div className={styles.titleRow}>

@@ -37,7 +37,7 @@ const focusStoredCoords = async (
   await page.route("**/v1/scenes/*/", async (route) => {
     if (route.request().method() !== "GET") return route.continue();
     const response = await route.fetch();
-    const scene: Scene = await response.json();
+    const scene = (await response.json()) as Scene;
     const stored = scene.items.map((item) =>
       item.type === "POINT"
         ? { ...item, properties: { ...item.properties, coords } }

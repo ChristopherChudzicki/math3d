@@ -206,13 +206,6 @@ export default defineConfig(
       "@typescript-eslint/no-dynamic-delete": "off",
 
       // Off: in this codebase these report correct code.
-      // `any` from library types, parsed JSON and lines under @ts-expect-error;
-      // writing `any` is an error.
-      "@typescript-eslint/no-unsafe-argument": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
       // Math.js functions, and methods passed to `expect`.
       "@typescript-eslint/unbound-method": "off",
       // Numbers, and values printed in error messages. no-base-to-string catches
@@ -236,6 +229,18 @@ export default defineConfig(
       "@eslint-react/naming-convention-ref-name": "off",
       "@eslint-react/no-context-provider": "off",
       "@eslint-react/no-use-context": "off",
+    },
+  },
+  {
+    // `any` from matchers, parsed JSON and lines under @ts-expect-error: a
+    // wrong shape fails the test that reads it.
+    files: ["**/*.spec.ts", "**/*.spec.tsx", "**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
     },
   },
   {

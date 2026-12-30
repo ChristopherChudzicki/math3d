@@ -303,8 +303,7 @@ const evaluate = (
 const fastCompile = (
   node: mjs.MathNode,
   { onDispatch }: { onDispatch?: OnDispatch } = {},
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): { evaluate: (scope?: Scope) => any } => {
+): { evaluate: (scope?: Scope) => unknown } => {
   // Up front, since compiling is where mathjs rejects some expressions, such
   // as an operator this instance lacks.
   const compiled = node.compile();
@@ -315,7 +314,7 @@ const fastCompile = (
       } catch (err) {
         if (!(err instanceof Unsupported)) throw err;
       }
-      return compiled.evaluate(scope);
+      return compiled.evaluate(scope) as unknown;
     },
   };
 };

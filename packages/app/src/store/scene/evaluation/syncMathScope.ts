@@ -66,26 +66,22 @@ const getIdentifiedExpressions = (
   items.flatMap((item) => {
     const config = mathItemConfigs[item.type];
     const mathProperties = getMathProperties(config);
-    return (
-      mathProperties
-        // @ts-expect-error ... TS does not know config and item are correlated
-        .filter((prop) => isNotNil(item.properties[prop.name]))
-        .map((prop) => {
-          // @ts-expect-error ... TS does not know config and item are correlated
-          const parseable: Parseable = item.properties[prop.name];
-          const parseableObj: Parseable =
-            typeof parseable === "string"
-              ? toParseableObj(item, prop.name, parseable)
-              : parseable;
-          return {
-            id: mathScopeId(item.id, prop.name),
-            parseable: {
-              ...parseableObj,
-              validate: prop.validate,
-            },
-          };
-        })
-    );
+    const properties = item.properties as Partial<Record<string, Parseable>>;
+    return mathProperties.flatMap((prop) => {
+      const parseable = properties[prop.name];
+      if (!isNotNil(parseable)) return [];
+      const parseableObj =
+        typeof parseable === "string"
+          ? toParseableObj(item, prop.name, parseable)
+          : parseable;
+      return {
+        id: mathScopeId(item.id, prop.name),
+        parseable: {
+          ...parseableObj,
+          validate: prop.validate,
+        },
+      };
+    });
   });
 
 const syncItemsToMathScope = (

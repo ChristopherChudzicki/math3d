@@ -65,11 +65,9 @@ const isNearlyEqual = (
     const arity = Math.max(a.length, b.length);
     const [min, max] = range;
     const samples = genSamples(min, max, nSamples, arity);
-    return isNearlyEqual(
-      samples.map((sample) => a(...sample)),
-      samples.map((sample) => b(...sample)),
-      opts,
-    );
+    const valuesOf = (f: unknown) =>
+      samples.map((sample) => (f as (...args: number[]) => unknown)(...sample));
+    return isNearlyEqual(valuesOf(a), valuesOf(b), opts);
   }
 
   if (getType(a) === "object" && getType(b) === "object") {

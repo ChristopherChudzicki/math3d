@@ -36,7 +36,8 @@ const spoken = (latex: string): string =>
     latex
       .replace(
         ROW_BREAK_OR_NOT_EQUAL,
-        (_, rowBreak) => rowBreak ?? String.raw`\text{ is not equal to }`,
+        (_, rowBreak: string | undefined) =>
+          rowBreak ?? String.raw`\text{ is not equal to }`,
       )
       .replace(CASES, "$1{matrix}"),
   )

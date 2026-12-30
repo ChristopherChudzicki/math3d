@@ -10,6 +10,7 @@ import type {
   AnyRouter,
   HistoryState,
   ParsedLocation,
+  RouterHistory,
 } from "@tanstack/react-router";
 import { ROUTER_OPTIONS } from "@/app/routerOptions";
 import { rootSearchFields } from "@/app/searchFields";
@@ -105,13 +106,13 @@ export const navigateTo = (
 ) => act(() => router.navigate({ href, state }));
 
 /** The browser's Back button. */
-export const goBack = (router: AnyRouter) =>
+export const goBack = (router: { history: RouterHistory }) =>
   act(async () => {
     router.history.back();
   });
 
 /** The browser's Forward button. */
-export const goForward = (router: AnyRouter) =>
+export const goForward = (router: { history: RouterHistory }) =>
   act(async () => {
     router.history.forward();
   });

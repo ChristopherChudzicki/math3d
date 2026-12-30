@@ -55,8 +55,8 @@ const userWaits = (ms: number, { useFake = false } = {}) =>
 const allowActWarnings = () => {
   // eslint-disable-next-line no-console
   const consoleError = console.error;
-  const patchedConsoleError: typeof consoleError = (...args) => {
-    if (/not wrapped in act/.test(args[0])) return;
+  const patchedConsoleError = (...args: unknown[]) => {
+    if (/not wrapped in act/.test(String(args[0]))) return;
     consoleError(...args);
   };
   vi.spyOn(console, "error").mockImplementation(patchedConsoleError);

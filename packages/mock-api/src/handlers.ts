@@ -46,7 +46,8 @@ const getUser = () => {
   return false;
 };
 
-const BASE_URL: string = import.meta.env?.VITE_API_BASE_URL ?? "";
+const BASE_URL =
+  (import.meta.env?.VITE_API_BASE_URL as string | undefined) ?? "";
 
 type NoParams = Record<string, never>;
 export const urls = {

@@ -132,7 +132,7 @@ const markAccumulating = (scene: Scene): boolean => {
   let any = false;
   scene.traverseVisible((object) => {
     if (!(object instanceof Mesh)) return;
-    const { material } = object;
+    const { material } = object as Mesh;
     const accumulating = Array.isArray(material)
       ? material.some(accumulates)
       : accumulates(material);

@@ -26,7 +26,7 @@ export const sampleGrid = (
     }
   }
   const columns = positions?.(us, vs);
-  const points: Coords[] = new Array(cols * rows);
+  const points = new Array<Coords>(cols * rows);
   if (columns) {
     const [xs, ys, zs] = columns;
     for (let k = 0; k < points.length; k += 1) {
@@ -264,7 +264,7 @@ export const isolines = (
   const vCount = Math.min(vLines, rows);
   for (let line = 0; line < uCount; line += 1) {
     const i = nearestSample(line, uCount, cols);
-    const path: Coords[] = new Array(rows);
+    const path = new Array<Coords>(rows);
     for (let j = 0; j < rows; j += 1) path[j] = points[j * cols + i];
     paths.push(path);
   }

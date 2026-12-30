@@ -92,11 +92,14 @@ const SettingsForm = <T extends MathItemType>({
   const mathScope = useMathScope();
   const errors = useMathErrors(mathScope, item.id, mathPropNames);
   const fields = useMemo(() => {
+    const configs = config.properties as unknown as Record<
+      string,
+      PropertyConfig<string>
+    >;
+    const values = item.properties as unknown as Record<string, unknown>;
     return config.settingsProperties.map((name) => {
-      // @ts-expect-error ts does not know name is correlated with properties
-      const field: PropertyConfig<string> = config.properties[name];
-      // @ts-expect-error ts does not know that config and item are correlated
-      const value = item.properties[name];
+      const field = configs[name];
+      const value = values[name];
       if (typeof value !== "string") {
         throw new Error(
           `properties[${name}] should be a string; received ${typeof value}`,

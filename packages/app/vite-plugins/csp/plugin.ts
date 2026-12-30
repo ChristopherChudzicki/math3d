@@ -114,11 +114,12 @@ export const csp = (): Plugin => {
     apply: (_config, env) => env.command === "build" || !!env.isPreview,
     configResolved(config) {
       headersFile = path.resolve(config.root, config.build.outDir, "_headers");
+      const env = config.env as ImportMetaEnv;
       headers = securityHeaders({
-        apiBaseUrl: config.env.VITE_API_BASE_URL,
-        sentryDsn: config.env.VITE_SENTRY_DSN,
-        release: config.env.VITE_APP_VERSION,
-        gaMeasurementId: config.env.VITE_GA_MEASUREMENT_ID,
+        apiBaseUrl: env.VITE_API_BASE_URL,
+        sentryDsn: env.VITE_SENTRY_DSN,
+        release: env.VITE_APP_VERSION,
+        gaMeasurementId: env.VITE_GA_MEASUREMENT_ID,
       });
     },
     // Vite copies `public/_headers` into the build before this runs.
