@@ -32,5 +32,5 @@ ADRs are numbered and committed alongside the code. Statuses:
 | [0011](0011-www-canonical-host.md)                | `www.math3d.org` stays the canonical host         | Proposed           |
 | [0012](0012-tanstack-router.md)                   | TanStack Router instead of React Router           | Accepted           |
 | [0013](0013-oauth-tokens-for-a-cli.md)            | OAuth tokens for a command-line client            | Proposed           |
-| [0014](0014-grammar-for-stored-math.md)           | A grammar for stored math                         | Proposed           |
+| [0014](0014-grammar-for-stored-math.md)           | A grammar for stored math                         | Accepted           |
 | [0015](0015-remove-mathbox.md)                    | three.js as the only renderer                     | Accepted           |

@@ -1,6 +1,6 @@
 # 0014 — A grammar for stored math
 
-**Status:** Proposed
+**Status:** Accepted (2026-12-30)
 
 **Built so far:** the eight steps of [the rollout](#rolling-it-out). Most results quoted under [Tests](#tests) come from prototypes.
 
@@ -231,7 +231,6 @@ Steps 1 to 7 ship in one release, and two costs of that are accepted, because fe
 - **A save can be refused.** The parser has marked the field by then, so in the editor the refusal is never the first notice. From the editor it means a paste the field could not refuse, or a MathLive behaviour test 3 has not met; each refusal is reported, so the test can be taught it.
 - **Whoever writes LaTeX outside the editor writes this dialect.** `\sin(x)`, `f(x)=x^2`, `a + b` and `2*x` are refused; `\sin\left(x\right)`, `f\left(x\right)=x^2`, `a+b` and `2\cdot x` are stored. The refusal gives the position. A client may tidy its own input before posting; the API does not.
 - **38 of 102,532 legacy scenes don't open** (87 views in all) because some text in them is outside the grammar: quoted strings (`"C4"`), primes, `\mathbb{R}`, `\sqrt[3]{x}` and a few others. In 34 of them only one item is at fault. Another 70 don't open because of math that isn't ASCII.
-- **5 fields of this app's own scenes stay outside too**, in 4 of the 103 scenes in a copy from 2026-12-13. Each is a root with a fence where its braces belong, `\sqrt\left(x\right)`, which the parser's rules read. All four are QA seed scenes whose files already hold `\sqrt{x}`, and none opens until its file is loaded again.
 - **The parser's first two fixes turn 8 more legacy strings from read to error**, in 21 scenes (49 views), and none in this app's own scenes. They are inside the grammar, such as `\left[\left[1,2,3],[4,5,6\right]\right]`.
 - **The example scenes are a third of all legacy views**, and they are seed files, which the translator never touches. Their text is edited by hand, so each edit is checked for meaning as well as form.
 - **A command is in the table or it is refused.** A new shortcut whose command is missing fails test 2.
