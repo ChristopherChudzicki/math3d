@@ -4,6 +4,7 @@ import type { MathItem } from "@math3d/mathitem-configs";
 import itemLabel from "@/store/scene/itemLabel";
 import { useIsDragging } from "@/ui/dnd";
 import AddObjectMenu from "./AddObjectMenu";
+import NewObjectMarker from "./NewObjectMarker";
 import styles from "./AddAfterItem.module.css";
 
 type Props = {
@@ -13,8 +14,9 @@ type Props = {
 };
 
 /**
- * "+ Add" on the bottom edge of the selected object, which is where the new
- * object goes. The parent must be positioned.
+ * What the selected object has on its bottom edge, where a new object goes: the
+ * header menu's marker, and "+ Add", which shows only with keyboard focus. A
+ * pointer reaches the header easily; Tab doesn't. The parent must be positioned.
  */
 const AddAfterItem: React.FC<Props> = ({ item, anchor }) => {
   // Otherwise the dragged copy and the faded original would each show one.
@@ -22,19 +24,21 @@ const AddAfterItem: React.FC<Props> = ({ item, anchor }) => {
   if (isDragging) return null;
   const where = item.type === MathItemType.Folder ? "to" : "after";
   return (
-    <AddObjectMenu
-      side="right"
-      anchor={anchor}
-      trigger={
-        <button
-          type="button"
-          className={styles.button}
-          aria-label={`Add object ${where} ${itemLabel(item)}`}
-        >
-          + Add
-        </button>
-      }
-    />
+    <>
+      <NewObjectMarker />
+      <AddObjectMenu
+        anchor={anchor}
+        trigger={
+          <button
+            type="button"
+            className={styles.button}
+            aria-label={`Add object ${where} ${itemLabel(item)}`}
+          >
+            + Add
+          </button>
+        }
+      />
+    </>
   );
 };
 

@@ -28,8 +28,6 @@
   margin-top: 1px;
   margin-left: 1px;
   margin-right: 1px;
-  /* Scrolling an object into view shows the "+ Add" that hangs below it. */
-  scroll-margin-bottom: 14px;
 }
 /* Widen only while a math-field has focus. Not `:focus`: Safari doesn't
    restyle for it inside `:has()` when focus enters or leaves a shadow tree. */
@@ -56,7 +54,8 @@
   position: relative;
 }
 
-/* Over the next object, which would cover the lower half of "+ Add". */
+/* Over the next object, which would cover the lower half of "+ Add" and of the
+   "New object" marker. */
 .sizer:has(> button) {
   z-index: 1;
 }

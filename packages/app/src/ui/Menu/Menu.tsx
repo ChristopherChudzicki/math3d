@@ -16,7 +16,6 @@ type PopupProps = Omit<BaseMenu.Popup.Props, "className"> &
     | "alignOffset"
     | "anchor"
     | "collisionAvoidance"
-    | "disableAnchorTracking"
   > & {
     className?: string;
   };
@@ -29,7 +28,6 @@ const Popup: React.FC<PopupProps> = ({
   alignOffset,
   anchor,
   collisionAvoidance,
-  disableAnchorTracking,
   className,
   ...others
 }) => (
@@ -44,7 +42,6 @@ const Popup: React.FC<PopupProps> = ({
       alignOffset={alignOffset}
       anchor={anchor}
       collisionAvoidance={collisionAvoidance}
-      disableAnchorTracking={disableAnchorTracking}
     >
       <BaseMenu.Popup
         {...others}

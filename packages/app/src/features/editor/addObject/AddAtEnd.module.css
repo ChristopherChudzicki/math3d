@@ -1,6 +1,11 @@
+/* Has no height: its bottom edge is the list's. */
+.end {
+  position: relative;
+}
+
 .button {
   width: 100%;
-  /* Clears "+ Add", which hangs below the last object. */
+  /* Clears "+ Add" and the marker, which hang below the last object. */
   margin-top: 1rem;
   color: var(--color-text-light);
 }

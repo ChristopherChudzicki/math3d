@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { SceneBuilder, seedDb } from "@math3d/mock-api";
-import { renderTestApp, screen, user, within } from "@/test_util";
+import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
 import {
   findItemByDescription,
   getItemByDescription,
@@ -77,6 +77,35 @@ test("The end of the list adds last, whatever is selected", async () => {
     "P3",
     "Line",
   ]);
+});
+
+/** What the "New object" marker is on; undefined if there is none. */
+const markedPlace = () => {
+  const marker = screen.queryByText("New object");
+  if (!marker) return undefined;
+  const item = ["Curves", "P1", "P2", "Surfaces", "P3"].find((description) =>
+    getItemByDescription(description).parentElement?.contains(marker),
+  );
+  return item ?? "end";
+};
+
+test("While Add Object is open, a marker shows where the object goes", async () => {
+  await setup();
+  const open = async () => {
+    await user.click(screen.getByRole("button", { name: "Add Object" }));
+    await screen.findByText("New object");
+  };
+  expect(markedPlace()).toBeUndefined();
+
+  await open();
+  expect(markedPlace()).toBe("end");
+
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(markedPlace()).toBeUndefined());
+
+  await pressBlankPart("P1");
+  await open();
+  expect(markedPlace()).toBe("P1");
 });
 
 test("Setup objects have no add buttons", async () => {

@@ -85,6 +85,12 @@ const isPermanent =
     return utils.isDescendantOf(order, id, SETTINGS_FOLDER);
   };
 
+/** Whether a new item goes at the end of the list, not after a selected one. */
+const addsAtEnd = (state: RootState): boolean => {
+  const { activeItemId } = state.scene;
+  return activeItemId === undefined || isPermanent(activeItemId)(state);
+};
+
 const hasChildren =
   (id: string): SelectorReturn<boolean> =>
   (state: RootState) => {
@@ -173,6 +179,7 @@ export {
   title,
   subtree,
   isActive,
+  addsAtEnd,
   mathItems,
   mathItem,
   stableOrderedMathItems,

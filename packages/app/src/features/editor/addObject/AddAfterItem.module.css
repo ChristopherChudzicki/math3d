@@ -23,11 +23,9 @@
   outline-offset: 2px;
 }
 
-@media (hover: hover) {
-  .button:hover {
-    background-color: var(--color-primary);
-    color: var(--color-background);
-  }
+/* Clipped, not transparent, so that a pointer can't press it either. */
+.button:not(:focus-visible, [data-popup-open]) {
+  clip-path: inset(50%);
 }
 
 .button[data-popup-open] {

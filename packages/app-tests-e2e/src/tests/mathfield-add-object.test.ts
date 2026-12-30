@@ -6,7 +6,8 @@ import AppPage from "@/utils/pages/AppPage";
 import { getLatex } from "@/utils/selectors";
 
 const addObject = async (page: Page, label: string, button = "Add Object") => {
-  await page.getByRole("button", { name: button, exact: true }).click();
+  // From the keyboard, which is the only way to reach some of them.
+  await page.getByRole("button", { name: button, exact: true }).press("Enter");
   await page.getByRole("menuitem", { name: label, exact: true }).click();
 };
 
@@ -72,38 +73,29 @@ test.describe("The add button on the selected object", () => {
   const addAfter = (page: Page, description: string) =>
     page.getByRole("button", { name: `Add object after ${description}` });
 
-  test("stays put when the object widens", async ({ page, prepareScene }) => {
-    const scene = new SceneBuilder();
-    const coords = `\\left\\lbrack${"1+".repeat(20)}1,0,0\\right\\rbrack`;
-    scene.folder().point({ description: "Wide", coords });
-    await page.goto(`/${await prepareScene(scene.json())}`);
-    const item = await settingsOf(page, "Wide");
-    await item.field("Description").click();
-    const { x } = await box(addAfter(page, "Wide"));
-    const { width } = await box(item.root);
-
-    await item.field("Coordinates").click();
-
-    await expect
-      .poll(async () => (await box(item.root)).width)
-      .toBeGreaterThan(width + 50);
-    expect((await box(addAfter(page, "Wide"))).x).toBeCloseTo(x);
-  });
-
-  test("isn't covered by the object's error", async ({
+  test("shows only while it has keyboard focus or its menu is open", async ({
     page,
     prepareScene,
   }) => {
-    await page.goto(`/${await prepareScene(manyPoints(3).json())}`);
-    const coords = (await settingsOf(page, "A0")).field("Coordinates");
-    await coords.click();
-    await coords.press("+");
-    await expect(page.getByRole("tooltip")).toBeVisible();
+    await page.goto(`/${await prepareScene(manyPoints(2).json())}`);
+    const add = addAfter(page, "A0");
+    // Whether it is what a pointer over it would touch.
+    const isDrawn = () =>
+      add.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return (
+          document.elementFromPoint(x + width / 2, y + height / 2) === button
+        );
+      });
+    await (await settingsOf(page, "A0")).field("Coordinates").click();
+    expect(await isDrawn()).toBe(false);
 
-    // Fails if anything else would take the click.
-    await addAfter(page, "A0").click();
+    await add.focus();
+    expect(await isDrawn()).toBe(true);
 
+    await add.press("Enter");
     await expect(page.getByRole("menu")).toBeVisible();
+    await expect(add).toHaveCSS("clip-path", "none");
   });
 
   // React passes presses on the menu, and around it, to the object it belongs to.
@@ -114,7 +106,7 @@ test.describe("The add button on the selected object", () => {
     }) => {
       await page.goto(`/${await prepareScene(manyPoints(4).json())}`);
       await (await settingsOf(page, "A0")).field("Description").click();
-      await addAfter(page, "A0").click();
+      await addAfter(page, "A0").press("Enter");
       const heading = page.getByText("Points and curves");
       const start = await box(heading);
       const x = place === "the menu" ? start.x + 20 : 1000;
@@ -130,21 +122,6 @@ test.describe("The add button on the selected object", () => {
         page.getByRole("tabpanel", { name: "Main" }).getByLabel("Description"),
       ).toHaveText(["Folder", "A0", "A1", "A2", "A3"]);
     });
-  });
-
-  test("ignores the second press of a double-click on the object", async ({
-    page,
-    prepareScene,
-  }) => {
-    await page.goto(`/${await prepareScene(manyPoints(2).json())}`);
-    const { root } = await settingsOf(page, "A0");
-    const { width, height } = await box(root);
-
-    // The first press selects the object, which puts the button here.
-    await root.dblclick({ position: { x: width / 2, y: height - 4 } });
-
-    await expect(addAfter(page, "A0")).toBeVisible();
-    await expect(page.getByRole("menu")).toBeHidden();
   });
 
   [
@@ -163,7 +140,7 @@ test.describe("The add button on the selected object", () => {
       ).root
         .getByLabel("Description")
         .click();
-      await addAfter(page, "A4").click();
+      await addAfter(page, "A4").press("Enter");
 
       const menu = page.getByRole("menu");
       // Once it has opened, so that its box is its final size.
@@ -179,6 +156,35 @@ test.describe("The add button on the selected object", () => {
       expect(bottom).toBeLessThanOrEqual(height);
     });
   });
+});
+
+test("While Add Object is open, the list shows where the new object goes", async ({
+  page,
+  prepareScene,
+}) => {
+  await page.goto(`/${await prepareScene(manyPoints(12).json())}`);
+  const { root } = await settingsOf(page, "A0");
+  await root.getByLabel("Description").click();
+  const marker = page.getByText("New object", { exact: true });
+  await expect(marker).toBeHidden();
+  await page.getByRole("tabpanel", { name: "Main" }).hover();
+  await page.mouse.wheel(0, 5000);
+  await expect(root).not.toBeInViewport();
+
+  await page.getByRole("button", { name: "Add Object", exact: true }).click();
+
+  await expect(marker).toBeInViewport({ ratio: 1 });
+  const { y, height } = await box(marker);
+  const { bottom } = await box(root);
+  expect(Math.abs(y + height / 2 - bottom)).toBeLessThan(3);
+  // Not under the menu.
+  await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
+  const markerBox = await box(marker);
+  const menuBox = await box(page.getByRole("menu"));
+  expect(markerBox.x + markerBox.width).toBeLessThanOrEqual(menuBox.x);
+
+  await page.keyboard.press("Escape");
+  await expect(marker).toBeHidden();
 });
 
 test("A new object's default is highlighted, to show that typing replaces it", async ({
@@ -240,49 +246,13 @@ test.describe("On a phone", () => {
     await expect(page.locator(".ML__keyboard .MLK__plate")).toBeInViewport();
   });
 
-  test("a new object and its add button are above the math keyboard's button", async ({
-    page,
-  }) => {
-    // It hangs below its object.
-    const add = page.getByRole("button", { name: "Add object after Point" });
+  test("a new object is above the math keyboard's button", async ({ page }) => {
+    const { root } = await settingsOf(page, "Point");
     // The keyboard's button sits on top of the open keyboard.
     await expect(async () => {
       const button = await box(toggleButton(page));
-      expect((await box(add)).bottom).toBeLessThanOrEqual(button.y);
+      expect((await box(root)).bottom).toBeLessThanOrEqual(button.y);
     }).toPass({ timeout: 5000 });
-  });
-
-  test("the add menu stays put as the math keyboard closes", async ({
-    page,
-  }) => {
-    // Tall enough that the menu doesn't fill the window.
-    await page.setViewportSize({ width: 390, height: 844 });
-    // High in the window with the list scrolled to its end, where the list
-    // scrolls most as its room for the keyboard goes.
-    await (await settingsOf(page, "A7")).field("Coordinates").click();
-    const add = page.getByRole("button", { name: "Add object after A7" });
-    const before = await box(add);
-    // In each frame, since the keyboard closes soon after the menu opens.
-    const positions = await page.evaluateHandle(() => {
-      const found = new Set<number>();
-      const record = () => {
-        const menu = document.querySelector("[role=menu]");
-        // Its parent, because the menu itself grows as it opens.
-        const top = menu?.parentElement?.getBoundingClientRect().top;
-        if (top !== undefined) found.add(Math.round(top));
-        requestAnimationFrame(record);
-      };
-      record();
-      return found;
-    });
-
-    await add.click();
-
-    await expect(page.locator(".ML__keyboard .MLK__plate")).toBeHidden();
-    await expect
-      .poll(async () => (await box(add)).y)
-      .toBeGreaterThan(before.y + 50);
-    expect(await positions.evaluate((found) => [...found])).toHaveLength(1);
   });
 
   test("the math keyboard's button doesn't cover the add menu", async ({

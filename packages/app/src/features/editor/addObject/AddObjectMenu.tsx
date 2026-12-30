@@ -42,9 +42,9 @@ type Props = {
   trigger: React.ReactElement;
   /** Adds at the end of the list, not after the selected object. */
   at?: "end";
-  side?: "bottom" | "right";
   /** What the menu opens beside; by default, the trigger. */
   anchor?: HTMLElement | null;
+  onOpenChange?: (isOpen: boolean) => void;
 };
 
 /**
@@ -58,8 +58,8 @@ const BESIDE = { side: "shift", align: "shift" } as const;
 const AddObjectMenu: React.FC<Props> = ({
   trigger,
   at,
-  side = "bottom",
   anchor,
+  onOpenChange,
 }) => {
   const dispatch = useAppDispatch();
   const store = useAppStore();
@@ -81,29 +81,21 @@ const AddObjectMenu: React.FC<Props> = ({
   };
 
   return (
-    <Menu.Root>
-      <Menu.Trigger
-        render={trigger}
-        onMouseDown={(event) => {
-          // The first press of a double-click on an object selects it, which
-          // can put its trigger under the second.
-          if (event.detail > 1) event.preventBaseUIHandler();
-        }}
-      />
+    <Menu.Root onOpenChange={onOpenChange}>
+      <Menu.Trigger render={trigger} />
       <Menu.Popup
-        side={side}
+        side="right"
         align="start"
         anchor={anchor}
-        collisionAvoidance={side === "right" ? BESIDE : undefined}
-        // The list scrolls as the math keyboard closes, and would move the menu
-        // from under a finger.
-        disableAnchorTracking={side === "right"}
+        collisionAvoidance={BESIDE}
         className={styles.popup}
         finalFocus={finalFocus}
       >
         {groups.map(({ heading, entries }) => (
           <Menu.Group key={heading}>
-            <Menu.GroupLabel>{heading}</Menu.GroupLabel>
+            <Menu.GroupLabel className={styles.heading}>
+              {heading}
+            </Menu.GroupLabel>
             {entries.map((entry) => (
               <EntryItem key={entry.label} entry={entry} onChoose={add} />
             ))}
