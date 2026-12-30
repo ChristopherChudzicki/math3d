@@ -67,13 +67,12 @@ const ItemTemplate = <T extends MIT>({
   const remove = useCallback(
     (event: React.MouseEvent) => {
       const nextId = select.focusAfterRemoving(item.id)(store.getState());
-      const isPointer = event.detail > 0;
+      // A pointer's next click may be on the button that is now under it.
+      const preventScroll = event.detail > 0;
       dispatch(actions.remove({ id: item.id }));
-      // The focused button goes with its item, which would leave focus on the
-      // page body. Waits for the render, so that speech reads the next item's
-      // new number. A pointer's next click may be on the button that is now
-      // under it, so the list must not scroll.
-      queueMicrotask(() => focusItem(nextId, { preventScroll: isPointer }));
+      // Otherwise focus is lost with the button. Waits for the render, so that
+      // speech reads the next item's new number.
+      queueMicrotask(() => focusItem(nextId, { preventScroll }));
     },
     [dispatch, store, item.id],
   );
@@ -168,7 +167,7 @@ const ItemTemplate = <T extends MIT>({
           )}
         </div>
       </form>
-      {addsAfter && <AddAfterItem item={item} anchor={sizer} />}
+      {addsAfter && <AddAfterItem item={item} number={number} anchor={sizer} />}
     </div>
   );
 };

@@ -27,8 +27,8 @@ export default class CustomKeyboardSensor extends KeyboardSensor {
         { active },
       ) => {
         const { code, repeat } = event.nativeEvent;
-        // A held Enter that removes an item goes on to the next one, which has
-        // focus by then.
+        // Otherwise a held Enter on Remove would pick up the next item, which
+        // takes focus.
         if (repeat) return false;
 
         if (keyboardCodes.start.includes(code)) {

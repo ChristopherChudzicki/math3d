@@ -46,7 +46,7 @@ const itemGroupName = (item: MathItem, number?: number): string =>
 /**
  * Accessible name of an item's form: "Object 4, Vector". The form is inside a
  * group with the item's own name, and speech reads both, so this one gives the
- * type.
+ * type. An item without a number keeps its own name.
  */
 const itemFormName = (item: MathItem, number?: number): string =>
   number === undefined

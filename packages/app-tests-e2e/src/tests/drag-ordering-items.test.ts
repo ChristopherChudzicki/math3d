@@ -186,6 +186,10 @@ test("A keyboard drag is announced by position, not by id", async ({
   await expect(announced).toHaveText("Now object 4");
   await press(page, "ArrowDown");
   await expect(announced).toHaveText("Now object 5, in folder F3");
+  await press(page, "ArrowUp");
+  await expect(announced).toHaveText("Now object 4, in folder F3");
+  await press(page, "ArrowUp");
+  await expect(announced).toHaveText("Now object 3, in folder F2");
   await press(page, "Escape");
   await expect(announced).toHaveText("Move cancelled. Back to object 3");
 

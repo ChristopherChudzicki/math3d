@@ -20,7 +20,7 @@ const AddObjectButton: React.FC<Props> = ({ className, loading }) => {
   // The text, not the item, which changes on every frame as its slider plays.
   const place = useAppSelector((state) => {
     const after = select.insertAfterItem(state);
-    return placeLabel(after, after && select.itemNumbers(state)[after.id]);
+    return placeLabel(after, after && select.itemNumber(after.id)(state));
   });
   const placeId = useId();
   return (

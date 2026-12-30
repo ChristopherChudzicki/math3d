@@ -230,9 +230,11 @@ const SceneActions: React.FC = () => {
   useEffect(() => {
     if (!dirty) toastFailedSave(null);
   }, [dirty, toastFailedSave]);
-  // Its text can have an object's number, which this may have changed.
+  // An object's number in its text may now be wrong.
   const itemNumbers = useAppSelector(select.itemNumbers);
-  useEffect(() => toastFailedSave(null), [itemNumbers, toastFailedSave]);
+  useEffect(() => {
+    if (failedSaveToast.current !== SAVE_FAILED) toastFailedSave(null);
+  }, [itemNumbers, toastFailedSave]);
   const loaded = useAppSelector((state) => state.scene.loaded);
   const sceneLoad = useAppSelector((state) => state.scene.loadCount);
   const routeKey = useRouteSceneKey() ?? null;
@@ -356,7 +358,9 @@ const SceneActions: React.FC = () => {
       // cache reports API failures.
       if (!isApiFailure(err)) Sentry.captureException(err);
       toastFailedSave(
-        saveFailureMessage(err, items, select.itemNumbers(state), {
+        // The API's indexes are into the items sent, but the numbers shown are
+        // the current ones.
+        saveFailureMessage(err, items, select.itemNumbers(store.getState()), {
           otherwise: SAVE_FAILED,
         }),
       );

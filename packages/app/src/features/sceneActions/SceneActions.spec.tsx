@@ -27,6 +27,7 @@ import {
   within,
   writeSessionDraft,
 } from "@/test_util";
+import { addItem } from "@/test_util/mathItems";
 import { navigateTo } from "@/test_util/routerTesting";
 import { actions } from "@/store/scene/state/scene.slice";
 import { readDraft } from "@/store/scene/drafts/storage";
@@ -283,6 +284,47 @@ test("a failed save's toast closes once objects are renumbered", async () => {
 
   const region = screen.getByRole("region", { name: "Notifications" });
   await waitFor(() => expect(within(region).queryByText(message)).toBeNull());
+});
+
+test("a failed save's toast that names no object stays once one is added", async () => {
+  server.use(
+    http.patch(urls.scenes.detail, () =>
+      HttpResponse.json({ detail: "boom" }, { status: 500 }),
+    ),
+  );
+  const { scene } = await renderOwnedScene();
+  await renameScene(`${scene.title} edited`);
+  await user.click(await primary());
+  await expectToast("Couldn’t save your changes. Try again.");
+
+  await addItem("Point");
+
+  await expectToast("Couldn’t save your changes. Try again.");
+});
+
+test("a failed save's toast has the object's number as the save fails", async () => {
+  const gate = Promise.withResolvers<void>();
+  const me = await seedDb.withUser();
+  const points = [makeItem(MIT.Point), makeItem(MIT.Point)];
+  const scene = await seedDb.withSceneFromItems(points, { author: me.id });
+  server.use(
+    http.patch(urls.scenes.detail, async (info) => {
+      await gate.promise;
+      return refuseMath([points[1].id, "coords"])(info);
+    }),
+  );
+  const { store } = await renderTestApp(`/${scene.key}`, { user: me });
+  await renameScene(`${scene.title} edited`);
+  await user.click(await primary());
+
+  act(() => {
+    store.dispatch(actions.remove({ id: points[0].id }));
+  });
+  gate.resolve();
+
+  await expectToast(
+    `Couldn’t save. The math for Coordinates in object 1 (“${points[1].properties.description}”) has a critical error. Fix it, then save again.`,
+  );
 });
 
 test("saving again closes a failed save's toast", async () => {

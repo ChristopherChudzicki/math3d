@@ -104,7 +104,8 @@ const hasChildren =
 
 /**
  * What to focus once `id` is removed: the next item in its list, else the
- * previous one, else the folder it is in.
+ * previous one, else the folder it is in. For the only folder in Main, that is
+ * `MAIN_FOLDER`, which has nothing to focus.
  */
 const focusAfterRemoving =
   (id: string): SelectorReturn<string> =>
