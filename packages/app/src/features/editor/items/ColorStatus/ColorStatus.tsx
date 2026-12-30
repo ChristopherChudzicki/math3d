@@ -153,7 +153,7 @@ const ColorStatus: React.FC<Props> = (props) => {
                       [styles.onGradient]: colorAndStyle.type === "gradient",
                       [styles.dark]:
                         colorAndStyle.type === "color" &&
-                        needsDarkIcon(colorAndStyle.value),
+                        needsDarkIcon(colorAndStyle.backgroundPreview),
                     },
                   )}
                 />

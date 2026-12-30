@@ -9,6 +9,16 @@ describe("getColorConfig", () => {
     });
   });
 
+  test.each([
+    { text: "#2c3e5080", note: "ignores alpha, as the scene does" },
+    { text: "hsv(210, 45%, 31.4%)", note: "reads formats CSS can't" },
+  ])("previews $text as an opaque hex color: $note", ({ text }) => {
+    expect(getColorConfig(text)).toMatchObject({
+      value: text,
+      backgroundPreview: "#2c3e50",
+    });
+  });
+
   test("matches a gradient by its exact name only", () => {
     expect(getColorConfig("rainbow").type).toBe("gradient");
     expect(getColorConfig("Rainbow").type).toBe("color");

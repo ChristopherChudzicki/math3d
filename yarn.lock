@@ -2075,10 +2075,12 @@ __metadata:
     "@math3d/utils": "workspace:^"
     "@math3d/validators": "workspace:^"
     "@types/node": "npm:^26.6.12"
+    "@types/tinycolor2": "npm:1.4.6"
     ajv: "npm:^8.20.0"
     eslint: "npm:^10.17.0"
     js-yaml: "npm:^5.6.1"
     mathjs: "npm:^15.2.0"
+    tinycolor2: "npm:1.6.0"
     vite: "npm:^8.4.6"
     vitest: "npm:^5.1.2"
   languageName: unknown

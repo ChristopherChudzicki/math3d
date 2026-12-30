@@ -1,3 +1,5 @@
+import tinycolor from "tinycolor2";
+
 interface ColorConfig {
   type: "color";
   value: string;
@@ -108,7 +110,19 @@ const isGradientName = (name: string): name is keyof typeof gradients => {
 const colorsAndGradients = [...colors, ...[rainbow, bluered, temperature]];
 
 /**
- * The predefined color or gradient for `text`, else a plain color config. A
+ * A color someone typed. Its preview is opaque, as the scene draws it: opacity
+ * is a separate property. Hex, since CSS can't read all that tinycolor does,
+ * such as `hsv(210, 81%, 100%)`.
+ */
+const customColor = (text: string): ColorConfig => ({
+  type: "color",
+  value: text,
+  backgroundPreview: tinycolor(text).toHexString(),
+  label: "",
+});
+
+/**
+ * The predefined color or gradient for `text`, else a custom color's config. A
  * color matches in any letter case; a gradient's name must match exactly, as
  * `isGradientName` does.
  */
@@ -117,7 +131,7 @@ const getColorConfig = (text: string) =>
     c.type === "color"
       ? c.value.toLowerCase() === text.toLowerCase()
       : c.value === text,
-  ) ?? makeColorConfig(text, "");
+  ) ?? customColor(text);
 
 export type { ColorOrGradientConfig };
 
