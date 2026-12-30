@@ -22,7 +22,10 @@ type Props = {
   label?: string;
   /** The renderer, usually behind a `React.lazy`. */
   children: React.ReactNode;
-  /** Drawn over the renderer, outside its `Suspense`, while there's no failure. */
+  /**
+   * Drawn over the renderer while there's no failure, starting before the first
+   * scene arrives. Each later scene load remounts it.
+   */
   overlay?: React.ReactNode;
 };
 
@@ -41,7 +44,6 @@ const ViewportShell: React.FC<Props> = ({
   const hasRequired = useHasViewportItems();
   const loadCount = useAppSelector(select.loadCount);
   const [errored, setErrored] = useLoadFlag();
-  const show = !is3dDisabled() && hasRequired;
   let failure: "unsupported" | "error" | undefined;
   if (unsupported) failure = "unsupported";
   else if (errored) failure = "error";
@@ -54,14 +56,16 @@ const ViewportShell: React.FC<Props> = ({
       className={className}
       style={{ width: "100%", height: "100%", position: "relative" }}
     >
-      {show ? (
+      {is3dDisabled() ? null : (
         // A failed chunk load or a render error throws here; past this
         // boundary it would replace the whole editor with the route's error
         // page. Loading another scene remounts it, clearing a render error;
         // React.lazy caches a rejected import(), so a failed load stays
         // failed until reload.
         <Sentry.ErrorBoundary
-          key={loadCount}
+          // Load 0, waiting for the first scene, shares load 1's key, so the
+          // overlay carries on when the scene arrives.
+          key={Math.max(loadCount, 1)}
           fallback={
             <RendererFallback renderer={renderer} message={errorMessage} />
           }
@@ -72,7 +76,8 @@ const ViewportShell: React.FC<Props> = ({
               renderer={renderer}
               message={unsupported ? unsupportedMessage : errorMessage}
             />
-          ) : (
+          ) : null}
+          {!failure && hasRequired ? (
             // Screen readers skip what's inside an img, so RendererFallback
             // and the overlay stay outside it.
             <div
@@ -85,10 +90,10 @@ const ViewportShell: React.FC<Props> = ({
                 {children}
               </Suspense>
             </div>
-          )}
+          ) : null}
           {failure ? null : overlay}
         </Sentry.ErrorBoundary>
-      ) : null}
+      )}
     </div>
   );
 };

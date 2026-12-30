@@ -64,7 +64,7 @@ const useEmptySceneStore = () => {
 
 type SceneUnavailableProps = {
   /** The chosen renderer's viewport, drawn behind the card. */
-  Viewport: React.ComponentType;
+  Viewport: React.ComponentType<{ loader?: boolean }>;
   status: SceneUnavailableStatus;
   failure: Error | null;
   /** Re-announces the message when it changes. */
@@ -121,7 +121,8 @@ const SceneUnavailable: React.FC<SceneUnavailableProps> = ({
   return (
     <div className={styles.container}>
       <Provider store={store}>
-        <Viewport />
+        {/* The loading knot would show around the card's edges. */}
+        <Viewport loader={false} />
       </Provider>
       <div className={styles.overlay}>
         <div ref={cardRef} className={styles.card}>

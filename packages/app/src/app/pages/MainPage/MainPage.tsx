@@ -32,7 +32,7 @@ const route = getRouteApi("/{-$sceneKey}");
 
 const VIEWPORTS: Record<
   Renderer,
-  React.FC<{ className?: string; label?: string }>
+  React.FC<{ className?: string; label?: string; loader?: boolean }>
 > = {
   threejs: ThreeViewport,
 };

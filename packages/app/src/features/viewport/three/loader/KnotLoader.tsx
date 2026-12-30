@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useRouteSceneKey } from "@/services/navigation/urlState";
+import fade from "@/ui/delayedFadeIn.module.css";
 import type { Rgb } from "./knotAnimation";
 import type { LoadStage } from "./knotProgress";
 import type { LoaderMessage } from "./messages";
@@ -7,8 +9,11 @@ const SIZE = 200;
 /** The disc behind the knot; its shades blend from this color toward the ink. */
 const BACKGROUND: Rgb = [255, 255, 255];
 const FADE_MS = 200;
-/** A scene drawn sooner never shows the knot, rather than flashing it. */
-const SHOW_DELAY_MS = 400;
+/**
+ * The home page's delay before the knot shows. Its scene isn't fetched, and a
+ * fast computer draws it in about 330 ms, so a shorter one would flash the knot.
+ */
+const HOME_SHOW_DELAY = "400ms";
 
 const CONTAINER_STYLE: React.CSSProperties = {
   position: "absolute",
@@ -45,30 +50,23 @@ const canDraw = () =>
   "transferControlToOffscreen" in HTMLCanvasElement.prototype;
 
 type Props = {
-  /** The renderer's code has arrived; the scene is being built. */
+  /** The scene and the renderer's code have arrived; it's being built. */
   rendererLoaded: boolean;
   /** The scene is drawn: close the knot, fade out, then unmount. */
   done: boolean;
 };
 
 /**
- * The loading knot, drawn by a Web Worker, once the load has taken
- * `SHOW_DELAY_MS`. Renders nothing without `Worker` and `OffscreenCanvas`, or
- * if the worker fails.
+ * The loading knot, drawn by a Web Worker, fading in after a delay. Renders
+ * nothing without `Worker` and `OffscreenCanvas`, or if the worker fails.
  */
 const KnotLoader: React.FC<Props> = ({ rendererLoaded, done }) => {
   const host = useRef<HTMLDivElement>(null);
   const worker = useRef<Worker | null>(null);
-  const [due, setDue] = useState(false);
+  const isHome = useRouteSceneKey() === undefined;
   const [gone, setGone] = useState(false);
   const [failed, setFailed] = useState(false);
-  const shown = due && !gone && !failed && canDraw();
-
-  useEffect(() => {
-    if (done) return undefined;
-    const timer = setTimeout(() => setDue(true), SHOW_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [done]);
+  const shown = !gone && !failed && canDraw();
 
   useEffect(() => {
     const element = host.current;
@@ -140,7 +138,18 @@ const KnotLoader: React.FC<Props> = ({ rendererLoaded, done }) => {
       aria-label="Loading scene"
       style={{ ...CONTAINER_STYLE, opacity: done ? 0 : 1 }}
     >
-      <div ref={host} style={DISC_STYLE} />
+      {/* Fades in apart from the container, which fades out: an animation
+          overrides the opacity its element would transition. */}
+      <div
+        ref={host}
+        className={fade.delayedFadeIn}
+        style={{
+          ...DISC_STYLE,
+          animationDelay: isHome ? HOME_SHOW_DELAY : undefined,
+          // Don't start appearing once the scene is drawn.
+          animationPlayState: done ? "paused" : "running",
+        }}
+      />
     </div>
   );
 };

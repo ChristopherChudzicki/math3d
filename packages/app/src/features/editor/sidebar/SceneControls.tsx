@@ -1,10 +1,12 @@
 import React from "react";
 
+import { useAppSelector } from "@/store/hooks";
 import MathItemsList from "@/features/editor/items/MathItemsList/MathItemsList";
 import AddObjectButton from "@/features/editor/addObject/AddObjectButton";
 import AddAtEnd from "@/features/editor/addObject/AddAtEnd";
 import { AddMenuOpenProvider } from "@/features/editor/addObject/AddMenuOpenContext";
 import ControlTabs from "./ControlTabs";
+import ItemsPlaceholder from "./ItemsPlaceholder";
 import styles from "./SceneControls.module.css";
 
 type Props = {
@@ -17,6 +19,8 @@ type Props = {
 };
 
 const SceneControls: React.FC<Props> = ({ loading }) => {
+  // Not `loading`: on the way to another scene, the store holds the last one.
+  const loaded = useAppSelector((state) => state.scene.loaded);
   return (
     <AddMenuOpenProvider>
       <ControlTabs
@@ -29,11 +33,13 @@ const SceneControls: React.FC<Props> = ({ loading }) => {
         }
         mainContent={
           <>
-            <MathItemsList rootId="main" />
+            {loaded ? <MathItemsList rootId="main" /> : <ItemsPlaceholder />}
             {!loading && <AddAtEnd />}
           </>
         }
-        setupContent={<MathItemsList rootId="setup" />}
+        setupContent={
+          loaded ? <MathItemsList rootId="setup" /> : <ItemsPlaceholder />
+        }
       />
     </AddMenuOpenProvider>
   );

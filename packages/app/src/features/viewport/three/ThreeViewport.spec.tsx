@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { onTestFinished } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SceneBuilder } from "@math3d/mock-api";
@@ -57,11 +56,7 @@ test("ready holds only for the scene load whose renderer settled", async () => {
   expect(scene).toHaveAttribute("data-scene-ready", "true");
 });
 
-test("shows the loading knot until the first draw, then closes it and stops its worker", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
+test("one loading knot runs from before the scene arrives until the first draw", async () => {
   const { posted, terminate } = stubKnotLoaderSupport();
   const mounted: ViewportHooks[] = [];
   const Records = ({ hooks }: ThreeViewportProps) => {
@@ -71,52 +66,41 @@ test("shows the loading knot until the first draw, then closes it and stops its 
     return null;
   };
   threeViewport.Component = Records;
-  await renderViewport();
+  const store = getStore();
+  await renderWithRouter(
+    <Provider store={store}>
+      <ThreeViewport label="3D view" />
+    </Provider>,
+  );
+  const knot = screen.getByRole("progressbar", { name: "Loading scene" });
+  expect(posted.at(-1)).toEqual({ type: "stage", stage: "fetching" });
+
+  act(() => loadScene(store));
   await waitFor(() => expect(mounted).toHaveLength(1));
-  expect(screen.queryByRole("progressbar")).toBeNull();
 
-  await act(() => vi.advanceTimersByTimeAsync(400));
-
+  // The same element: a remounted knot would start its delay over.
+  expect(screen.getByRole("progressbar")).toBe(knot);
+  expect(posted.at(-1)).toEqual({ type: "stage", stage: "building" });
   // Screen readers skip what's inside an img.
   expect(screen.getByRole("img", { name: "3D view" })).not.toContainElement(
-    screen.getByRole("progressbar", { name: "Loading scene" }),
+    knot,
   );
-  expect(posted).toContainEqual({ type: "stage", stage: "building" });
 
   // No onReady: a scene animating a slider is drawn but never settles.
   act(() => mounted[0].onDrawn());
 
-  expect(posted).toContainEqual({ type: "stage", stage: "done" });
-  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  expect(posted.at(-1)).toEqual({ type: "stage", stage: "done" });
+  await waitFor(() => expect(knot).not.toBeInTheDocument());
   expect(terminate).toHaveBeenCalled();
-});
 
-test("a scene drawn within 400 ms never shows the loading knot", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
-  const { posted } = stubKnotLoaderSupport();
-  const mounted: ViewportHooks[] = [];
-  const Records = ({ hooks }: ThreeViewportProps) => {
-    useEffect(() => {
-      mounted.push(hooks);
-    }, [hooks]);
-    return null;
-  };
-  threeViewport.Component = Records;
-  await renderViewport();
-  await waitFor(() => expect(mounted).toHaveLength(1));
-  act(() => mounted[0].onDrawn());
-
-  await act(() => vi.advanceTimersByTimeAsync(1000));
-
-  expect(screen.queryByRole("progressbar")).toBeNull();
-  expect(posted).toEqual([]);
+  // The next scene gets a knot of its own.
+  act(() => loadScene(store));
+  expect(screen.getByRole("progressbar")).toBeInTheDocument();
 });
 
 test("a render error marks the scene failed and is announced", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  stubKnotLoaderSupport();
   threeViewport.Component = () => {
     throw new Error("lost the device");
   };
@@ -129,6 +113,8 @@ test("a render error marks the scene failed and is announced", async () => {
     "data-scene-error",
     "error",
   );
+  // The knot would cover the message.
+  expect(screen.queryByRole("progressbar")).toBeNull();
 });
 
 test("an unsupported browser is told so", async () => {

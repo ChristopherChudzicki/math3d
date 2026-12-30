@@ -4,7 +4,7 @@
  * the arc keeps growing while the page is too busy to report anything.
  */
 
-/** Fetching the renderer's code, building the scene, or drawn. */
+/** Fetching the scene and the renderer's code, building the scene, or drawn. */
 export type LoadStage = "fetching" | "building" | "done";
 
 /** Where progress starts, and the cap it creeps toward, at each stage. */
