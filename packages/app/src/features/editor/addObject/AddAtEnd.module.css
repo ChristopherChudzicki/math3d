@@ -5,7 +5,8 @@
 
 .button {
   width: 100%;
-  /* Clears "+ Add" and the marker, which hang below the last object. */
-  margin-top: 1rem;
+  /* Easy to hit. Also keeps the icon clear of "+ Add" and the marker, which hang
+     below the last object. */
+  min-height: 4rem;
   color: var(--color-text-light);
 }
