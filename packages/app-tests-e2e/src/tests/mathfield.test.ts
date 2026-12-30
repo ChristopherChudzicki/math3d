@@ -947,6 +947,25 @@ test.describe("The piece toolbar", () => {
       );
   });
 
+  test("Enter in the right-click menu runs the highlighted command", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "c");
+    await rightClickAtom(page, mf, "a");
+    const item = page.getByRole("menuitem", { name: "Add piece above" });
+    await expect(item).toBeVisible();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ a & b\\ c & \text{otherwise}\end{cases}`,
+      );
+    await expect(item).toBeHidden();
+  });
+
   test("a click on the field closes the right-click menu", async ({
     page,
     prepareScene,
