@@ -160,8 +160,8 @@ const itemNumber =
   (state: RootState) =>
     itemNumbers(state)[id];
 
-/** The folder each item is in, by the item's id. */
-const folderIds: SelectorReturn<Partial<Record<string, string>>> =
+/** Each item's parent, by the item's id: a folder, or a folder's tab. */
+const parentIds: SelectorReturn<Partial<Record<string, string>>> =
   createSelector([itemOrder], (order) =>
     Object.fromEntries(
       Object.entries(order).flatMap(([folderId, ids]) =>
@@ -174,7 +174,7 @@ const folderIds: SelectorReturn<Partial<Record<string, string>>> =
 const hiddenFolderOf =
   (id: string): SelectorReturn<string | undefined> =>
   (state: RootState) => {
-    const folderId = folderIds(state)[id];
+    const folderId = parentIds(state)[id];
     if (folderId === undefined) return undefined;
     const folder = state.scene.items[folderId];
     return folder?.type === MathItemType.Folder &&
@@ -185,10 +185,8 @@ const hiddenFolderOf =
 
 const hasGraphics =
   (folderId: string): SelectorReturn<boolean> =>
-  (state: RootState) => {
-    const { items, order } = state.scene;
-    return (order[folderId] ?? []).some((id) => isMathGraphic(items[id]));
-  };
+  (state: RootState) =>
+    utils.graphicsIn(state.scene, folderId).length > 0;
 
 const isLegacy = (state: RootState) => state.scene.isLegacy;
 

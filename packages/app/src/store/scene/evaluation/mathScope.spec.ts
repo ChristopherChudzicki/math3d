@@ -3,7 +3,7 @@ import { makeItem } from "@math3d/mock-api";
 import { ownVisibility } from "./mathScope";
 
 describe("ownVisibility", () => {
-  it("shows an item whose calculated visibility errors, even over a stale result", () => {
+  it("is true when the calculated visibility errors, even over a stale result", () => {
     const item = makeItem(MIT.Point, {
       visible: false,
       useCalculatedVisibility: true,

@@ -105,6 +105,27 @@ describe("Clicking an item in a hidden folder", () => {
     expect(store.getState().scene.items).toEqual(before);
   });
 
+  test("Undo leaves the folder shown once another item in it was clicked", async () => {
+    const scene = new SceneBuilder();
+    scene
+      .folder({ visible: false }, "f")
+      .point(
+        { calculatedVisibility: "1<0", useCalculatedVisibility: true },
+        "p",
+      )
+      .point({ visible: false }, "q");
+    const { store } = await renderScene(scene);
+    await clickDot("p");
+    await expectToast("Shown by hand.");
+    await clickDot("q");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(visibleIn(store, ["f", "q"])).toEqual([true, true]);
+    expect(store.getState().scene.items.p.properties).toEqual(
+      expect.objectContaining({ useCalculatedVisibility: true }),
+    );
+  });
+
   test("Its tooltip says that the folder is hidden", async () => {
     const scene = new SceneBuilder();
     scene.folder({ visible: false }, "f").point({}, "p");

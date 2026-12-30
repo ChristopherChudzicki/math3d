@@ -7,14 +7,14 @@
   transition-duration: var(--transition-duration);
 }
 
-.toggleButton,
+.collapseButton,
 .visibilityButton {
   --tone: var(--color-secondary);
 }
 
 /* A ring outside either button would be cut off: by the title cell's
    overflow, or by the next row. Doubled to beat Button's own offset. */
-.toggleButton.toggleButton:focus-visible,
+.collapseButton.collapseButton:focus-visible,
 .visibilityButton.visibilityButton:focus-visible {
   outline-offset: -2px;
 }

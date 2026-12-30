@@ -333,4 +333,16 @@ describe("folder visibility", () => {
       expect(shown(next, ["f", "p0"])).toEqual([showsFolder, false]);
     },
   );
+
+  test("moving a graphic into a hidden folder leaves it hidden", () => {
+    const scene = new SceneBuilder();
+    scene.folder({ visible: false }, "f");
+    scene.folder().point({}, "p");
+    const next = reducer(
+      load(scene.json()),
+      actions.move({ id: "p", newParent: "f", newIndex: 0 }),
+    );
+
+    expect(shown(next, ["f", "p"])).toEqual([false, true]);
+  });
 });

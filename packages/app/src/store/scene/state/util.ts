@@ -1,3 +1,4 @@
+import { isMathGraphic } from "@math3d/mathitem-configs";
 import type {
   MathGraphic,
   MathItem,
@@ -60,6 +61,12 @@ const isDescendantOf = (
   return isDescendantOf(order, parent, candidateAncestor);
 };
 
+const graphicsIn = (
+  { items, order }: Pick<SceneState, "items" | "order">,
+  folderId: string,
+): MathGraphic[] =>
+  (order[folderId] ?? []).map((id) => items[id]).filter(isMathGraphic);
+
 /**
  * The id of the item that new items go after: the selected one, unless it is in
  * Setup. Undefined means they go at the end.
@@ -75,6 +82,7 @@ const insertAfterId = ({
 
 export {
   getParent,
+  graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
   isDescendantOf,

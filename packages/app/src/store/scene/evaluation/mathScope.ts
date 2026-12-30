@@ -121,7 +121,7 @@ const useMathItemResults = <
  * Whether `item` itself is on; its folder can still hide it. Unless it follows
  * its `calculatedVisibility` (a blank one counts as not following; see
  * `visibilityMode`), `visible` decides.
- * An expression that errors shows the item, even over a stale result:
+ * An item whose expression errors is on, even over a stale result:
  * `useMathResults` keeps the last good value.
  */
 export const ownVisibility = (

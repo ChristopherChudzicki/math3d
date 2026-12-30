@@ -17,19 +17,35 @@ import { Popover } from "@/ui/Popover";
 import type { PopoverRootProps } from "@/ui/Popover";
 import { Tooltip } from "@/ui/Tooltip";
 import { showNotice } from "@/ui/Toast/toasts";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { shallowEqual } from "react-redux";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useOwnVisibility } from "@/store/scene/evaluation/mathScope";
 import itemIcons from "@/features/editor/items/itemIcons";
 import VisibilityBadge from "@/features/editor/items/visibility/VisibilityBadge";
 import { hiddenFolderOf } from "@/store/scene/state/selectors";
-import { visibilityMode } from "@/store/scene/state/util";
+import type { SceneState } from "@/store/scene/state/interfaces";
+import { graphicsIn, visibilityMode } from "@/store/scene/state/util";
 import ColorPopup from "./ColorPopup";
 import needsDarkIcon from "./needsDarkIcon";
 import styles from "./ColorStatus.module.css";
 
 const TOOLTIP_DELAY = 800;
+
+const setFolderVisible = (id: string, visible: boolean) =>
+  actions.setProperties({
+    id,
+    type: MathItemType.Folder,
+    properties: { visible },
+  });
+
+/** A folder and its graphics, except `itemId`, to see whether any changed. */
+const restOfFolder = (scene: SceneState, folderId: string, itemId: string) => [
+  scene.items[folderId],
+  ...graphicsIn(scene, folderId).filter(({ id }) => id !== itemId),
+];
+
 interface Props {
   item: MathGraphic;
 }
@@ -45,6 +61,7 @@ const ColorStatus: React.FC<Props> = (props) => {
   const isDrawn = isOn && hiddenFolder === undefined;
   const mode = visibilityMode(item.properties);
   const dispatch = useAppDispatch();
+  const store = useAppStore();
   const loadCount = useAppSelector((state) => state.scene.loadCount);
   const closeNotice = useRef<() => void>(undefined);
   // Rows can survive a scene switch (the next scene may reuse ids), so a load
@@ -69,20 +86,11 @@ const ColorStatus: React.FC<Props> = (props) => {
       return;
     }
     closeNotice.current?.();
-    const setFolderShown = (visible: boolean) => {
-      if (hiddenFolder === undefined) return;
-      dispatch(
-        actions.setProperties({
-          id: hiddenFolder,
-          type: MathItemType.Folder,
-          properties: { visible },
-        }),
-      );
-    };
-    setFolderShown(true);
-    // An item that is on only needed its folder shown.
-    if (isOn && !isDrawn) return;
-    // Flip what's shown, not `visible`, which the expression may be overriding.
+    if (hiddenFolder !== undefined) {
+      dispatch(setFolderVisible(hiddenFolder, true));
+      if (isOn) return;
+    }
+    // Flip `isOn`, not `visible`, which the expression may be overriding.
     dispatch(
       actions.setProperties({
         id: item.id,
@@ -92,6 +100,11 @@ const ColorStatus: React.FC<Props> = (props) => {
     );
     if (mode !== "following" || !buttonEl) return;
     const { visible } = item.properties;
+    const rest = () =>
+      hiddenFolder === undefined
+        ? undefined
+        : restOfFolder(store.getState().scene, hiddenFolder, item.id);
+    const restAfterClick = rest();
     closeNotice.current = showNotice({
       description: isOn ? "Hidden by hand." : "Shown by hand.",
       anchor: buttonEl,
@@ -106,7 +119,13 @@ const ColorStatus: React.FC<Props> = (props) => {
               properties: { visible, useCalculatedVisibility: true },
             }),
           );
-          setFolderShown(false);
+          // Not if it was used since: that would hide more than this click showed.
+          if (
+            hiddenFolder !== undefined &&
+            shallowEqual(rest(), restAfterClick)
+          ) {
+            dispatch(setFolderVisible(hiddenFolder, false));
+          }
         },
       },
     });
@@ -114,9 +133,9 @@ const ColorStatus: React.FC<Props> = (props) => {
     dialogVisible,
     setDialogVisible,
     dispatch,
+    store,
     item,
     isOn,
-    isDrawn,
     hiddenFolder,
     mode,
     buttonEl,

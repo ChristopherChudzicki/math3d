@@ -9,7 +9,8 @@ import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 
 /**
  * A "Follow Calculated Visibility" label and switch: whether Calculated
- * Visibility decides. Turning it off keeps the item on or off.
+ * Visibility decides. Turning it off leaves the item
+ * on or off as it was, even in a hidden folder.
  */
 const FollowSwitch: React.FC<{ item: MathGraphic }> = ({ item }) => {
   const dispatch = useAppDispatch();

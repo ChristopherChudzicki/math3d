@@ -24,12 +24,12 @@ import type { SceneContent } from "@/store/scene/drafts/fingerprint";
 import type { SceneState } from "./interfaces";
 import {
   getParent,
+  graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
   isFolderShown,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
-  visibilityMode,
 } from "./util";
 
 /** A new item's type, and properties that override that type's defaults. */
@@ -241,7 +241,8 @@ const slice = createSlice({
     }),
     /**
      * Shows or hides a folder, for its own button. When every graphic in it is
-     * off by hand, showing it turns them all on; otherwise nothing would appear.
+     * off and none has a Calculated Visibility, showing it turns them all on;
+     * otherwise nothing would appear.
      */
     toggleFolderVisibility: withClean(false)<{ id: string }>(
       (state, action) => {
@@ -251,12 +252,10 @@ const slice = createSlice({
         const shown = !isFolderShown(folder.properties);
         folder.properties.visible = shown;
         if (!shown) return;
-        const graphics = state.order[id]
-          .map((itemId) => state.items[itemId])
-          .filter(isMathGraphic);
+        const graphics = graphicsIn(state, id);
         const allOff = graphics.every(
           ({ properties }) =>
-            !properties.visible && visibilityMode(properties) === "none",
+            !properties.visible && !hasCalculatedVisibility(properties),
         );
         if (allOff) {
           graphics.forEach((graphic) => {

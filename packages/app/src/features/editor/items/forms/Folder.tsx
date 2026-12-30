@@ -26,12 +26,12 @@ import { isFolderShown } from "@/store/scene/state/util";
 import styles from "./Folder.module.css";
 import { MathItemForm } from "./interfaces";
 
-interface FolderButtonProps {
+interface CollapseButtonProps {
   onClick: React.MouseEventHandler;
   isCollapsed: boolean;
 }
 
-const FolderButton: React.FC<FolderButtonProps> = ({
+const CollapseButton: React.FC<CollapseButtonProps> = ({
   onClick,
   isCollapsed,
 }) => {
@@ -39,7 +39,7 @@ const FolderButton: React.FC<FolderButtonProps> = ({
     <IconButton
       size="sm"
       onClick={onClick}
-      className={styles.toggleButton}
+      className={styles.collapseButton}
       label="Folder contents"
       aria-expanded={!isCollapsed}
     >
@@ -100,7 +100,7 @@ const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
   const evaluated = useMathResults(mathScope, item.id, EVALUATED_PROPS);
   const isCollapsed = !!evaluated.isCollapsed;
   const onWidgetChange = useOnWidgetChange(item);
-  const showsButton = useAppSelector(hasGraphics(item.id));
+  const folderHasGraphics = useAppSelector(hasGraphics(item.id));
   const onClick = useCallback(() => {
     const value = String(!isCollapsed);
     const event: WidgetChangeEvent = {
@@ -115,8 +115,10 @@ const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
       childItem={false}
       config={configs[MIT.Folder]}
       showAlignmentBar={false}
-      sideContent={showsButton && <VisibilityButton item={item} />}
-      titleStart={<FolderButton onClick={onClick} isCollapsed={isCollapsed} />}
+      sideContent={folderHasGraphics && <VisibilityButton item={item} />}
+      titleStart={
+        <CollapseButton onClick={onClick} isCollapsed={isCollapsed} />
+      }
     />
   );
 };
