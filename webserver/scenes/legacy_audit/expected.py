@@ -342,7 +342,7 @@ def _universal(out: _Out, item: dict, ctx: Context) -> None:
     # opaque graphics first, as math3d-react's zOrder = (1 - opacity)*100 did
     # (react:containers/MathBoxScene/components/MathBoxScene.js:106-110). Ties
     # follow the item tree, surfaces last
-    # (next:app/src/store/scene/evaluation/useDefaultZOrder.ts).
+    # (next:app/src/store/scene/evaluation/zOrders.ts).
     out.add("zOrder", "", "render", "constant")
     _visibility(out, item, ctx.item_id)
 

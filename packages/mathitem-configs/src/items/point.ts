@@ -103,7 +103,6 @@ const config: IMathItemConfig<
     "size",
     "calculatedVisibility",
     "zBias",
-    "zOrder",
   ],
   make,
 };

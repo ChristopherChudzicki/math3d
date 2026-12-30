@@ -106,7 +106,6 @@ const config: IMathItemConfig<
     "snap",
     "width",
     "zBias",
-    "zOrder",
   ],
   make,
 };

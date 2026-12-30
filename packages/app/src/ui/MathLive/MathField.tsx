@@ -18,7 +18,7 @@ import useTextboxAria from "./useTextboxAria";
 
 type MathfieldPropsOptions = Pick<
   MathfieldElement,
-  "inlineShortcuts" | "readOnly" | "menuItems" | "placeholder"
+  "inlineShortcuts" | "readOnly" | "menuItems"
 >;
 interface MathfieldProps extends MathFieldWebComponentProps {
   value?: string;

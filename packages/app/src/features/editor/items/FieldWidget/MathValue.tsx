@@ -21,7 +21,6 @@ const MathValue: React.FC<
     className,
     itemId,
     ref,
-    placeholder,
     ...others
   } = props;
 
@@ -49,7 +48,6 @@ const MathValue: React.FC<
       )}
       onChange={handleChange}
       value={value}
-      options={{ placeholder }}
     />
   );
 };

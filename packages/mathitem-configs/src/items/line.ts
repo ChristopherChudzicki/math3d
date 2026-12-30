@@ -118,7 +118,6 @@ const config: IMathItemConfig<
     "end",
     "width",
     "zBias",
-    "zOrder",
   ],
   make,
 };

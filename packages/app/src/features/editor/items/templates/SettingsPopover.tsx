@@ -16,7 +16,6 @@ import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
-import { useDefaultZOrder } from "@/store/scene/evaluation/zOrders";
 import {
   getMathProperties,
   useMathErrors,
@@ -36,7 +35,6 @@ type SettingsFieldProps = {
   value: string;
   error?: Error;
   onWidgetChange: OnWidgetChange;
-  placeholder?: string;
 };
 const SettingsField: React.FC<SettingsFieldProps> = ({
   itemId,
@@ -107,33 +105,27 @@ const SettingsForm = <T extends MathItemType>({
       return { field, value };
     });
   }, [config, item.properties]);
-  const defaultZOrder = useDefaultZOrder(item.id);
 
   return (
     <div className={styles["settings-form"]}>
-      {fields.map(({ field, value }) => {
-        const extras =
-          field.name === "zOrder" ? { placeholder: `${defaultZOrder}` } : {};
-        return (
-          <React.Fragment key={field.name}>
-            <SettingsField
-              itemId={item.id}
-              field={field}
-              value={value}
-              error={errors[field.name]}
-              onWidgetChange={onWidgetChange}
-              {...extras}
-            />
-            {field.name === "calculatedVisibility" && isMathGraphic(item) ? (
-              <>
-                <FollowSwitch item={item} />
-                {/* The help-icon column */}
-                <span />
-              </>
-            ) : null}
-          </React.Fragment>
-        );
-      })}
+      {fields.map(({ field, value }) => (
+        <React.Fragment key={field.name}>
+          <SettingsField
+            itemId={item.id}
+            field={field}
+            value={value}
+            error={errors[field.name]}
+            onWidgetChange={onWidgetChange}
+          />
+          {field.name === "calculatedVisibility" && isMathGraphic(item) ? (
+            <>
+              <FollowSwitch item={item} />
+              {/* The help-icon column */}
+              <span />
+            </>
+          ) : null}
+        </React.Fragment>
+      ))}
     </div>
   );
 };

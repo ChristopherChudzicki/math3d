@@ -130,7 +130,6 @@ const config: IMathItemConfig<
     "tail",
     "width",
     "zBias",
-    "zOrder",
   ],
   make,
 };

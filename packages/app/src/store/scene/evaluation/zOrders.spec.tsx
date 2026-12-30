@@ -5,7 +5,7 @@ import { SceneBuilder } from "@math3d/mock-api";
 import { MathItemType } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
-import { orderByOpacity, useDefaultZOrder, useZOrders } from "./zOrders";
+import { orderByOpacity, useZOrders } from "./zOrders";
 
 describe("orderByOpacity", () => {
   // Keys out of tree order, so that only the tiebreak keeps tree order.
@@ -41,7 +41,16 @@ describe("orderByOpacity", () => {
   });
 });
 
-describe("useDefaultZOrder", () => {
+describe("useZOrders", () => {
+  const renderZOrders = (scene: SceneBuilder) => {
+    const store = getStore();
+    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+    const { result } = renderHook(() => useZOrders(), {
+      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+    });
+    return { result, store };
+  };
+
   const setup = () => {
     const scene = new SceneBuilder();
     scene
@@ -50,20 +59,7 @@ describe("useDefaultZOrder", () => {
       // Above "translucent", so tree order alone would draw it later.
       .explicitSurface({ opacity: "a" }, "varying")
       .explicitSurface({}, "translucent");
-    const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-    const { result } = renderHook(
-      // NaN fails every comparison, so an unset zOrder fails the test.
-      () => ({
-        translucent: useDefaultZOrder("translucent") ?? NaN,
-        varying: useDefaultZOrder("varying") ?? NaN,
-      }),
-      {
-        wrapper: ({ children }) => (
-          <Provider store={store}>{children}</Provider>
-        ),
-      },
-    );
+    const { result, store } = renderZOrders(scene);
     const set = (id: string, type: MathItemType, properties: object) =>
       act(() => {
         store.dispatch(actions.setProperties({ id, type, properties }));
@@ -101,42 +97,11 @@ describe("useDefaultZOrder", () => {
     set("varying", MathItemType.ExplicitSurface, { opacity: "a+" });
     expect(result.current.varying).toBeGreaterThan(result.current.translucent);
   });
-});
 
-describe("useZOrders", () => {
-  const setup = (zOrder: string) => {
+  test("gives a graphic its own zOrder, rounded as MathBox's is", async () => {
     const scene = new SceneBuilder();
-    scene.folder().point({}, "defaulted").point({ zOrder }, "own");
-    const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-    const { result } = renderHook(
-      () => ({
-        zOrders: useZOrders(),
-        defaulted: useDefaultZOrder("defaulted"),
-      }),
-      {
-        wrapper: ({ children }) => (
-          <Provider store={store}>{children}</Provider>
-        ),
-      },
-    );
-    return { result, store };
-  };
-
-  test("gives a graphic its own zOrder, rounded as MathBox's is, else its default", async () => {
-    const { result } = setup("7.5");
-    await waitFor(() => expect(result.current.zOrders.own).toBe(8));
-    expect(result.current.zOrders.defaulted).toBe(result.current.defaulted);
-  });
-
-  test("keeps a zOrder once it is emptied", async () => {
-    const { result, store } = setup("7");
-    await waitFor(() => expect(result.current.zOrders.own).toBe(7));
-    act(() => {
-      store.dispatch(
-        actions.patchProperty({ id: "own", path: "/zOrder", value: "" }),
-      );
-    });
-    expect(result.current.zOrders.own).toBe(7);
+    scene.folder().point({ zOrder: "7.5" }, "own");
+    const { result } = renderZOrders(scene);
+    await waitFor(() => expect(result.current.own).toBe(8));
   });
 });

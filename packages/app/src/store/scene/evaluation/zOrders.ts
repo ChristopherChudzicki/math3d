@@ -59,7 +59,6 @@ class OrderingStore {
   private cached?: {
     treeOrder: Record<string, number>;
     values: ReadonlyMap<string, number>;
-    defaultZOrders: Record<string, number>;
     zOrders: Record<string, number>;
   };
 
@@ -91,14 +90,10 @@ class OrderingStore {
     };
   };
 
-  /**
-   * Each graphic's default zOrder and the zOrder it draws with: its own, else
-   * the default.
-   */
-  orders(treeOrder: Record<string, number>) {
+  zOrders(treeOrder: Record<string, number>) {
     const { cached, values } = this;
     if (cached?.treeOrder === treeOrder && cached.values === values) {
-      return cached;
+      return cached.zOrders;
     }
     const defaultZOrders = orderByOpacity(treeOrder, (itemId) =>
       values.get(mathScopeId(itemId, "opacity")),
@@ -110,8 +105,8 @@ class OrderingStore {
         return [itemId, own === undefined ? defaultZOrder : Math.round(own)];
       }),
     );
-    this.cached = { treeOrder, values, defaultZOrders, zOrders };
-    return this.cached;
+    this.cached = { treeOrder, values, zOrders };
+    return zOrders;
   }
 }
 
@@ -126,29 +121,13 @@ const orderingStore = (scope: AppMathScope) => {
 };
 
 /**
- * The zOrder a graphic gets when its own zOrder is empty: by evaluated
- * opacity, then tree order. Undefined for a graphic outside the tree.
- */
-const useDefaultZOrder = (itemId: string): number | undefined => {
-  const store = orderingStore(useMathScope());
-  const treeOrder = useSelector(select.graphicTreeOrder);
-  return useSyncExternalStore(
-    store.subscribe,
-    () => store.orders(treeOrder).defaultZOrders[itemId],
-  );
-};
-
-/**
- * The zOrder MathBox draws each graphic in the tree with, by item id: its
- * own where it has one, else its default.
+ * The zOrder each graphic in the tree draws with, by item id: its own where it
+ * has one, else its place by evaluated opacity, then tree order.
  */
 const useZOrders = (): Record<string, number> => {
   const store = orderingStore(useMathScope());
   const treeOrder = useSelector(select.graphicTreeOrder);
-  return useSyncExternalStore(
-    store.subscribe,
-    () => store.orders(treeOrder).zOrders,
-  );
+  return useSyncExternalStore(store.subscribe, () => store.zOrders(treeOrder));
 };
 
-export { useDefaultZOrder, useZOrders, orderByOpacity };
+export { useZOrders, orderByOpacity };

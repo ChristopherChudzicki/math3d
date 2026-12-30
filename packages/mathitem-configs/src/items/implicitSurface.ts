@@ -144,7 +144,6 @@ const config: IMathItemConfig<
     "samples",
     "shaded",
     "zBias",
-    "zOrder",
   ],
   make,
 };

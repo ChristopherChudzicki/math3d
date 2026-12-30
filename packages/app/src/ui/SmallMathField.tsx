@@ -24,7 +24,7 @@ const casesMenuItems = (mf: MathfieldElement): MathfieldElement["menuItems"] =>
   }));
 
 const SmallMathField: React.FC<
-  MathfieldProps & { ref?: React.Ref<MathfieldElement> }
+  Omit<MathfieldProps, "options"> & { ref?: React.Ref<MathfieldElement> }
 > = (props) => {
   const [mf, setMf] = useState<MathfieldElement | null>(null);
   const { className, ref, ...others } = props;
@@ -47,7 +47,6 @@ const SmallMathField: React.FC<
   }, [mf]);
   const options: MathfieldProps["options"] = menuItems
     ? {
-        ...props.options,
         inlineShortcuts: mfOptions.inlineShortcuts,
         menuItems,
       }
