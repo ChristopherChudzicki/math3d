@@ -4,7 +4,6 @@ import {
   mathItemConfigs as configs,
 } from "@math3d/mathitem-configs";
 import React from "react";
-import * as u from "@/util/styles/utils.module.css";
 import FieldWidget from "@/features/editor/items/FieldWidget";
 import StaticMath from "@/features/editor/items/FieldWidget/StaticMath";
 import { ExpressionProps } from "./expressionHelpers";
@@ -22,7 +21,7 @@ const ImplicitSurfaceExpressions: React.FC<ExpressionProps> = ({
   handlers,
 }) => {
   return (
-    <div className={u.dFlex}>
+    <div className={styles.row}>
       <FieldWidget
         className={styles.lhs}
         widget={WidgetType.MathValue}
@@ -33,16 +32,14 @@ const ImplicitSurfaceExpressions: React.FC<ExpressionProps> = ({
         onChange={handlers.rhs[0]}
       />
       <StaticMath value="=" />
-      <div className={u.flex1}>
-        <FieldWidget
-          widget={WidgetType.MathValue}
-          label={config.properties[exprNames[1]].label}
-          name={exprNames[1]}
-          error={exprErrors[1].rhs}
-          value={functions[1].rhs}
-          onChange={handlers.rhs[1]}
-        />
-      </div>
+      <FieldWidget
+        widget={WidgetType.MathValue}
+        label={config.properties[exprNames[1]].label}
+        name={exprNames[1]}
+        error={exprErrors[1].rhs}
+        value={functions[1].rhs}
+        onChange={handlers.rhs[1]}
+      />
     </div>
   );
 };

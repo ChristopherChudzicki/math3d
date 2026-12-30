@@ -43,6 +43,8 @@
 
 .field-widget-input {
   min-width: 10px;
+  /* A long field ends at its container's edge; 4pt = the inline margins. */
+  max-width: calc(100% - 4pt);
   border: none;
   margin-left: 2pt;
   margin-right: 2pt;

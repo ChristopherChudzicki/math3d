@@ -4,8 +4,10 @@
   align-items: center;
 }
 
-.name-container {
+/* The name's flex item is FieldWidget's wrapper, which takes no class. */
+.row > :first-child {
   flex: 2;
+  min-width: 0;
 }
 .switch-container {
   flex: 1;

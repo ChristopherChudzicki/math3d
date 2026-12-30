@@ -1,4 +1,4 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import {
   assertInstanceOf,
@@ -37,16 +37,10 @@ const setup = async (initialValue: string) => {
     within(booleanControl).findByRole("switch", {
       name: "Toggle property: Label Visible",
     });
-  const getReset = (): HTMLButtonElement => {
-    const label = "Reset";
-    const toggle = within(booleanControl).getByText(label);
-    assertInstanceOf(toggle, HTMLButtonElement);
-    return toggle;
-  };
-  const queryReset = (): HTMLElement | null => {
-    const label = "Reset";
-    return within(booleanControl).queryByText(label);
-  };
+  const getReset = () =>
+    within(booleanControl).getByRole("button", { name: "Reset" });
+  const queryReset = () =>
+    within(booleanControl).queryByRole("button", { name: "Reset" });
 
   const findUseExpr = async (): Promise<HTMLButtonElement> => {
     const text = "Use Expression";
@@ -132,11 +126,10 @@ describe("When the switch is initially enabled", () => {
 });
 
 test('Clicking "Use Expression" shows MathField and Reset', async () => {
-  const { findExpr, getReset, findUseExpr } = await setup("false");
+  const { findExpr, getReset, queryReset, findUseExpr } = await setup("false");
 
-  expect(screen.queryByText("Reset")).toBe(null);
+  expect(queryReset()).toBe(null);
   await user.click(await findUseExpr(), { pointerEventsCheck: 0 });
-  expect(getReset()).toHaveTextContent("Reset");
 
   getReset();
   await findExpr();
@@ -159,9 +152,25 @@ test('Shows "Reset" button when switch is computed', async () => {
   expect(queryReset()).toBe(null);
 });
 
-test("Clicking reset resets widget", async () => {
-  const { getReset, findToggle } = await setup("true || false");
+test("Clicking reset enables the switch and keeps its value", async () => {
+  const { getReset, findToggle, findUseExpr, findExpr } = await setup("1<2");
 
   await user.click(getReset(), { pointerEventsCheck: 0 });
-  expect(await findToggle()).toBeEnabled();
+  const toggle = await findToggle();
+  expect(toggle).not.toHaveAttribute("aria-disabled", "true");
+  expect(toggle).toHaveAttribute("aria-checked", "true");
+  await user.click(await findUseExpr(), { pointerEventsCheck: 0 });
+  expect(await findExpr()).toHaveValue("true");
+});
+
+test('"Use Expression" and Reset hand keyboard focus to each other', async () => {
+  const { getReset, findUseExpr } = await setup("false");
+
+  const useExpr = await findUseExpr();
+  act(() => useExpr.focus());
+  await user.keyboard("{Enter}");
+  expect(getReset()).toHaveFocus();
+
+  await user.keyboard("{Enter}");
+  expect(await findUseExpr()).toHaveFocus();
 });

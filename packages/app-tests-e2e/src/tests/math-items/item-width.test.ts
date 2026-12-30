@@ -117,7 +117,10 @@ test("A widened item narrows again when its field loses focus", async ({
     .toBe(narrow?.width);
 });
 
-test("A switch in a widened item toggles", async ({ page, prepareScene }) => {
+test("A switch with a long name stays in view, and toggles in the widened item", async ({
+  page,
+  prepareScene,
+}) => {
   const scene = new SceneBuilder();
   scene.folder().booleanVariable(
     {
@@ -133,11 +136,59 @@ test("A switch in a widened item toggles", async ({ page, prepareScene }) => {
   await page.goto(`/${key}`);
   const item = await new AppPage(page).getUniqueItemSettings({ id: "toggle" });
 
-  await widens(item, () => item.field("Switch name").click());
   const toggle = item.root.getByRole("switch");
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+
+  await widens(item, () => item.field("Switch name").click());
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
+});
+
+test("An implicit surface's sides share a narrow item, and it still widens", async ({
+  page,
+  prepareScene,
+}) => {
+  const sum = Array(30).fill("x").join("+");
+  const side = (rhs: string) => ({
+    type: "function" as const,
+    params: ["x", "y", "z"],
+    rhs,
+  });
+  const scene = new SceneBuilder();
+  const folder = scene.folder();
+  folder.implicitSurface({ lhs: side(sum) }, "long-left");
+  folder.implicitSurface({ lhs: side(sum), rhs: side(sum) }, "long-both");
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  const longLeft = await app.getUniqueItemSettings({ id: "long-left" });
+  const longBoth = await app.getUniqueItemSettings({ id: "long-both" });
+  // Until MathLive lays out the long sides, nothing overflows.
+  await Promise.all(
+    [
+      longLeft.field("Left-hand side"),
+      longBoth.field("Left-hand side"),
+      longBoth.field("Right-hand side"),
+    ].map((field) =>
+      expect
+        .poll(() =>
+          field.locator(".ML__content").evaluate((el) => el.scrollWidth),
+        )
+        .toBeGreaterThan(200),
+    ),
+  );
+
+  // The ratio counts what the item clips.
+  await expect(longLeft.field("Right-hand side")).toBeInViewport({ ratio: 1 });
+  const left = await longLeft.field("Left-hand side").boundingBox();
+  const item = await longLeft.root.boundingBox();
+  invariant(left && item);
+  expect(left.width).toBeGreaterThan(item.width / 2);
+
+  await expect(longBoth.field("Left-hand side")).toBeInViewport({ ratio: 1 });
+  await expect(longBoth.field("Right-hand side")).toBeInViewport({ ratio: 1 });
+  await widens(longBoth, () => longBoth.field("Right-hand side").click());
 });
 
 test("A long range field fits a narrow slider item, and the slider stays usable when it widens", async ({
@@ -169,4 +220,54 @@ test("A long range field fits a narrow slider item, and the slider stays usable 
 
   await widens(item, () => max.click());
   expect((await slider.boundingBox())?.width).toBeGreaterThan(60);
+});
+
+test("A Camera item with long fields shows Reset while narrow, and still widens", async ({
+  page,
+  prepareScene,
+}) => {
+  const sum = Array(30).fill(1).join("+");
+  const scene = new SceneBuilder().camera({
+    isRotateEnabled: `${sum}>0`,
+    position: String.raw`\left[${sum},0,0\right]`,
+  });
+  scene.folder().point({}, "point");
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  // Loading the scene selects the Main tab, so switch only once it has loaded.
+  await app.getUniqueItemSettings({ id: "point" });
+  await page.getByRole("tab", { name: "Setup" }).click();
+  const item = await app.getUniqueItemSettings({ id: "camera" });
+  // Until MathLive lays out the long position, nothing overflows.
+  await expect
+    .poll(() =>
+      item
+        .field("Position")
+        .locator(".ML__content")
+        .evaluate((el) => el.scrollWidth),
+    )
+    .toBeGreaterThan(200);
+
+  // The ratio counts what the item clips.
+  await expect(item.root.getByRole("button", { name: "Reset" })).toBeInViewport(
+    { ratio: 1 },
+  );
+
+  const position = item.field("Position");
+  await widens(item, () => position.click());
+
+  await item.root.getByRole("button", { name: "Reset" }).click();
+  await expect(position).toBeFocused();
+  await expect(item.root.getByRole("button", { name: "Reset" })).toHaveCount(0);
+
+  // Tabbing back out narrows the item, which must not leave it scrolled
+  // sideways. MathLive takes a few presses to give up focus.
+  await expect(async () => {
+    await page.keyboard.press("Shift+Tab");
+    await expect(position).not.toBeFocused({ timeout: 100 });
+  }).toPass();
+  await expect(
+    item.root.locator("label", { hasText: "Position" }),
+  ).toBeInViewport({ ratio: 1 });
 });

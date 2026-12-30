@@ -3,7 +3,7 @@ import {
   MathItemType as MIT,
 } from "@math3d/mathitem-configs";
 
-import React, { useId } from "react";
+import { useId } from "react";
 import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
@@ -39,34 +39,32 @@ const Camera: MathItemForm<MIT.Camera> = ({ item }) => {
 
   return (
     <ItemTemplate item={item} config={configs[MIT.Camera]}>
-      <div>
-        <div className={styles.form}>
-          {propNames.map((prop) => {
-            const elId = `${id}-${prop}`;
-            const labelId = `${elId}-label`;
-            return (
-              <React.Fragment key={prop}>
-                <label
-                  id={labelId}
-                  htmlFor={elId}
-                  className={styles["input-label"]}
-                >
-                  {configProps[prop].label}
-                </label>
-                <FieldWidget
-                  aria-labelledby={labelId}
-                  widget={configProps[prop].widget}
-                  itemId={item.id}
-                  error={errors[prop]}
-                  name={configProps[prop].name}
-                  label={configProps[prop].label}
-                  value={item.properties[prop]}
-                  onChange={onWidgetChange}
-                />
-              </React.Fragment>
-            );
-          })}
-        </div>
+      <div className={styles.form}>
+        {propNames.map((prop) => {
+          const elId = `${id}-${prop}`;
+          const labelId = `${elId}-label`;
+          return (
+            <div key={prop} className={styles.row}>
+              <label
+                id={labelId}
+                htmlFor={elId}
+                className={styles["input-label"]}
+              >
+                {configProps[prop].label}
+              </label>
+              <FieldWidget
+                aria-labelledby={labelId}
+                widget={configProps[prop].widget}
+                itemId={item.id}
+                error={errors[prop]}
+                name={configProps[prop].name}
+                label={configProps[prop].label}
+                value={item.properties[prop]}
+                onChange={onWidgetChange}
+              />
+            </div>
+          );
+        })}
       </div>
     </ItemTemplate>
   );

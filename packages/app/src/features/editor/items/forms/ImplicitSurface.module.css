@@ -1,3 +1,11 @@
+/* The sides share the row: a short one keeps its width, a long one gets the rest. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto minmax(0, auto);
+  /* max-content, so the row's full width still widens a focused item. */
+  width: max-content;
+  max-width: 100%;
+}
 .lhs {
   min-width: 50px;
 }

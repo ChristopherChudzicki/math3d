@@ -3,8 +3,8 @@
 }
 
 /*
-The cap goes on the wrapper, the row's flex item: on .field, a percentage
-would resolve against the content-sized wrapper rather than the row.
+The cap goes on the wrapper, the row's flex item: the field's own percentage
+cap resolves against the content-sized wrapper rather than the row.
 */
 .lhsWrapper {
   flex-shrink: 0;
@@ -13,9 +13,4 @@ would resolve against the content-sized wrapper rather than the row.
 .rhsWrapper {
   /* lets the RHS shrink below its content */
   min-width: 0;
-}
-
-.field {
-  /* 4pt = .field-widget-input's inline margins, which max-width excludes */
-  max-width: calc(100% - 4pt);
 }

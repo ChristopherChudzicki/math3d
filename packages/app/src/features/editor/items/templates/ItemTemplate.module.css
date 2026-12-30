@@ -56,8 +56,6 @@
 .description {
   /** Make description lighter so that mathfields draw more visual focus */
   color: var(--color-text-light);
-  /* Minus .field-widget-input's 2pt + 2pt inline margins. */
-  max-width: calc(100% - 4pt);
 }
 
 .grid-left-gutter {
