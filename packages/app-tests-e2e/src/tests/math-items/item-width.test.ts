@@ -170,3 +170,38 @@ test("A long range field fits a narrow slider item, and the slider stays usable 
   await widens(item, () => max.click());
   expect((await slider.boundingBox())?.width).toBeGreaterThan(60);
 });
+
+test("A Camera item with long fields shows Reset while narrow, and still widens", async ({
+  page,
+  prepareScene,
+}) => {
+  const sum = Array(30).fill(1).join("+");
+  const scene = new SceneBuilder().camera({
+    isRotateEnabled: `${sum}>0`,
+    position: String.raw`\left[${sum},0,0\right]`,
+  });
+  scene.folder().point({}, "point");
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  // Loading the scene selects the Main tab, so switch only once it has loaded.
+  await app.getUniqueItemSettings({ id: "point" });
+  await page.getByRole("tab", { name: "Setup" }).click();
+  const item = await app.getUniqueItemSettings({ id: "camera" });
+  // Until MathLive lays out the long position, nothing overflows.
+  await expect
+    .poll(() =>
+      item
+        .field("Position")
+        .locator(".ML__content")
+        .evaluate((el) => el.scrollWidth),
+    )
+    .toBeGreaterThan(200);
+
+  // The ratio counts what the item clips.
+  await expect(item.root.getByRole("button", { name: "Reset" })).toBeInViewport(
+    { ratio: 1 },
+  );
+
+  await widens(item, () => item.field("Position").click());
+});

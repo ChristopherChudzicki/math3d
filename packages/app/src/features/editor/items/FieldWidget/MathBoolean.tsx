@@ -1,6 +1,9 @@
 import classNames from "classnames";
 import React, { useCallback, useId, useMemo, useState } from "react";
+import { Icon } from "@iconify/react/offline";
+import rotateCcw from "@iconify-icons/lucide/rotate-ccw";
 import Button from "@/ui/Button";
+import IconButton from "@/ui/IconButton";
 import Switch from "@/ui/Switch";
 import { Tooltip } from "@/ui/Tooltip";
 import type { OnMathFieldChange } from "@/ui/MathLive";
@@ -126,14 +129,16 @@ const MathBoolean: React.FC<
         />
       )}
       {shouldUseExpression ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleReset}
-          className={styles["detail-text"]}
-        >
-          Reset
-        </Button>
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            render={
+              <IconButton label="Reset" size="sm" onClick={handleReset}>
+                <Icon icon={rotateCcw} aria-hidden="true" />
+              </IconButton>
+            }
+          />
+          <Tooltip.Popup>Reset to a toggle switch</Tooltip.Popup>
+        </Tooltip.Root>
       ) : (
         <Button
           variant="ghost"

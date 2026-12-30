@@ -1,5 +1,15 @@
 .form {
   display: grid;
+  /* An `auto` column would grow to its longest expression, past the narrow
+     item's clipped edge, taking the other rows' Reset buttons with it. */
+  grid-template-columns: 125px minmax(0, 1fr);
+  align-items: center;
+  /* Room for Reset's focus ring inside the item's clipped edge. */
+  padding-right: 4px;
+}
+/* ItemTemplate widens the item to its content's minimum width, which a
+   `minmax(0, …)` column hides. */
+.form:has(math-field:focus) {
   grid-template-columns: 125px auto;
 }
 
