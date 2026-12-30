@@ -19,11 +19,11 @@ It needs the scene as plain data.
   `CameraSpec` in view coordinates), a `cameraRevision`, an `orthographic`
   flag, the enabled `controls`, and the `graphics` as an `{ id, spec }` list
   in draw order.
-- **`graphics` is in MathBox's draw order**: by each item's `zOrder`, which
-  defaults to more opaque items first, then the item tree bottom to top with
-  surfaces last (`useZOrders`). A renderer that draws the list in order with
-  depth writes on gets MathBox's occlusion; the order is not in any
-  `GraphicSpec`, so a graphic that only moves in the list keeps its spec.
+- **`graphics` is in MathBox's draw order**: more opaque items first, then the
+  item tree bottom to top with surfaces last (`useDrawOrder`). A renderer that
+  draws the list in order with depth writes on gets MathBox's occlusion; the
+  order is not in any `GraphicSpec`, so a graphic that only moves in the list
+  keeps its spec.
 - `ViewportHooks`: `onUnsupported(error)` when the renderer can't run in this
   browser; `onCameraMove(camera)` as the user moves the camera (the app
   decides when a move ends and what to write back); `onDrawn()`, once, after
@@ -451,8 +451,8 @@ with zones written by hand in `packages/app/.eslintrc.cjs`:
   `onUnsupported`) stays in its `app` glue.
   [ADR-0015](0015-remove-mathbox.md#adding-a-renderer) lists the steps for adding one.
 - In three.js, an item draws as one block: none of its parts can go between
-  another item's parts. MathBox is the same, since math3d gives every part of
-  an item one `zOrder`.
+  another item's parts. MathBox is the same, since math3d-react gives every
+  part of an item one `zOrder`.
 - Opaque three.js draws follow the spec's order, not front to back
   (unmeasured; expected negligible at math3d's scene sizes).
 

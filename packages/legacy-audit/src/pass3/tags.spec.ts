@@ -222,7 +222,7 @@ describe("react_unparenthesized_call", () => {
 
 describe("translucent_tie_order", () => {
   const surface = (id: string, opacity: string) => ({
-    ...item("PARAMETRIC_SURFACE", { opacity, zOrder: "" }),
+    ...item("PARAMETRIC_SURFACE", { opacity }),
     id,
   });
 

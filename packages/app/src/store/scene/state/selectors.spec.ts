@@ -11,12 +11,12 @@ test("graphicTreeOrder returns expected values", () => {
     .point({ description: "F1_point" })
     .line({ description: "F1_line" })
     .explicitSurface({ description: "F1_surfaceA" })
-    .implicitSurface({ description: "F1_surfaceB", zOrder: "4" });
+    .implicitSurface({ description: "F1_surfaceB" });
   scene
     .folder({ description: "F2" })
     .point({ description: "F2_point" })
     .line({ description: "F2_line" })
-    .parametricSurface({ description: "F2_surfaceA", zOrder: "100" })
+    .parametricSurface({ description: "F2_surfaceA" })
     .explicitSurfacePolar({ description: "F2_surfaceB" });
 
   const store = getStore();

@@ -104,9 +104,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -116,7 +113,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - label
       - labelVisible
       - min
@@ -312,9 +308,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -324,7 +317,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - shaded
       - expr
       - domain
@@ -391,9 +383,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -403,7 +392,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - shaded
       - expr
       - domain
@@ -579,9 +567,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -591,7 +576,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - width
       - divisions
       - snap
@@ -655,9 +639,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -667,7 +648,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - shaded
       - domain
       - lhs
@@ -775,9 +755,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -787,7 +764,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - label
       - labelVisible
       - size
@@ -953,9 +929,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -965,7 +938,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - size
       - width
       - start
@@ -1047,9 +1019,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -1059,7 +1028,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - shaded
       - expr
       - domain
@@ -1129,9 +1097,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -1141,7 +1106,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - label
       - labelVisible
       - coords
@@ -1467,9 +1431,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -1479,7 +1440,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - size
       - width
       - start
@@ -1561,9 +1521,6 @@ components:
         zIndex:
           title: Zindex
           type: string
-        zOrder:
-          title: Zorder
-          type: string
       required:
       - description
       - color
@@ -1573,7 +1530,6 @@ components:
       - opacity
       - zIndex
       - zBias
-      - zOrder
       - label
       - labelVisible
       - size

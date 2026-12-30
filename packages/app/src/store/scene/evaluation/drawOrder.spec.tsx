@@ -5,7 +5,7 @@ import { SceneBuilder } from "@math3d/mock-api";
 import { MathItemType } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
-import { orderByOpacity, useZOrders } from "./zOrders";
+import { orderByOpacity, useDrawOrder } from "./drawOrder";
 
 describe("orderByOpacity", () => {
   // Keys out of tree order, so that only the tiebreak keeps tree order.
@@ -41,16 +41,7 @@ describe("orderByOpacity", () => {
   });
 });
 
-describe("useZOrders", () => {
-  const renderZOrders = (scene: SceneBuilder) => {
-    const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-    const { result } = renderHook(() => useZOrders(), {
-      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
-    });
-    return { result, store };
-  };
-
+describe("useDrawOrder", () => {
   const setup = () => {
     const scene = new SceneBuilder();
     scene
@@ -59,7 +50,11 @@ describe("useZOrders", () => {
       // Above "translucent", so tree order alone would draw it later.
       .explicitSurface({ opacity: "a" }, "varying")
       .explicitSurface({}, "translucent");
-    const { result, store } = renderZOrders(scene);
+    const store = getStore();
+    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+    const { result } = renderHook(() => useDrawOrder(), {
+      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+    });
     const set = (id: string, type: MathItemType, properties: object) =>
       act(() => {
         store.dispatch(actions.setProperties({ id, type, properties }));
@@ -96,12 +91,5 @@ describe("useZOrders", () => {
     // count as opaque.
     set("varying", MathItemType.ExplicitSurface, { opacity: "a+" });
     expect(result.current.varying).toBeGreaterThan(result.current.translucent);
-  });
-
-  test("gives a graphic its own zOrder, rounded as MathBox's is", async () => {
-    const scene = new SceneBuilder();
-    scene.folder().point({ zOrder: "7.5" }, "own");
-    const { result } = renderZOrders(scene);
-    await waitFor(() => expect(result.current.own).toBe(8));
   });
 });

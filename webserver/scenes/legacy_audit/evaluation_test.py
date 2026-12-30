@@ -381,10 +381,10 @@ def test_reports_a_field_neither_paired_nor_known_as_unaccounted():
     point = {"type": "POINT", "coords": "\\left[1,2,3\\right]"}
     rehydrated = {"mathGraphics": {"p": point}, "mathSymbols": {}}
     react = {"p": {"coords": field(), "newField": field()}}
-    nxt = {"p": {"coords": field(), "zOrder": field()}}
+    nxt = {"p": {"coords": field(), "fps": field()}}
     _, pairing = _pairs(rehydrated, react, nxt)
     assert ("react", "POINT", "newField", "unaccounted") in pairing.unpaired
-    assert any(u[2] == "zOrder" and u[3].startswith("known") for u in pairing.unpaired)
+    assert any(u[2] == "fps" and u[3].startswith("known") for u in pairing.unpaired)
 
 
 # --------------------------------------------------------------------------- #

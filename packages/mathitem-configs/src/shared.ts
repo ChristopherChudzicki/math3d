@@ -249,21 +249,6 @@ const zIndex: PropertyConfig<"zIndex", number> = {
   validate: validators.real,
 };
 
-/**
- * Stored values still order the drawing, but no item offers this as a setting:
- * order-independent blending ignores it, and `zBias` also decides which of two
- * coincident items, though not their labels, is on top.
- */
-const zOrder: PropertyConfig<"zOrder", number | undefined> = {
-  name: "zOrder",
-  label: "Z-Order",
-  widget: WidgetType.MathValue,
-  validate: (v) => {
-    if (v === undefined) return undefined;
-    return validators.real(v);
-  },
-};
-
 const start: PropertyConfig<"start", boolean> = {
   name: "start",
   label: "Arrow (start)",
@@ -306,7 +291,6 @@ export {
   width,
   zBias,
   zIndex,
-  zOrder,
   domain1,
   domain2,
   domain3,

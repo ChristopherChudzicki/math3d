@@ -224,8 +224,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** BooleanVariableItem */
     BooleanVariableItem: {
@@ -333,8 +331,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** ExplicitSurfaceProperties */
     ExplicitSurfaceProperties: {
@@ -371,8 +367,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** ExprArray */
     ExprArray: {
@@ -474,8 +468,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** ImplicitSurfaceItem */
     ImplicitSurfaceItem: {
@@ -513,8 +505,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** Input */
     Input: {
@@ -584,8 +574,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** MathItem */
     MathItem:
@@ -676,8 +664,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** ParametricSurfaceItem */
     ParametricSurfaceItem: {
@@ -725,8 +711,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** PointItem */
     PointItem: {
@@ -765,8 +749,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** SceneCreateSchema */
     SceneCreateSchema: {
@@ -948,8 +930,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
     /** VectorItem */
     VectorItem: {
@@ -996,8 +976,6 @@ export interface components {
       zBias: string;
       /** Zindex */
       zIndex: string;
-      /** Zorder */
-      zOrder: string;
     };
   };
   responses: never;

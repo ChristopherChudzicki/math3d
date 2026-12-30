@@ -40,33 +40,6 @@ export const redOverBlue = (): SceneBuilder => {
   return scene;
 };
 
-/**
- * A translucent blue plane over an opaque red one, with a `zOrder` that draws
- * the blue one first: in MathBox's order it then hides the red one.
- */
-export const blueFirstOverRed = (): SceneBuilder => {
-  const scene = new SceneBuilder();
-  scene
-    .folder()
-    .explicitSurface(plane(1, BLUE, "0.5", { zOrder: "-1" }))
-    .explicitSurface(plane(-1, RED, "1"));
-  return scene;
-};
-
-/**
- * A translucent blue plane over a translucent red one, with `zOrder`s that
- * draw `first` first and both after everything else in the scene.
- */
-export const translucentPair = (first: "blue" | "red"): SceneBuilder => {
-  const [blue, red] = first === "blue" ? ["100", "101"] : ["101", "100"];
-  const scene = new SceneBuilder();
-  scene
-    .folder()
-    .explicitSurface(plane(1, BLUE, "0.5", { zOrder: blue }))
-    .explicitSurface(plane(-1, RED, "0.5", { zOrder: red }));
-  return scene;
-};
-
 const square = (half: number) => {
   const side = {
     type: "function" as const,
@@ -100,16 +73,15 @@ export const opaqueAmongAxes = (...more: ReturnType<typeof plane>[]) => {
 export const underRed = () => plane(0.9, BLUE, "0.5", { domain: square(1) });
 
 /**
- * Two translucent planes over `opaqueAmongAxes`'s, not shown: blue at 0.5
- * over green at 0.8, the blue one drawn first.
+ * Two translucent planes over `opaqueAmongAxes`'s, not shown: blue at 0.8
+ * over green at 0.5. The blue one, more opaque, is drawn first.
  */
 export const hiddenPairOverRed = () =>
   (["blue", "green"] as const).map((name, i) =>
-    plane(2 - 0.5 * i, name === "blue" ? BLUE : GREEN, i ? "0.8" : "0.5", {
+    plane(2 - 0.5 * i, name === "blue" ? BLUE : GREEN, i ? "0.5" : "0.8", {
       domain: square(2),
       description: `${name} plane`,
       visible: false,
-      zOrder: String(100 + i),
     }),
   );
 
@@ -126,6 +98,16 @@ const planesOnly = (...planes: ReturnType<typeof plane>[]): SceneBuilder => {
   const folder = scene.folder();
   planes.forEach((p) => folder.explicitSurface(p));
   return scene;
+};
+
+/**
+ * A blue plane over a red one, both at opacity 0.5, with `first` drawn first:
+ * equally opaque surfaces draw from the bottom of their folder up.
+ */
+export const translucentPair = (first: "blue" | "red"): SceneBuilder => {
+  const blue = plane(1, BLUE, "0.5");
+  const red = plane(-1, RED, "0.5");
+  return first === "blue" ? planesOnly(red, blue) : planesOnly(blue, red);
 };
 
 /** `top` over `under` at `alpha`, channel by channel, as sRGB values. */
@@ -151,8 +133,8 @@ export const FRONT_OVER_BACK_COLOR = over(
 /** Where `hiddenPairOverRed`'s planes, shown, overlap the opaque red one. */
 export const PAIR_OVER_RED_COLOR = over(
   BLUE_RGB,
-  0.5,
-  over([0, 255, 0], 0.8, RED_RGB),
+  0.8,
+  over([0, 255, 0], 0.5, RED_RGB),
 );
 
 /** A blue plane at opacity 0.5 over a red one at 0.8, with `back` on the red one. */
@@ -341,6 +323,13 @@ export const THREE_LAYERS_COLOR = (() => {
  */
 export const blueOverRedAt = (opacity: string) =>
   planesOnly(plane(0.2, BLUE, opacity), plane(-0.2, RED, opacity));
+
+/** Where `translucentPair`'s planes overlap, both showing. */
+export const TRANSLUCENT_PAIR_COLOR = over(
+  BLUE_RGB,
+  0.5,
+  over(RED_RGB, 0.5, WHITE_RGB),
+);
 
 /** Where `lonePlane` is drawn, over the white background. */
 export const LONE_PLANE_COLOR = over(BLUE_RGB, 0.5, WHITE_RGB);

@@ -332,10 +332,6 @@ def test_blank_calculated_visibility_shows_as_a_fresh_load_did(
     assert got["calculatedVisibility"] == ""
 
 
-def test_z_order_is_left_to_next_automatic_order():
-    assert values(rehydrated("PARAMETRIC_SURFACE"))["zOrder"] == ""
-
-
 def test_vector_field_samples_split_into_components():
     field = {**rehydrated("VECTOR_FIELD"), "samples": "\\left[n,\\ 2,\\ 5\\right]"}
     got = values(field)
