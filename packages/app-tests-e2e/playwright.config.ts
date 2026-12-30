@@ -3,12 +3,13 @@ import env from "./src/env";
 import { CHROMIUM_3D } from "./src/projects";
 
 /**
- * The math-field files. Key events, paste and text insertion differ between
- * browsers, so a math-field bug can exist in one browser only.
+ * The math-field files. Key events, paste, text insertion and focus styling
+ * differ between browsers, so a math-field bug can exist in one browser only.
  */
 const MATH_FIELD_TESTS = [
   "**/mathfield*.test.ts",
   "**/piecewise.test.ts",
+  "**/item-width.test.ts",
   "**/virtual-keyboard-in-popover.test.ts",
 ];
 

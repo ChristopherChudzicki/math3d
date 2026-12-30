@@ -94,6 +94,29 @@ test("The settings button of a widened item opens its settings", async ({
   await expect(moreSettings.root).toBeVisible();
 });
 
+test("A widened item narrows again when its field loses focus", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  scene
+    .folder()
+    .point(
+      { coords: String.raw`\left[${Array(40).fill(1).join("+")},0,0\right]` },
+      "point",
+    );
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const item = await new AppPage(page).getUniqueItemSettings({ id: "point" });
+  const narrow = await item.root.boundingBox();
+
+  await widens(item, () => item.field("Coordinates").click());
+  await item.field("Description").click();
+  await expect
+    .poll(async () => (await item.root.boundingBox())?.width)
+    .toBe(narrow?.width);
+});
+
 test("A switch in a widened item toggles", async ({ page, prepareScene }) => {
   const scene = new SceneBuilder();
   scene.folder().booleanVariable(

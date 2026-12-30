@@ -11,7 +11,7 @@
 
 /* An item can widen past the column while a math field has focus,
    as past the sidebar in the app; lift it above the next column. */
-.column:has(math-field:focus) {
+.column:has(math-field:focus-within) {
   position: relative;
   z-index: 1;
 }
