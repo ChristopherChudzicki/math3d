@@ -6,7 +6,7 @@ import {
   MathItemType as MIT,
   WidgetType,
 } from "@math3d/mathitem-configs";
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 import * as u from "@/util/styles/utils.module.css";
@@ -14,6 +14,7 @@ import ColorStatus from "@/features/editor/items/ColorStatus";
 import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
+import AddAfterItem from "@/features/editor/addObject/AddAfterItem";
 import itemLabel from "@/store/scene/itemLabel";
 import { actions } from "@/store/scene/state/scene.slice";
 import * as select from "@/store/scene/state/selectors";
@@ -65,15 +66,16 @@ const ItemTemplate = <T extends MIT>({
     dispatch(actions.remove({ id: item.id }));
   }, [dispatch, item.id]);
 
-  const onFocus = useCallback(() => {
+  const selectItem = useCallback(() => {
     dispatch(actions.setActiveItem({ id: item.id }));
   }, [item.id, dispatch]);
+  const [sizer, setSizer] = useState<HTMLElement | null>(null);
 
   const permanent = useAppSelector(select.isPermanent(item.id));
 
   return (
-    <div className={styles.sizer}>
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onMouseDown only keeps focus for the buttons inside */}
+    <div ref={setSizer} className={styles.sizer}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onMouseDown only selects the object, as focus does, and keeps focus for the buttons inside */}
       <form
         data-testid={`settings-${item.id}`}
         data-item-id={item.id}
@@ -81,8 +83,13 @@ const ItemTemplate = <T extends MIT>({
         className={classNames(styles.container, {
           [styles.childItem]: childItem,
         })}
-        onFocus={onFocus}
-        onMouseDown={keepMathFocus}
+        onFocus={selectItem}
+        onMouseDown={(event) => {
+          // A press on a blank part focuses nothing in the form. Not on click,
+          // which would select an object that its Remove button just removed.
+          selectItem();
+          keepMathFocus(event);
+        }}
       >
         <div
           className={classNames(
@@ -138,6 +145,7 @@ const ItemTemplate = <T extends MIT>({
           )}
         </div>
       </form>
+      {isActive && !permanent && <AddAfterItem item={item} anchor={sizer} />}
     </div>
   );
 };

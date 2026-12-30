@@ -2,6 +2,7 @@ import React from "react";
 
 import MathItemsList from "@/features/editor/items/MathItemsList/MathItemsList";
 import AddObjectButton from "@/features/editor/addObject/AddObjectButton";
+import AddAtEnd from "@/features/editor/addObject/AddAtEnd";
 import ControlTabs from "./ControlTabs";
 import styles from "./SceneControls.module.css";
 
@@ -21,7 +22,12 @@ const SceneControls: React.FC<Props> = ({ loading }) => {
       tabBarExtraContent={
         <AddObjectButton className={styles.AddObjectButton} />
       }
-      mainContent={<MathItemsList rootId="main" />}
+      mainContent={
+        <>
+          <MathItemsList rootId="main" />
+          {!loading && <AddAtEnd />}
+        </>
+      }
       setupContent={<MathItemsList rootId="setup" />}
     />
   );

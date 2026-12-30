@@ -5,13 +5,21 @@ import { test } from "@/fixtures/users";
 import AppPage from "@/utils/pages/AppPage";
 import { getLatex } from "@/utils/selectors";
 
-const addObject = async (page: Page, label: string) => {
-  await page.getByRole("button", { name: "Add Object", exact: true }).click();
+const addObject = async (page: Page, label: string, button = "Add Object") => {
+  await page.getByRole("button", { name: button, exact: true }).click();
   await page.getByRole("menuitem", { name: label, exact: true }).click();
 };
 
 const settingsOf = (page: Page, description: string) =>
   new AppPage(page).getUniqueItemSettings({ description });
+
+const toggleButton = (page: Page) => page.getByTestId("toggle-keyboard-button");
+
+const box = async (locator: Locator) => {
+  const found = await locator.boundingBox();
+  if (!found) throw new Error("Expected the element to be drawn");
+  return { ...found, bottom: found.y + found.height };
+};
 
 /** A folder of `count` points, enough to scroll the list. */
 const manyPoints = (count: number) => {
@@ -39,6 +47,95 @@ const manyPoints = (count: number) => {
     await expect
       .poll(() => coords.evaluate(getLatex))
       .toBe(String.raw`\left\lbrack1,2,3\right\rbrack`);
+  });
+});
+
+["Add object after A0", "Add object at end of list"].forEach((button) => {
+  test(`Typing right after "${button}" replaces the default`, async ({
+    page,
+    prepareScene,
+  }) => {
+    await page.goto(`/${await prepareScene(manyPoints(2).json())}`);
+    await (await settingsOf(page, "A0")).field("Coordinates").click();
+
+    await addObject(page, "Vector", button);
+    await page.keyboard.type("[1,2,3]", { delay: 40 });
+
+    const components = (await settingsOf(page, "Vector")).field("Components");
+    await expect
+      .poll(() => components.evaluate(getLatex))
+      .toBe(String.raw`\left\lbrack1,2,3\right\rbrack`);
+  });
+});
+
+test.describe("The add button on the selected object", () => {
+  const addAfter = (page: Page, description: string) =>
+    page.getByRole("button", { name: `Add object after ${description}` });
+
+  test("stays put when the object widens", async ({ page, prepareScene }) => {
+    const scene = new SceneBuilder();
+    const coords = `\\left\\lbrack${"1+".repeat(20)}1,0,0\\right\\rbrack`;
+    scene.folder().point({ description: "Wide", coords });
+    await page.goto(`/${await prepareScene(scene.json())}`);
+    const item = await settingsOf(page, "Wide");
+    await item.field("Description").click();
+    const { x } = await box(addAfter(page, "Wide"));
+    const { width } = await box(item.root);
+
+    await item.field("Coordinates").click();
+
+    await expect
+      .poll(async () => (await box(item.root)).width)
+      .toBeGreaterThan(width + 50);
+    expect((await box(addAfter(page, "Wide"))).x).toBeCloseTo(x);
+  });
+
+  test("isn't covered by the object's error", async ({
+    page,
+    prepareScene,
+  }) => {
+    await page.goto(`/${await prepareScene(manyPoints(3).json())}`);
+    const coords = (await settingsOf(page, "A0")).field("Coordinates");
+    await coords.click();
+    await coords.press("+");
+    await expect(page.getByRole("tooltip")).toBeVisible();
+
+    // Fails if anything else would take the click.
+    await addAfter(page, "A0").click();
+
+    await expect(page.getByRole("menu")).toBeVisible();
+  });
+
+  [
+    { name: "halfway down the list", width: 1280, height: 800 },
+    { name: "on a phone", width: 390, height: 844 },
+  ].forEach(({ name, width, height }) => {
+    test(`opens a menu that fits the window, ${name}`, async ({
+      page,
+      prepareScene,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${await prepareScene(manyPoints(6).json())}`);
+      await (
+        await settingsOf(page, "A4")
+      ).root
+        .getByLabel("Description")
+        .click();
+      await addAfter(page, "A4").click();
+
+      const menu = page.getByRole("menu");
+      // Once it has opened, so that its box is its final size.
+      await expect(menu).toHaveCSS("opacity", "1");
+      await expect(menu.getByRole("menuitem").first()).toBeInViewport();
+      await expect(menu.getByRole("menuitem").last()).toBeInViewport({
+        ratio: 1,
+      });
+      const { x, y, width: menuWidth, bottom } = await box(menu);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + menuWidth).toBeLessThanOrEqual(width);
+      expect(bottom).toBeLessThanOrEqual(height);
+    });
   });
 });
 
@@ -73,14 +170,6 @@ test("An object added to a collapsed folder is in view once the folder opens", a
   await expect(root).toBeInViewport({ ratio: 1 });
 });
 
-const toggleButton = (page: Page) => page.getByTestId("toggle-keyboard-button");
-
-const box = async (locator: Locator) => {
-  const found = await locator.boundingBox();
-  if (!found) throw new Error("Expected the element to be drawn");
-  return { ...found, bottom: found.y + found.height };
-};
-
 test("Closing the math keyboard leaves the list where it was scrolled to", async ({
   page,
   prepareScene,
@@ -109,15 +198,64 @@ test.describe("On a phone", () => {
     await expect(page.locator(".ML__keyboard .MLK__plate")).toBeInViewport();
   });
 
-  test("a new object is above the math keyboard and its button", async ({
+  test("a new object and its add button are above the math keyboard's button", async ({
     page,
   }) => {
-    const { root } = await settingsOf(page, "Point");
-    // The button sits on top of the open keyboard.
+    // It hangs below its object.
+    const add = page.getByRole("button", { name: "Add object after Point" });
+    // The keyboard's button sits on top of the open keyboard.
     await expect(async () => {
       const button = await box(toggleButton(page));
-      expect((await box(root)).bottom).toBeLessThanOrEqual(button.y);
+      expect((await box(add)).bottom).toBeLessThanOrEqual(button.y);
     }).toPass({ timeout: 5000 });
+  });
+
+  test("the add menu stays put as the math keyboard closes", async ({
+    page,
+  }) => {
+    // Tall enough that the menu doesn't fill the window.
+    await page.setViewportSize({ width: 390, height: 844 });
+    // High in the window with the list scrolled to its end, where the list
+    // scrolls most as its room for the keyboard goes.
+    await (await settingsOf(page, "A7")).field("Coordinates").click();
+    const add = page.getByRole("button", { name: "Add object after A7" });
+    const before = await box(add);
+    // In each frame, since the keyboard closes soon after the menu opens.
+    const positions = await page.evaluateHandle(() => {
+      const found = new Set<number>();
+      const record = () => {
+        const menu = document.querySelector("[role=menu]");
+        // Its parent, because the menu itself grows as it opens.
+        const top = menu?.parentElement?.getBoundingClientRect().top;
+        if (top !== undefined) found.add(Math.round(top));
+        requestAnimationFrame(record);
+      };
+      record();
+      return found;
+    });
+
+    await add.click();
+
+    await expect(page.locator(".ML__keyboard .MLK__plate")).toBeHidden();
+    await expect
+      .poll(async () => (await box(add)).y)
+      .toBeGreaterThan(before.y + 50);
+    expect(await positions.evaluate((found) => [...found])).toHaveLength(1);
+  });
+
+  test("the math keyboard's button doesn't cover the add menu", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Add Object", exact: true }).click();
+    const last = page.getByRole("menuitem", { name: "Folder" });
+    await last.scrollIntoViewIfNeeded();
+
+    // Fails if anything else would take the click.
+    await last.click({ position: { x: 20, y: 10 } });
+
+    await expect(
+      page.getByRole("form", { name: "Settings for Folder" }),
+    ).toHaveCount(2);
   });
 
   test("a field's error is above the math keyboard's button", async ({

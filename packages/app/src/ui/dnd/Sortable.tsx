@@ -37,6 +37,9 @@ const useIsOtherTypeDragged = (type?: string) => {
   return !!active && !!type && active.data.current?.type !== type;
 };
 
+/** Whether anything in the surrounding `MultiContainerDndContext` is dragged. */
+const useIsDragging = (): boolean => useDndContext().active !== null;
+
 interface SortableItemProps {
   id: UniqueIdentifier;
   /** Accessible name of the item, announced when its drag wrapper has focus. */
@@ -282,6 +285,7 @@ export {
   SortableItem,
   MultiContainerDndContext,
   hasSortableData,
+  useIsDragging,
 };
 
 export type {

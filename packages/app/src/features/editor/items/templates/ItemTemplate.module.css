@@ -28,6 +28,8 @@
   margin-top: 1px;
   margin-left: 1px;
   margin-right: 1px;
+  /* Scrolling an object into view shows the "+ Add" that hangs below it. */
+  scroll-margin-bottom: 14px;
 }
 /* Widen only while a math-field has focus. Not `:focus`: Safari doesn't
    restyle for it inside `:has()` when focus enters or leaves a shadow tree. */
@@ -51,6 +53,12 @@
 /* Size container for .grid-center-top's 100cqi cap. */
 .sizer {
   container-type: inline-size;
+  position: relative;
+}
+
+/* Over the next object, which would cover the lower half of "+ Add". */
+.sizer:has(> button) {
+  z-index: 1;
 }
 
 .description {

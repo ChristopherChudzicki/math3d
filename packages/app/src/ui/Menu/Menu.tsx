@@ -10,7 +10,13 @@ const { Root, Trigger, Group, RadioGroup } = BaseMenu;
 type PopupProps = Omit<BaseMenu.Popup.Props, "className"> &
   Pick<
     BaseMenu.Positioner.Props,
-    "side" | "align" | "sideOffset" | "alignOffset"
+    | "side"
+    | "align"
+    | "sideOffset"
+    | "alignOffset"
+    | "anchor"
+    | "collisionAvoidance"
+    | "disableAnchorTracking"
   > & {
     className?: string;
   };
@@ -21,16 +27,24 @@ const Popup: React.FC<PopupProps> = ({
   align = "end",
   sideOffset = 6,
   alignOffset,
+  anchor,
+  collisionAvoidance,
+  disableAnchorTracking,
   className,
   ...others
 }) => (
-  <BaseMenu.Portal>
+  // React passes presses on the menu, and on the backdrop around it, to a
+  // sortable item around the trigger, which would drag it.
+  <BaseMenu.Portal data-dndkit-no-drag>
     <BaseMenu.Positioner
       className={styles.positioner}
       side={side}
       align={align}
       sideOffset={sideOffset}
       alignOffset={alignOffset}
+      anchor={anchor}
+      collisionAvoidance={collisionAvoidance}
+      disableAnchorTracking={disableAnchorTracking}
     >
       <BaseMenu.Popup
         {...others}

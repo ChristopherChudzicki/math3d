@@ -1,0 +1,6 @@
+.button {
+  width: 100%;
+  /* Clears "+ Add", which hangs below the last object. */
+  margin-top: 1rem;
+  color: var(--color-text-light);
+}

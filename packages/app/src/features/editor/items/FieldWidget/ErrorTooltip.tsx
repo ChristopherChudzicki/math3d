@@ -92,6 +92,8 @@ const ErrorTooltip: React.FC<Props> = ({
         <Tooltip.Popup
           anchor={anchor}
           side="bottom"
+          // Clears "+ Add", which hangs just below an object's last field.
+          sideOffset={20}
           // Opens above the field when the math keyboard would cover it.
           collisionPadding={{
             top: 5,

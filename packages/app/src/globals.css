@@ -79,6 +79,9 @@ html {
   --z-index-toast: calc(var(--z-index-overlay) + 50);
   /* Read by MathLive (default 105); its keyboard must draw over overlays. */
   --keyboard-zindex: calc(var(--z-index-overlay) + 100);
+  --z-index-keyboard-button: calc(var(--keyboard-zindex) + 1);
+  /* The keyboard's button floats over the page, and would cover menu items. */
+  --z-index-menu: calc(var(--keyboard-zindex) + 2);
   font-size: 14px;
   --font-size-small: 12px;
   color: var(--color-text-primary);
