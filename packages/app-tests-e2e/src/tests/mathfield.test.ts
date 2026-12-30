@@ -364,6 +364,28 @@ test("Toggling keyboard visibility auto-focuses a math-field and shows virtual k
   await expect(page.locator(".ML__keyboard")).toBeHidden();
 });
 
+test("A math field clicked while the math keyboard is on keeps focus, and the keyboard has its edit keys", async ({
+  page,
+}) => {
+  await page.goto(`/`);
+  await page.getByRole("button", { name: "Enable math keyboard" }).click();
+  // Turning the keyboard on focuses a field; start with none focused.
+  await page.getByTestId("scene").click();
+  const keyboard = page.locator(".ML__keyboard");
+  await expect(keyboard).toBeHidden();
+
+  const mf = page.locator("math-field").first();
+  await mf.click();
+
+  await expect(keyboard).toBeVisible();
+  await expect(mf).toBeFocused();
+  await expect(
+    keyboard
+      .locator(".MLK__layer.is-visible")
+      .locator('[data-command*="pasteFromClipboard"]'),
+  ).toBeVisible();
+});
+
 test("Escape leaves a math field in math mode and focused", async ({
   page,
   prepareScene,
