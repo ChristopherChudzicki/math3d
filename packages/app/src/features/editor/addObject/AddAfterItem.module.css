@@ -23,9 +23,9 @@
   outline-offset: 2px;
 }
 
-/* Clipped, not transparent, so that a pointer can't press it either. On any
-   focus, not only :focus-visible: after a touch, focus that a script or a
-   screen reader sets doesn't count as visible. */
+/* Clipped, not transparent, so that a pointer can't press it either. `:focus`,
+   because `:focus-visible` doesn't match focus set by a script or a screen
+   reader after a touch. */
 .button:not(:focus, [data-popup-open]) {
   clip-path: inset(50%);
 }

@@ -1,7 +1,12 @@
-import { assert, expect, test } from "vitest";
+import { Profiler } from "react";
+import { render } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { assert, expect, test, vi } from "vitest";
 import { addableTypes, MathItemType as MIT } from "@math3d/mathitem-configs";
-import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
-import { addItem } from "@/test_util/mathItems";
+import { act, renderTestApp, screen, user, waitFor, within } from "@/test_util";
+import { addItem, setupItemTest } from "@/test_util/mathItems";
+import { actions } from "@/store/scene/state/scene.slice";
+import AddObjectButton from "./AddObjectButton";
 import { entries } from "./entries";
 
 const openMenu = async () => {
@@ -95,4 +100,31 @@ test("Escape returns to Add Object, even after an earlier add", async () => {
   await user.keyboard("{Escape}");
 
   await waitFor(() => expect(button).toHaveFocus());
+});
+
+// A playing slider's value changes on every frame.
+test("Add Object doesn't render again as the selected slider's value changes", async () => {
+  const { item, form, store } = await setupItemTest(MIT.VariableSlider);
+  await user.click(form);
+  const onRender = vi.fn();
+  render(
+    <Provider store={store}>
+      <Profiler id="button" onRender={onRender}>
+        <AddObjectButton />
+      </Profiler>
+    </Provider>,
+  );
+  onRender.mockClear();
+
+  act(() => {
+    store.dispatch(
+      actions.setProperties({
+        id: item.id,
+        type: item.type,
+        properties: { value: { ...item.properties.value, rhs: "0.5" } },
+      }),
+    );
+  });
+
+  expect(onRender).not.toHaveBeenCalled();
 });

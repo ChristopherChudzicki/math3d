@@ -15,7 +15,10 @@ type Props = {
 const AddObjectButton: React.FC<Props> = (props) => {
   const anchor = useRef<HTMLDivElement>(null);
   const setIsOpen = useSetIsAddMenuOpen();
-  const after = useAppSelector(select.insertAfterItem);
+  // The text, not the item, which changes on every frame as its slider plays.
+  const place = useAppSelector((state) =>
+    placeLabel(select.insertAfterItem(state)),
+  );
   const placeId = useId();
   return (
     <div ref={anchor} className={props.className}>
@@ -30,7 +33,7 @@ const AddObjectButton: React.FC<Props> = (props) => {
       />
       {/* The "New object" marker, for those who can't see it. */}
       <span id={placeId} className={u.visuallyHidden}>
-        Adds {placeLabel(after)}
+        Adds {place}
       </span>
     </div>
   );

@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import AppPage from "@/utils/pages/AppPage";
@@ -8,6 +9,8 @@ const addObject = async (
   label: string,
   button = "Add Object",
 ): Promise<void> => {
+  // Adding fails until the scene has loaded.
+  await expect(page.getByRole("form").first()).toBeVisible();
   // From the keyboard, which is the only way to reach some of them.
   await page.getByRole("button", { name: button, exact: true }).press("Enter");
   await page.getByRole("menuitem", { name: label, exact: true }).click();
@@ -28,7 +31,7 @@ const box = async (locator: Locator) => {
   return { ...found, bottom: found.y + found.height };
 };
 
-/** A folder of `count` points, enough to scroll the list. */
+/** A folder of `count` points, described A0, A1, and so on. */
 const manyPoints = (count: number): SceneBuilder => {
   const scene = new SceneBuilder();
   const folder = scene.folder();

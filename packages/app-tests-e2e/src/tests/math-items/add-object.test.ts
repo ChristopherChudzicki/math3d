@@ -146,11 +146,17 @@ test("A slow click on an add button that its menu opens over adds nothing", asyn
   await button.click({ delay: 500 });
 
   const { x, y, width, height } = await box(button);
-  const isCovered = await menu.evaluate(
-    (el, [cx, cy]) => el.contains(document.elementFromPoint(cx, cy)),
+  // On an item, since a release on a heading never chooses one.
+  const isOverItem = await menu.evaluate(
+    (el, [cx, cy]) => {
+      const item = document
+        .elementFromPoint(cx, cy)
+        ?.closest('[role="menuitem"]');
+      return el.contains(item ?? null);
+    },
     [x + width / 2, y + height / 2],
   );
-  expect(isCovered).toBe(true);
+  expect(isOverItem).toBe(true);
   await expect(menu).toBeVisible();
   await expect(page.getByRole("form")).toHaveCount(2);
 });
@@ -240,6 +246,30 @@ test("Holding a color dot at the end of the list opens it as the math keyboard c
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+test.describe("On a phone held sideways", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
+
+  test("the list can't be scrolled out of view once the math keyboard closes", async ({
+    page,
+    prepareScene,
+  }) => {
+    await page.goto(`/${await prepareScene(manyPoints(4).json())}`);
+    await addObject(page, "Point");
+    await expect(mathKeyboard(page)).toBeInViewport();
+    // On the scene.
+    await page.touchscreen.tap(700, 100);
+    await expect(mathKeyboard(page)).not.toBeInViewport();
+
+    const { root } = await settingsOf(page, "Point");
+    await root.hover({ position: BLANK_PART });
+    await page.mouse.wheel(0, 5000);
+    // Being in view passes at once if the scroll hasn't happened yet.
+    await page.waitForTimeout(500);
+
+    await expect(root).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test.describe("On a phone", () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
 
@@ -257,5 +287,24 @@ test.describe("On a phone", () => {
     await page.mouse.wheel(0, 500);
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("the math keyboard's button doesn't cover the add menu", async ({
+    page,
+    prepareScene,
+  }) => {
+    await page.goto(`/${await prepareScene(manyPoints(12).json())}`);
+    await addObject(page, "Point");
+    await expect(mathKeyboard(page)).toBeInViewport();
+    await page.getByRole("button", { name: "Add Object", exact: true }).click();
+    const last = page.getByRole("menuitem", { name: "Folder" });
+    await last.scrollIntoViewIfNeeded();
+
+    // Fails if anything else would take the click.
+    await last.click({ position: { x: 20, y: 10 } });
+
+    await expect(
+      page.getByRole("form", { name: "Settings for Folder" }),
+    ).toHaveCount(2);
   });
 });

@@ -46,7 +46,10 @@ const isDescendantOf = (
   return isDescendantOf(order, parent, candidateAncestor);
 };
 
-/** The selected item, if new items go after it; otherwise they go at the end. */
+/**
+ * The id of the item that new items go after: the selected one, unless it is in
+ * Setup. Undefined means they go at the end.
+ */
 const insertAfterId = ({
   activeItemId,
   order,

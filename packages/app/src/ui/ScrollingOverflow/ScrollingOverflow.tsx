@@ -1,5 +1,5 @@
 import mergeClassNames from "classnames";
-import React, { useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import styles from "./ScrollingOverflow.module.css";
 
@@ -17,17 +17,31 @@ const ScrollingYOverflowX: React.FC<Props> = ({
 }) => {
   const [allowPointerEvents, setAllowPointerEvents] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  // The largest inset so far. If the padding shrank with the inset, the end of
-  // the list would slide down, out from under a press that is held there.
+  const scrollableRef = useRef<HTMLDivElement>(null);
   const [paddingBottom, setPaddingBottom] = useState(bottomInset);
   if (bottomInset > paddingBottom) setPaddingBottom(bottomInset);
+  // Once the inset shrinks, remove only the padding below the visible part.
+  // Removing more would slide the list out from under a press that is held;
+  // keeping it would let the whole list scroll out of view in a short window.
+  const trimPadding = useCallback(() => {
+    const el = scrollableRef.current;
+    if (!el) return;
+    const below = el.scrollHeight - el.clientHeight - el.scrollTop;
+    // The heights are rounded, so at the end this can be up to 1. Trimming that
+    // scrolls the list in Firefox, which trims again, and the list drifts.
+    if (below <= 1) return;
+    setPaddingBottom((padding) => Math.max(bottomInset, padding - below));
+  }, [bottomInset]);
+  useLayoutEffect(trimPadding, [trimPadding]);
   return (
     <div className={className} ref={rootRef}>
       <div
+        ref={scrollableRef}
         className={mergeClassNames(styles.scrollable, {
           [styles.events]: allowPointerEvents,
         })}
         style={{ paddingBottom, scrollPaddingBottom: bottomInset }}
+        onScroll={trimPadding}
         onPointerMove={(e) => {
           const { current: rootEl } = rootRef;
           if (!rootEl) return;

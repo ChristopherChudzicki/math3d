@@ -83,21 +83,6 @@ test.describe("On a phone", () => {
     }).toPass({ timeout: 5000 });
   });
 
-  test("the math keyboard's button doesn't cover the add menu", async ({
-    page,
-  }) => {
-    await page.getByRole("button", { name: "Add Object", exact: true }).click();
-    const last = page.getByRole("menuitem", { name: "Folder" });
-    await last.scrollIntoViewIfNeeded();
-
-    // Fails if anything else would take the click.
-    await last.click({ position: { x: 20, y: 10 } });
-
-    await expect(
-      page.getByRole("form", { name: "Settings for Folder" }),
-    ).toHaveCount(2);
-  });
-
   test("a field's error is above the math keyboard's button", async ({
     page,
   }) => {

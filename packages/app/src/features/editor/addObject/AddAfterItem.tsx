@@ -13,9 +13,9 @@ type Props = {
 
 /**
  * What the selected object has on its bottom edge, where a new object goes: the
- * Add Object menu's marker, and "+ Add", which shows only while it has focus.
- * A pointer reaches the Add Object button easily; Tab doesn't. The parent must
- * be positioned.
+ * Add Object menu's marker, and "+ Add", which shows only while it has focus or
+ * its menu is open. A pointer reaches the Add Object button easily; Tab
+ * doesn't. The parent must be positioned.
  */
 const AddAfterItem: React.FC<Props> = ({ item, anchor }) => (
   <>
