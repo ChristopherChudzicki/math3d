@@ -1,5 +1,6 @@
 import classNames from "classnames";
-import React, { useCallback, useId, useMemo, useState } from "react";
+import React, { useCallback, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "@iconify/react/offline";
 import rotateCcw from "@iconify-icons/lucide/rotate-ccw";
 import Button from "@/ui/Button";
@@ -70,11 +71,18 @@ const MathBoolean: React.FC<
     [triggerChange],
   );
 
-  const handleReset = useCallback(() => {
-    triggerChange("false");
-    setShouldUseExpression(false);
-  }, [triggerChange]);
-  const useExpression = useCallback(() => setShouldUseExpression(true), []);
+  const modeButtonRef = useRef<HTMLButtonElement>(null);
+  // "Use Expression" and Reset replace each other, so the pressed one unmounts:
+  // without this, a keyboard user's focus would fall back to <body>.
+  const changeMode = (button: HTMLButtonElement, useExpression: boolean) => {
+    const hadFocus = document.activeElement === button;
+    flushSync(() => setShouldUseExpression(useExpression));
+    if (hadFocus) modeButtonRef.current?.focus();
+  };
+  const handleReset: React.MouseEventHandler<HTMLButtonElement> = (e) => {
+    triggerChange(String(result));
+    changeMode(e.currentTarget, false);
+  };
   const [tooltipOpen, setTooltipOpen] = useState(false);
   // The open tooltip describes the switch itself; don't repeat its text.
   const switchDescribedBy = [
@@ -132,7 +140,12 @@ const MathBoolean: React.FC<
         <Tooltip.Root>
           <Tooltip.Trigger
             render={
-              <IconButton label="Reset" size="sm" onClick={handleReset}>
+              <IconButton
+                ref={modeButtonRef}
+                label="Reset"
+                size="sm"
+                onClick={handleReset}
+              >
                 <Icon icon={rotateCcw} aria-hidden="true" />
               </IconButton>
             }
@@ -143,7 +156,8 @@ const MathBoolean: React.FC<
         <Button
           variant="ghost"
           size="sm"
-          onClick={useExpression}
+          ref={modeButtonRef}
+          onClick={(e) => changeMode(e.currentTarget, true)}
           className={styles["detail-text"]}
         >
           Use Expression

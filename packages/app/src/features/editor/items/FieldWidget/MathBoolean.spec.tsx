@@ -1,4 +1,4 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import {
   assertInstanceOf,
@@ -152,9 +152,24 @@ test('Shows "Reset" button when switch is computed', async () => {
   expect(queryReset()).toBe(null);
 });
 
-test("Clicking reset resets widget", async () => {
-  const { getReset, findToggle } = await setup("true || false");
+test("Clicking reset enables the switch and keeps its value", async () => {
+  const { getReset, getValue, findToggle } = await setup("1<2");
 
   await user.click(getReset(), { pointerEventsCheck: 0 });
-  expect(await findToggle()).toBeEnabled();
+  const toggle = await findToggle();
+  expect(toggle).not.toHaveAttribute("aria-disabled", "true");
+  expect(toggle).toHaveAttribute("aria-checked", "true");
+  expect(getValue()).toBe(true);
+});
+
+test('"Use Expression" and Reset hand keyboard focus to each other', async () => {
+  const { getReset, findUseExpr } = await setup("false");
+
+  const useExpr = await findUseExpr();
+  act(() => useExpr.focus());
+  await user.keyboard("{Enter}");
+  expect(getReset()).toHaveFocus();
+
+  await user.keyboard("{Enter}");
+  expect(await findUseExpr()).toHaveFocus();
 });

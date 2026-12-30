@@ -203,5 +203,17 @@ test("A Camera item with long fields shows Reset while narrow, and still widens"
     { ratio: 1 },
   );
 
-  await widens(item, () => item.field("Position").click());
+  const position = item.field("Position");
+  // The field's center, where Playwright clicks by default, is clipped.
+  await widens(item, () => position.click({ position: { x: 20, y: 15 } }));
+
+  // Tabbing back out narrows the item, which must not leave it scrolled
+  // sideways. MathLive takes a few presses to give up focus.
+  await expect(async () => {
+    await page.keyboard.press("Shift+Tab");
+    await expect(position).not.toBeFocused({ timeout: 100 });
+  }).toPass();
+  await expect(
+    item.root.locator("label", { hasText: "Position" }),
+  ).toBeInViewport({ ratio: 1 });
 });
