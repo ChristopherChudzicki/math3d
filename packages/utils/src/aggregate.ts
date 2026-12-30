@@ -7,15 +7,15 @@ const aggregate = <T, R>(
   cb: (item: T, i: number, arr: T[]) => R,
 ): R[] => {
   let hasError = false;
-  const itemErrors: (Error | undefined)[] = new Array(items.length).fill(
-    undefined,
-  );
+  const itemErrors = new Array<Error | undefined>(items.length).fill(undefined);
   const results = items.map((item, i, arr) => {
     try {
       return cb(item, i, arr);
     } catch (err) {
       if (!(err instanceof Error)) {
-        throw new Error('Expected error to be an instance of "Error"');
+        throw new Error('Expected error to be an instance of "Error"', {
+          cause: err,
+        });
       }
       itemErrors[i] = err;
       hasError = true;

@@ -26,7 +26,7 @@ interface ScreenshotsEnv {
 
 export type Env = ScreenshotsEnv;
 
-// `import { env } from "cloudflare:test"` (used by src/index.spec.ts) types `env`
+// `import { env } from "cloudflare:workers"` (used by the specs) types `env`
 // as `Cloudflare.Env`, an ambient interface declared (empty) by
 // @cloudflare/workers-types. Merge our bindings into it so `env.SCREENSHOTS_BUCKET`
 // etc. typecheck in tests. A separately-named base interface avoids `Env` circularly
@@ -38,7 +38,6 @@ export type Env = ScreenshotsEnv;
 /* eslint-disable @typescript-eslint/no-namespace */
 declare global {
   namespace Cloudflare {
-    // eslint-disable-next-line @typescript-eslint/no-empty-interface
     interface Env extends ScreenshotsEnv {}
   }
 }

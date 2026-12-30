@@ -1,12 +1,12 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { onTestFinished } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SceneBuilder } from "@math3d/mock-api";
+import { loadIntoStore } from "@/test_util/storeWithScene";
 import type { ViewportHooks } from "@math3d/viewport-spec";
 import * as Sentry from "@sentry/react";
 import { getStore } from "@/store/store";
-import { actions } from "@/store/scene/state/scene.slice";
 import { threeViewport } from "@/test_util/threeViewport";
 import { renderWithRouter } from "@/test_util/routerTesting";
 import { stubKnotLoaderSupport } from "@/test_util/knotLoaderSupport";
@@ -15,7 +15,7 @@ import ThreeViewport from "./ThreeViewport";
 
 const loadScene = (store: ReturnType<typeof getStore>) => {
   const scene = new SceneBuilder();
-  store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+  loadIntoStore(store, scene);
 };
 
 const renderViewport = async (url = "/") => {

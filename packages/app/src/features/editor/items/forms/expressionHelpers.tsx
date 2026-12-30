@@ -1,6 +1,7 @@
 import { MathItem, WidgetType } from "@math3d/mathitem-configs";
 import React, { useCallback, useMemo } from "react";
 import {
+  Parseable,
   ParseableObjs,
   ParseableArray,
   ParameterErrors,
@@ -106,7 +107,7 @@ const DomainForm: React.FC<DomainFormProps> = ({
         ) => {
           if (!err) return undefined;
           if (!(err instanceof AggregateError)) return err;
-          const indexError = err.errors[domainIndex];
+          const indexError = (err.errors as (Error | undefined)[])[domainIndex];
           if (indexError instanceof DetailedAssignmentError)
             return indexError.rhs;
           return indexError;
@@ -115,7 +116,7 @@ const DomainForm: React.FC<DomainFormProps> = ({
         return (
           <ParameterForm
             // it's fine, these are not re-orderable
-            // eslint-disable-next-line react/no-array-index-key
+            // eslint-disable-next-line @eslint-react/no-array-index-key
             key={`param-${i}`}
             nameInput={
               <FieldWidget
@@ -202,16 +203,19 @@ const useExpressionsAndParameters = (
 ): ExpressionProps => {
   const onWidgetChange = useOnWidgetChange(item);
 
-  const functions: ParseableObjs["function"][] = useMemo(
-    () =>
-      exprNames.map((name) => {
-        // @ts-expect-error TODO: Resolve this.
-        const expr = item.properties[name];
-        invariant(expr.type === "function", "Expected type: function");
-        return expr;
-      }),
-    [exprNames, item.properties],
-  );
+  const functions: ParseableObjs["function"][] = useMemo(() => {
+    const properties = item.properties as unknown as Partial<
+      Record<string, Parseable>
+    >;
+    return exprNames.map((name) => {
+      const expr = properties[name];
+      invariant(
+        typeof expr === "object" && expr.type === "function",
+        "Expected type: function",
+      );
+      return expr;
+    });
+  }, [exprNames, item.properties]);
   const { domain } = item.properties;
 
   const updateExpr = useCallback(

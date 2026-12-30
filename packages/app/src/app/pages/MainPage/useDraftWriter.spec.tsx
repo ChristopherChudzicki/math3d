@@ -1,4 +1,3 @@
-import React from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Provider } from "react-redux";
 import { act, renderHook } from "@testing-library/react";
@@ -9,7 +8,7 @@ import { getStore } from "@/store/store";
 import type { AppStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
 import * as select from "@/store/scene/state/selectors";
-import { storeWithScene } from "@/test_util/storeWithScene";
+import { loadIntoStore, storeWithScene } from "@/test_util/storeWithScene";
 import { listDrafts, readDraft } from "@/store/scene/drafts/storage";
 import useDraftWriter, { DEBOUNCE_MS } from "./useDraftWriter";
 
@@ -221,7 +220,7 @@ test("loading another scene mid-debounce records the edit under the old session'
   editExpression(store, "[1,1,1]");
   const other = loadScene();
   act(() => {
-    store.dispatch(actions.setScene({ ...other, order: other.itemOrder }));
+    loadIntoStore(store, other);
   });
   advance();
 

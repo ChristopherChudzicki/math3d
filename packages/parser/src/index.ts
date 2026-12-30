@@ -21,4 +21,5 @@ export {
   isNameCommand,
 } from "./rules";
 export { DetailedAssignmentError, nonAsciiChars } from "./MathJsParser";
+export { default as nodeText } from "./nodeText";
 export { isOtherwiseCondition } from "./rules/casesRule";

@@ -44,6 +44,9 @@ const SHIFTED: Record<string, string> = {
   "~": "Backquote",
 };
 
+/** The keys that type `text`, one per character. */
+const keysOf = (text: string) => Array.from(text);
+
 /**
  * What to press for `key`: a character's chord on a US keyboard, or `key`
  * itself when it names a key. Playwright presses "?" with no shift held, and
@@ -114,7 +117,7 @@ const SWEEPS = [
   { where: "alone in an empty field", before: [], mode: "math", typed: "+" },
   {
     where: String.raw`inside a \text{}`,
-    before: [..."otherwise", "ArrowLeft"],
+    before: [...keysOf("otherwise"), "ArrowLeft"],
     mode: "text",
     typed: String.raw`\text{otherwis e}`,
   },
@@ -217,43 +220,43 @@ test("A key whose text the grammar refuses changes nothing", async ({
 }) => {
   const cases: [name: string, keys: Key[], expected: string][] = [
     // In text mode the "y" would be text; a prime would be a superscript.
-    ["in math mode: a quote, a prime, # and ~", [..."x\"'#~y"], "xy"],
+    ["in math mode: a quote, a prime, # and ~", keysOf("x\"'#~y"), "xy"],
     // A limit, not a goal: undoing the "#" ends MathLive's run of shortcut
     // letters, so these are the letters and not \sin.
-    ["in math mode: a # within a shortcut", [..."si#n"], "sin"],
+    ["in math mode: a # within a shortcut", keysOf("si#n"), "sin"],
     // MathLive's default binding switches to text mode, where "y" would be
     // text.
     ["in math mode: shift+alt+T", ["Shift+Alt+KeyT", "y"], "y"],
     // In math mode the "z" would follow the text.
     [
       "in text: punctuation, and the caret stays in the text",
-      [..."otherwise", "*", "z"],
+      [...keysOf("otherwise"), "*", "z"],
       String.raw`\text{otherwisez}`,
     ],
     [
       "in text: a space on either side of a space",
-      [..."otherwise  x", "ArrowLeft", " ", "ArrowLeft", " "],
+      [...keysOf("otherwise  x"), "ArrowLeft", " ", "ArrowLeft", " "],
       String.raw`\text{otherwise x}`,
     ],
     [
       "in math mode: a space just before text",
-      [..."otherwise", "Home", " "],
+      [...keysOf("otherwise"), "Home", " "],
       String.raw`\text{otherwise}`,
     ],
     [
       "in math mode: a space one atom after text",
-      ["y", "Home", ..."otherwise", "ArrowRight", " "],
+      ["y", "Home", ...keysOf("otherwise"), "ArrowRight", " "],
       String.raw`\text{otherwise}y`,
     ],
     // Undone: MathLive writes set-builder notation, "\,\middle{\vert}\,".
     [
       "a bar directly inside braces, and the caret stays there",
-      [..."{x|y"],
+      keysOf("{x|y"),
       String.raw`\left\lbrace xy\right\rbrace`,
     ],
     [
       "a bar directly inside braces, before a fraction",
-      [..."{1/2", "Home", "ArrowRight", "|", "y"],
+      [...keysOf("{1/2"), "Home", "ArrowRight", "|", "y"],
       String.raw`\left\lbrace y\frac12\right\rbrace`,
     ],
   ];
@@ -322,8 +325,8 @@ test.describe("The notice beside the field", () => {
       ],
       // MathLive writes it as "\#".
       [["#"], "“#” can’t go here."],
-      [[..."otherwise", "*"], IN_TEXT],
-      [[..."x^2", foreign("²")], "“²” can’t go here."],
+      [[...keysOf("otherwise"), "*"], IN_TEXT],
+      [[...keysOf("x^2"), foreign("²")], "“²” can’t go here."],
       [
         [foreign("×")],
         "For a product, type *. For a cross product, type cross(a,b).",
@@ -331,7 +334,15 @@ test.describe("The notice beside the field", () => {
       [["'"], "Primes aren’t supported. For a derivative, type diff."],
       // A deletion, which would leave two exponents side by side.
       [
-        [..."sqrtx^2", "ArrowRight", "ArrowRight", "^", "3", "Home", "Delete"],
+        [
+          ...keysOf("sqrtx^2"),
+          "ArrowRight",
+          "ArrowRight",
+          "^",
+          "3",
+          "Home",
+          "Delete",
+        ],
         "That edit isn’t supported here, so it was undone.",
       ],
     ];
@@ -348,7 +359,12 @@ test.describe("The notice beside the field", () => {
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     const spaces = [" ", " ", inserted(" ")];
-    await valuesWhileTyping(page, mf, ["\\", ..."otherwise", "\\", ...spaces]);
+    await valuesWhileTyping(page, mf, [
+      "\\",
+      ...keysOf("otherwise"),
+      "\\",
+      ...spaces,
+    ]);
     await expect(notices(page)).toHaveText("");
   });
 
@@ -369,63 +385,77 @@ test("After each key of a sequence the field is inside the grammar", async ({
   const sequences: [name: string, keys: string[], expected: string][] = [
     [
       "a function, a fence, a product, a power and a fraction",
-      [..."sin(pi*x)^2/3"],
+      keysOf("sin(pi*x)^2/3"),
       String.raw`\sin\frac{\left(\pi\cdot x\right)^2}{3}`,
     ],
     [
       "an array with a subscript",
-      [..."[1,2,x_1]+1"],
+      keysOf("[1,2,x_1]+1"),
       String.raw`\left\lbrack1,2,x_1\right\rbrack+1`,
     ],
     // Stock MathLive leaves a "(" typed after a decimal number plain, here
     // straight after a function, where the grammar refuses one.
     [
       "a function's parenthesis after a decimal number",
-      [..."2.5cos(2x)+1"],
+      keysOf("2.5cos(2x)+1"),
       String.raw`2.5\cos\left(2x\right)+1`,
     ],
     [
       "a parenthesis after a decimal number, closed from inside a superscript",
-      [..."0.5(x^a)+1"],
+      keysOf("0.5(x^a)+1"),
       String.raw`0.5\left(x^{a}\right)+1`,
     ],
     // MathLive alone rewrites it as "1\times10^{3}" at the "+".
-    ["a number with an exponent", [..."1e3+"], "1e3+"],
+    ["a number with an exponent", keysOf("1e3+"), "1e3+"],
     [
       "a root over bars",
-      [..."sqrtx", "ArrowRight", ..."/|y|"],
+      [...keysOf("sqrtx"), "ArrowRight", ...keysOf("/|y|")],
       String.raw`\frac{\sqrt{x}}{\left|y\right|}`,
     ],
     [
       "a cases, filled and extended",
-      [..."casesx^2", "Tab", ..."x<=0", "Tab", ..."e^-x", "Enter", ..."1/2"],
+      [
+        ...keysOf("casesx^2"),
+        "Tab",
+        ...keysOf("x<=0"),
+        "Tab",
+        ...keysOf("e^-x"),
+        "Enter",
+        ...keysOf("1/2"),
+      ],
       String.raw`\begin{cases}x^2 & x\le0\\ \frac12 & \placeholder{}\\ e^{-x} & \text{otherwise}\end{cases}`,
     ],
     [
       "a function's parenthesis typed directly inside bars",
-      [..."|sin(x)|+1"],
+      keysOf("|sin(x)|+1"),
       String.raw`\left|\sin\left(x\right)\right|+1`,
     ],
     [
       "relations and a logical operator",
-      [..."f(x,y)=x<=yandy!=0"],
+      keysOf("f(x,y)=x<=yandy!=0"),
       String.raw`f\left(x,y\right)=x\le y\operatorname{\mathrm{and}}y\ne0`,
     ],
     [
       "a derivative template, an accent and a named function",
-      [..."pdifff", "Tab", "x", "ArrowRight", ..."*thetahat*abs(x)"],
+      [
+        ...keysOf("pdifff"),
+        "Tab",
+        "x",
+        "ArrowRight",
+        ...keysOf("*thetahat*abs(x)"),
+      ],
       String.raw`\frac{\partial f}{\partial x}\cdot\hat{\theta}\cdot\operatorname{\mathrm{abs}}\left(x\right)`,
     ],
     [
       "text typed on after a shortcut",
-      [..."otherwise if x"],
+      keysOf("otherwise if x"),
       String.raw`\text{otherwise if x}`,
     ],
     // Each deletion alone would leave the two spaces side by side.
     [
       "a letter between two spaces in text removed by Backspace, and one by Delete",
       [
-        ..."otherwise a b c",
+        ...keysOf("otherwise a b c"),
         "ArrowLeft",
         "ArrowLeft",
         "Backspace",
@@ -437,12 +467,12 @@ test("After each key of a sequence the field is inside the grammar", async ({
     ],
     [
       "a bar in parentheses inside braces",
-      [..."{(x|"],
+      keysOf("{(x|"),
       String.raw`\left\lbrace\left(x\left|\right|\right)\right\rbrace`,
     ],
     [
       "a bar around a selection inside braces",
-      [..."{xy", "Shift+ArrowLeft", "|"],
+      [...keysOf("{xy"), "Shift+ArrowLeft", "|"],
       String.raw`\left\lbrace x\left|y\right|\right\rbrace`,
     ],
     [
@@ -463,7 +493,7 @@ test.describe("An edit that would leave the grammar", () => {
   const undone: Row[] = [
     {
       name: "a second superscript",
-      keys: [..."x^2", SQUARED, "y"],
+      keys: [...keysOf("x^2"), SQUARED, "y"],
       expected: "x^2y",
     },
     // MathLive's undo step there is the "x", not the empty field.
@@ -474,19 +504,19 @@ test.describe("An edit that would leave the grammar", () => {
     },
     {
       name: "a character with no keydown after a move, and the caret stays there",
-      keys: [..."ab", "ArrowLeft", REFUSED, "c"],
+      keys: [...keysOf("ab"), "ArrowLeft", REFUSED, "c"],
       expected: "acb",
     },
     // In Firefox this text arrives as a composition, with no keydown, and
     // MathLive deletes the selection as the composition starts.
     {
       name: "a character over a selection, and the selection stays",
-      keys: [..."x+y", "Shift+ArrowLeft", REFUSED],
+      keys: [...keysOf("x+y"), "Shift+ArrowLeft", REFUSED],
       expected: "x+y",
     },
     {
       name: "a character in text, and the caret stays in the text",
-      keys: [..."otherwise", REFUSED, "z"],
+      keys: [...keysOf("otherwise"), REFUSED, "z"],
       expected: String.raw`\text{otherwisez}`,
     },
     // MathLive reports no edit for "^".
@@ -498,25 +528,25 @@ test.describe("An edit that would leave the grammar", () => {
     // MathLive removes the placeholder at the keydown, as an edit of its own.
     {
       name: "a key on a placeholder, and the placeholder stays",
-      keys: [..."1/~"],
+      keys: keysOf("1/~"),
       expected: String.raw`\frac{1}{\placeholder{}}`,
     },
     // MathLive sends no `beforeinput` for this ")", nor for the "n" below.
     {
       name: "a ) that would close a fence around a second superscript",
-      keys: [..."(x^2", "ArrowRight", "ArrowRight", ..."^3)"],
+      keys: [...keysOf("(x^2"), "ArrowRight", "ArrowRight", ...keysOf("^3)")],
       expected: String.raw`\left(x^2\right)^3`,
     },
     {
       name: "a shortcut's conversion, with the letter that completes it",
       loaded: "(x",
-      keys: ["Home", ..."sin"],
+      keys: ["Home", ...keysOf("sin")],
       expected: "si(x",
     },
   ];
   const redo: Row = {
     name: "redo after one leaves the field as it was",
-    keys: [..."x^2", SQUARED, "Control+y"],
+    keys: [...keysOf("x^2"), SQUARED, "Control+y"],
     expected: "x^2",
   };
   const SCRIPTS = "x^2y^3";
@@ -566,7 +596,7 @@ test.describe("An edit that would leave the grammar", () => {
     {
       name: "a word selected between two spaces in text takes a space too",
       keys: [
-        ..."otherwise b c",
+        ...keysOf("otherwise b c"),
         "ArrowLeft",
         "ArrowLeft",
         "Shift+ArrowLeft",
@@ -596,7 +626,7 @@ test.describe("An edit that would leave the grammar", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    const keys = [..."x_1", "ArrowRight", SQUARED, "_", "3"];
+    const keys = [...keysOf("x_1"), "ArrowRight", SQUARED, "_", "3"];
     const values = await valuesWhileTyping(page, mf, keys);
     expect(values.slice(-2)).toEqual(["x_1_{}^2", "x_1^23"]);
   });
@@ -663,7 +693,7 @@ test.describe("An edit that would leave the grammar", () => {
     await Promise.all([
       page.keyboard.press("x"),
       pressForeign(page, "é"),
-      ...[..."y-1"].map((key) => page.keyboard.press(key)),
+      ...keysOf("y-1").map((key) => page.keyboard.press(key)),
     ]);
     await expect.poll(() => reportedLatex(mf)).toBe("xy-1");
   });
@@ -688,18 +718,18 @@ const pointOnName = (mf: Locator, fraction: number) =>
 test.describe("The caret stays out of a function's name", () => {
   const LOADED = String.raw`2+\operatorname{norm}\left(x\right)`;
   // "floor" is typed through the app's shortcut.
-  const TYPED = [..."2+floor(x"];
+  const TYPED = keysOf("2+floor(x");
   const typed = String.raw`\operatorname{\mathrm{floor}}`;
 
   const cases: Row[] = [
     {
       name: "Right from before a name with a script enters the script",
-      keys: [..."floor^2", "Home", "ArrowRight", "y"],
+      keys: [...keysOf("floor^2"), "Home", "ArrowRight", "y"],
       expected: String.raw`${typed}^{y2}`,
     },
     {
       name: "Left from the start of a name's script crosses the name",
-      keys: [..."floor^2", "ArrowLeft", "ArrowLeft", "y"],
+      keys: [...keysOf("floor^2"), "ArrowLeft", "ArrowLeft", "y"],
       expected: String.raw`y${typed}^2`,
     },
     {
@@ -715,7 +745,7 @@ test.describe("The caret stays out of a function's name", () => {
     // MathLive alone steps into the name and deletes nothing.
     {
       name: "Alt+Backspace after a name removes it whole",
-      keys: [..."2+floor", "Alt+Backspace"],
+      keys: [...keysOf("2+floor"), "Alt+Backspace"],
       expected: "2+",
     },
     {
@@ -751,12 +781,12 @@ test.describe("The caret stays out of a function's name", () => {
     // The selection's moving end is its left one, which only its direction says.
     {
       name: "Shift+Left twice from after a name takes in what is before it too",
-      keys: [..."2+floor", "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
+      keys: [...keysOf("2+floor"), "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
       expected: "2y",
     },
     {
       name: "Shift+Left out of a name's script takes in the name and its script",
-      keys: [..."floor^2", "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
+      keys: [...keysOf("floor^2"), "Shift+ArrowLeft", "Shift+ArrowLeft", "y"],
       expected: "y",
     },
     {
@@ -794,7 +824,7 @@ test.describe("The caret stays out of a function's name", () => {
   }) => {
     const coords = String.raw`\left\lbrack1,2,3\right\rbrack`;
     const mf = await focusCoords(page, prepareScene, coords);
-    await pressAll(page, ["End", ..."floor"]);
+    await pressAll(page, ["End", ...keysOf("floor")]);
     await expectError(mf);
     await page.keyboard.press("Alt+Backspace");
     await expectNoError(mf);
@@ -809,7 +839,7 @@ test.describe("The caret stays out of a function's name", () => {
     // Before 2, +, the name, (, x and ), and after ).
     const stops = Array.from({ length: 7 }, (_, i) => i);
     const runs = stops.flatMap((stop) =>
-      [..."y2+(^"].map((key) => ({ stop, key })),
+      keysOf("y2+(^").map((key) => ({ stop, key })),
     );
     const changed: string[] = [];
     await inTurn(runs, async ({ stop, key }) => {
@@ -885,7 +915,7 @@ test("The virtual keyboard's bracket keys type what the physical keys do", async
     ],
     [
       "in text each is undone, and the caret stays in the text",
-      [..."otherwise", ...[..."()[]"].map(virtual), "z"],
+      [...keysOf("otherwise"), ...keysOf("()[]").map(virtual), "z"],
       String.raw`\text{otherwisez}`,
     ],
   ];
@@ -1005,7 +1035,7 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await pressAll(page, [..."x+y", "ArrowLeft", "Shift+ArrowLeft"]);
+    await pressAll(page, [...keysOf("x+y"), "ArrowLeft", "Shift+ArrowLeft"]);
     await paste(page, "*(t)");
     const pasted = String.raw`x\cdot\left(t\right)y`;
     await expect.poll(() => mf.evaluate(getLatex)).toBe(pasted);
@@ -1043,7 +1073,7 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await pressAll(page, [..."a+b", "Home", "("]);
+    await pressAll(page, [...keysOf("a+b"), "Home", "("]);
     await paste(page, "g(t)");
     await page.keyboard.press(chord(")"));
     await expect
@@ -1095,7 +1125,11 @@ test.describe("Text pasted into a math field", () => {
     await paste(page, "```latex\n\\sin{x}\n```");
     // The field's error is read from the scene's copy of its value.
     await expectError(mf);
-    await pressAll(page, ["End", "Shift+Home", ...[..."[4,5,6]"].map(chord)]);
+    await pressAll(page, [
+      "End",
+      "Shift+Home",
+      ...keysOf("[4,5,6]").map(chord),
+    ]);
     await expectNoError(mf);
   });
 
@@ -1118,7 +1152,7 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await pressAll(page, [..."x+y", "Shift+Home"]);
+    await pressAll(page, [...keysOf("x+y"), "Shift+Home"]);
     await paste(page, "a + é");
     await expect.poll(() => reportedLatex(mf)).toBe("a+é");
   });
@@ -1159,7 +1193,7 @@ test.describe("Text pasted into a math field", () => {
     prepareScene,
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
-    await pressAll(page, [..."x+y", "Home", "("]);
+    await pressAll(page, [...keysOf("x+y"), "Home", "("]);
     await paste(page, String.raw`\displaystyle u + 1`);
     // Once the field has handled the paste, which MathLive reports a tick late.
     await expect.poll(() => reportedLatex(mf)).toContain("u+1");

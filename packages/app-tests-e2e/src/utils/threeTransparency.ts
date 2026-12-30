@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
+import invariant from "tiny-invariant";
 import { decodePng } from "@/utils/decodePng";
 
 type Rgb = [number, number, number];
@@ -489,7 +490,8 @@ export const narrowWindow = async (page: Page) => {
   const canvas = page.getByTestId("scene").locator("canvas");
   const width = () => canvas.evaluate((c: HTMLCanvasElement) => c.width);
   const before = await width();
-  const size = page.viewportSize()!;
+  const size = page.viewportSize();
+  invariant(size, "The page has a fixed viewport.");
   await page.setViewportSize({ ...size, width: size.width - 40 });
   await expect.poll(width).toBeLessThan(before);
 };

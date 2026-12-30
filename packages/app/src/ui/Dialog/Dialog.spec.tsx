@@ -42,7 +42,7 @@ test("the header's close button closes it and returns focus to the trigger", asy
 });
 
 test("Form submits from the footer's submit button and from Enter in a field, not from Cancel", async () => {
-  const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+  const onSubmit = vi.fn((event: React.SubmitEvent) => event.preventDefault());
   render(
     <Dialog.Root open>
       <Dialog.Popup>

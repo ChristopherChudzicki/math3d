@@ -1,4 +1,3 @@
-import React from "react";
 import { expect, test } from "vitest";
 import { RENDERER_PREFERENCE_KEY } from "@/services/renderer/rendererPreference";
 import {

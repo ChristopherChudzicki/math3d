@@ -35,7 +35,7 @@ const Grid: SpecComponent<MIT.Grid> = ({ item }) => {
   const { color, axes } = item.properties;
   const spec = useMemo<GraphicSpec | null>(() => {
     if (!visible) return null;
-    const [first, second] = [...axes] as (keyof typeof AXIS_INDEX)[];
+    const [first, second] = Array.from(axes) as (keyof typeof AXIS_INDEX)[];
     const range: [[number, number], [number, number]] = [
       axesRange[AXIS_INDEX[first]],
       axesRange[AXIS_INDEX[second]],

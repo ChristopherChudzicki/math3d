@@ -21,7 +21,6 @@ test("only the owner can read the file, even one that was readable by all", () =
 
   saveTokens(config, makeTokens());
 
-  // eslint-disable-next-line no-bitwise
   expect(fs.statSync(config.credentialsFile).mode & 0o777).toBe(0o600);
 });
 

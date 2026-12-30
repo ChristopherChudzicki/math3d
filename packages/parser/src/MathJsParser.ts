@@ -11,6 +11,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
+import type { ExpressionNode } from "./nodeText";
 import { bracketMessage, GrammarError, grammarMessage } from "./grammarError";
 import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
 import { lowerCases, PieceError } from "./rules/casesRule";
@@ -40,16 +41,12 @@ const isDefinition = (tree: mjs.MathNode): tree is Definition =>
 const toMathNode = (
   mjsNode: mjs.MathNode,
   evaluate: AnonMathNode["evaluate"],
-): AnonMathNode => {
-  const node = {
-    evaluate,
-    dependencies: getDependencies(mjsNode),
-    // Not part of mathscope's node: the rewritten expression. Specs assert on it.
-    toString: () => mjsNode.toString(),
-    ...(isDefinition(mjsNode) && { name: mjsNode.name }),
-  };
-  return node;
-};
+): ExpressionNode => ({
+  evaluate,
+  dependencies: getDependencies(mjsNode),
+  text: () => mjsNode.toString(),
+  ...(isDefinition(mjsNode) && { name: mjsNode.name }),
+});
 
 const bodyOf = (definition: Definition): mjs.MathNode =>
   math.isFunctionAssignmentNode(definition)
@@ -71,7 +68,7 @@ const builtinNameError = (name: string) =>
 
 /** The non-ASCII characters in `text`, each once, in order. */
 const nonAsciiChars = (text: string): string[] => [
-  ...new Set([...text].filter((c) => (c.codePointAt(0) ?? 0) > 127)),
+  ...new Set(Array.from(text).filter((c) => (c.codePointAt(0) ?? 0) > 127)),
 ];
 
 const assertAscii = (text: string) => {

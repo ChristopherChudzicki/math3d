@@ -9,7 +9,7 @@ type PlainAnchorProps = React.ComponentProps<"a"> & {
 };
 
 /** Router mode's props, untyped by route. */
-type RouterAnchorProps = LinkComponentProps<"a">;
+type RouterAnchorProps = LinkComponentProps;
 
 /**
  * A link in one of two modes: `to` (with `params`, `search`, …) navigates

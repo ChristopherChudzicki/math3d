@@ -12,7 +12,10 @@ export const assertGitignored = (dir: string) => {
   } catch (err) {
     // 1: not ignored. 128: not in a repository.
     if ((err as { status?: number }).status === 1) {
-      throw new Error(`${dir} isn't gitignored; audit outputs hold scene keys`);
+      throw new Error(
+        `${dir} isn't gitignored; audit outputs hold scene keys`,
+        { cause: err },
+      );
     }
   }
 };

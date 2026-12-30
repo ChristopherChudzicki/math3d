@@ -60,7 +60,7 @@ three tiers — shared → features → app — imported one way, enforced by it
 - **Lint reads the feature list from `src/features/`,** so a new feature
   folder gets its zone without a config edit. The renderer zones inside
   `features/viewport` ([ADR-0009](0009-renderer-neutral-viewport-spec.md)) are
-  written by hand in `.eslintrc.cjs`.
+  written by hand in `eslint.config.mjs`.
 - **Only tests import `test_util`:** it renders the whole app, so a
   production import would reach `src/app` without crossing a zone.
 - **The scene ↔ store cycle stays type-only:** `selectors.ts` uses

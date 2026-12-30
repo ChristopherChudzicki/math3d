@@ -14,7 +14,7 @@ const MathText: React.FC<{ text: string }> = ({ text }) => {
   // With a capturing group, the odd pieces are the spans' LaTeX.
   const pieces = text.split(LATEX_SPAN);
   return pieces.map((piece, i) => (
-    // eslint-disable-next-line react/no-array-index-key
+    // eslint-disable-next-line @eslint-react/no-array-index-key
     <React.Fragment key={i}>
       {i % 2 === 1 && isTypesettable(piece) ? (
         <TypesetMath latex={piece} />

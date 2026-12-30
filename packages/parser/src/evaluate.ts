@@ -56,7 +56,7 @@ const shape = (x: unknown): number[] => {
   let entry = math.isMatrix(x) ? x.toArray() : x;
   while (Array.isArray(entry)) {
     dims.push(entry.length);
-    [entry] = entry;
+    [entry] = entry as unknown[];
   }
   return dims;
 };
@@ -138,7 +138,9 @@ const wrapFunction = (
         : numericTypeSimplify(rawEval);
     } catch (e) {
       if (!(e instanceof Error)) {
-        throw new Error('Expected error to be an instance of "Error"');
+        throw new Error('Expected error to be an instance of "Error"', {
+          cause: e,
+        });
       }
       // An EvaluationError is the parser's own, already explained.
       throw new FunctionEvaluationError(
@@ -176,7 +178,7 @@ const getValidatedEvaluate = (
       const rawResult = compiled.evaluate(scope);
       const result = validate(
         typeof rawResult === "function"
-          ? wrapFunction(mjsNode, rawResult)
+          ? wrapFunction(mjsNode, rawResult as (...args: unknown[]) => unknown)
           : numericTypeSimplify(rawResult),
         mjsNode,
       );

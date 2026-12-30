@@ -1,4 +1,5 @@
 import { factory } from "mathjs";
+import type { MathJsInstance } from "mathjs";
 import {
   getUserFunctionSignature,
   setUserFunctionSignature,
@@ -25,7 +26,7 @@ const createTotalDerivative = factory(
           copy[j] = add(arg, -EPS2);
           const initialValue = f(...copy);
           // @ts-expect-error the MathJS types only support numeric to matrices
-          copy[j] = add(arg, +EPS2);
+          copy[j] = add(arg, EPS2);
           const finalValue = f(...copy);
           copy[j] = arg;
           // @ts-expect-error the MathJS types only support numeric to matrices
@@ -51,6 +52,7 @@ const createTotalDerivative = factory(
 );
 
 type FuncR3 = (t: number) => number[];
+type UnitVector = (f: FuncR3, t: number) => number[];
 const createUnitT = factory(
   "unitT",
   ["subtract", "divide", "norm"],
@@ -66,12 +68,15 @@ const createUnitT = factory(
   },
 );
 
+type UnitNDependencies = Pick<
+  MathJsInstance,
+  "subtract" | "divide" | "norm"
+> & { unitT: UnitVector };
 const createUnitN = factory(
   "unitN",
   // @ts-expect-error MathJS Types only know about builtin functions
   ["subtract", "divide", "norm", "unitT"],
-  // @ts-expect-error MathJS Types do not know about unitT
-  ({ subtract, divide, norm, unitT }) => {
+  ({ subtract, divide, norm, unitT }: UnitNDependencies) => {
     const unitN = (f: FuncR3, t: number): number[] => {
       const normal = subtract(unitT(f, t + EPS2), unitT(f, t - EPS2));
       return divide(normal, norm(normal)) as number[];
@@ -80,12 +85,15 @@ const createUnitN = factory(
   },
 );
 
+type UnitBDependencies = Pick<MathJsInstance, "cross"> & {
+  unitT: UnitVector;
+  unitN: UnitVector;
+};
 const createUnitB = factory(
   "unitB",
   // @ts-expect-error MathJS Types only know about builtin functions
   ["cross", "unitT", "unitN"],
-  // @ts-expect-error MathJS Types do not know about unitT
-  ({ cross, unitT, unitN }) => {
+  ({ cross, unitT, unitN }: UnitBDependencies) => {
     const unitB = (f: FuncR3, t: number): number[] =>
       cross(unitT(f, t), unitN(f, t)) as number[];
     return unitB;

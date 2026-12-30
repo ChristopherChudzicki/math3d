@@ -6,7 +6,7 @@ type CameraPatch = { path: "/position" | "/target"; value: string };
 
 // Fenced: MathLive pairs a retyped "[" with a \\right] but not with a plain "]".
 const format = (coords: readonly number[]) =>
-  `\\left[${coords.map((x) => plainDecimal(Number(x.toPrecision(6))))}\\right]`;
+  `\\left[${coords.map((x) => plainDecimal(Number(x.toPrecision(6)))).join(",")}\\right]`;
 
 /**
  * The camera item edits that store a camera move, or `null` when the camera

@@ -16,6 +16,6 @@ const realMathLivePath = (): string =>
 
 /** The real MathLive, which setupTests.ts mocks. Needs a DOM. */
 const loadRealMathLive = (): typeof import("mathlive") =>
-  nodeRequire(realMathLivePath());
+  nodeRequire(realMathLivePath()) as typeof import("mathlive");
 
 export { loadRealMathLive, realMathLivePath };

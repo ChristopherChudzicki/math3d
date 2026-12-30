@@ -114,9 +114,7 @@ interface SortableListProps {
 
 type KeyedElement = React.ReactElement & { key: string };
 
-const SortableList: React.FC<SortableListProps> = (
-  props: SortableListProps,
-) => {
+const SortableList: React.FC<SortableListProps> = (props) => {
   const { as: Component = "div" } = props;
   const children = props.children as KeyedElement[];
   return (
@@ -239,7 +237,7 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
     >
       {children}
       <DragOverlay dropAnimation={dropAnimationConfig}>
-        {activeItemId && renderActive(activeItemId)}
+        {activeItemId === null ? null : renderActive(activeItemId)}
       </DragOverlay>
     </DndContext>
   );

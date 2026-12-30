@@ -27,5 +27,7 @@ export const sceneImagePathToKey = (pathname: string): string | null => {
   return KEY_RE.test(key) ? key : null;
 };
 
-export const sceneFrameUrl = (env: Env, key: string): string =>
-  `${env.FRAME_ORIGIN}/app/frame/${key}`;
+export const sceneFrameUrl = (
+  env: Pick<Env, "FRAME_ORIGIN">,
+  key: string,
+): string => `${env.FRAME_ORIGIN}/app/frame/${key}`;

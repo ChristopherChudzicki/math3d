@@ -23,10 +23,10 @@ const SignInErrorHandler: React.FC = () => {
     const cleared = { error: undefined, error_process: undefined };
     // Already signed in, e.g. after Back to Google replayed a used state.
     if (authStatus === "authenticated") {
-      setSearch(cleared, { replace: true });
+      void setSearch(cleared, { replace: true });
       return;
     }
-    setSearch(
+    void setSearch(
       { ...cleared, signin: "" },
       { replace: true, state: () => ({ signInError: toSignInError(code) }) },
     );

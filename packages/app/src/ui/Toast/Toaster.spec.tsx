@@ -1,4 +1,3 @@
-import React from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import Toaster, { createToastManager } from "./Toaster";

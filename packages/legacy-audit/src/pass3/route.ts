@@ -81,7 +81,7 @@ export const DEFAULT_THRESHOLD = 0.05;
 
 const outcome = (c: Capture | undefined) => {
   if (!c) return "missing";
-  return c.status === "ok" ? c.image! : `${c.status}:${c.error ?? ""}`;
+  return c.status === "ok" ? c.image : `${c.status}:${c.error ?? ""}`;
 };
 
 export const pairId = (target: string, react?: Capture, next?: Capture) =>
@@ -121,16 +121,16 @@ export const ensureDiffs = async (
   );
   for (const { react, next } of pairs) {
     if (react?.status !== "ok" || next?.status !== "ok") continue;
-    const id = diffKey(react.image!, next.image!);
+    const id = diffKey(react.image, next.image);
     if (cache.has(id)) continue;
     const result = await diffImages(
-      store.readImage(react.image!),
-      store.readImage(next.image!),
+      store.readImage(react.image),
+      store.readImage(next.image),
       { heatmap: true },
     );
     const record: DiffRecord = {
-      react: react.image!,
-      next: next.image!,
+      react: react.image,
+      next: next.image,
       score: result.score,
       area: result.area,
       heatmap: result.heatmap ? store.putImage(result.heatmap) : "",

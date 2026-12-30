@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { MathItem } from "@math3d/mathitem-configs";
 import { latexLabel, latexParser, latexSpan } from "@math3d/parser";
-import type { Parseable, ParseableArray } from "@math3d/parser";
+import type { ParseableArray } from "@math3d/parser";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathResults } from "@/store/scene/evaluation/mathScope";
 import type { SampleFault } from "@math3d/validators";
@@ -79,7 +79,7 @@ const NO_FUNCTIONS: unknown[] = [];
  */
 export const useDomainFaultError = (item: {
   id: string;
-  properties: { domain: ParseableArray<Parseable> };
+  properties: { domain: ParseableArray };
 }): AggregateError | undefined => {
   const scope = useMathScope();
   const { domain } = useMathResults(scope, item.id, DOMAIN);

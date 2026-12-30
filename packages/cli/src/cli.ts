@@ -93,7 +93,7 @@ const login = defineCommand({
       config.apiUrl,
       device,
       systemClock,
-    ).catch((error) => {
+    ).catch((error: unknown) => {
       if (error instanceof OAuthError && error.code in NOT_APPROVED) {
         throw new ReportedError(NOT_APPROVED[error.code]);
       }
@@ -242,4 +242,4 @@ export const main = defineCommand({
   subCommands: { auth, scene },
 });
 
-if (import.meta.main) runMain(main);
+if (import.meta.main) void runMain(main);

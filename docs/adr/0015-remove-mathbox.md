@@ -42,7 +42,7 @@ preference, then the default, and no renderer falls back to another by itself.
    `coverage.ts`.
 3. List it in `RENDERERS`. Typecheck then fails until `MainPage` and
    `FramePage` map it to its viewport.
-4. In `packages/app/.eslintrc.cjs`, add its folder to `RENDERER_DIRS`, its
+4. In `packages/app/eslint.config.mjs`, add its folder to `RENDERER_DIRS`, its
    library to `rendererLibraries` and its package to `rendererPackages`.
 5. Mock the package in `packages/app/src/setupTests.ts`, as
    `@math3d/renderer-three` is, and delete "offers nothing while there is one

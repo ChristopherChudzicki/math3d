@@ -32,6 +32,14 @@ const PORTABLE = new Set([
   "simple_not",
 ]);
 
+/** What `asJson` reads of a node of Peggy's syntax tree. */
+type SyntaxNode = {
+  type: string;
+  ignoreCase: boolean;
+  unicode: boolean;
+  inverted: boolean;
+};
+
 /** The grammar as JSON: Peggy's syntax tree without source positions, comments and flags. */
 const asJson = (grammar: string): string => {
   const { rules, imports, topLevelInitializer, initializer } =
@@ -39,14 +47,15 @@ const asJson = (grammar: string): string => {
   if (imports.length || topLevelInitializer || initializer) {
     throw new Error("grammar.json cannot hold an import or an initializer.");
   }
-  return JSON.stringify({ rules }, (key, value) => {
+  return JSON.stringify({ rules }, (key, value: unknown) => {
     if (/location|comment|ignoreCase|unicode|inverted/i.test(key)) {
       return undefined;
     }
-    if (value?.type && !PORTABLE.has(value.type)) {
-      throw new Error(`grammar.json cannot hold a ${value.type}.`);
+    const node = value as Partial<SyntaxNode> | null | undefined;
+    if (node?.type && !PORTABLE.has(node.type)) {
+      throw new Error(`grammar.json cannot hold a ${node.type}.`);
     }
-    if (value?.ignoreCase || value?.unicode || value?.inverted) {
+    if (node?.ignoreCase || node?.unicode || node?.inverted) {
       throw new Error("grammar.json cannot hold a flagged literal or class.");
     }
     return value;

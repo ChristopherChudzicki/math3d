@@ -3,7 +3,13 @@ import { describe, expect, test } from "vitest";
 import { MATH_KERNELS } from "./kernels";
 import { batchOf, registerBatch, vectorBatchOf } from "./registry";
 import { randomDoubles, SPECIAL } from "./testColumns";
-import { define, mismatches, runForm, vectorMismatches } from "./testForms";
+import {
+  define,
+  mismatches,
+  present,
+  runForm,
+  vectorMismatches,
+} from "./testForms";
 import type { Fn } from "./testForms";
 
 type ScopeEntries = Record<string, unknown>;
@@ -15,8 +21,10 @@ const defaultColumns = (params: number): number[][] =>
     BASE.map((_x, i) => BASE[(i + 5 * k) % BASE.length]),
   );
 
-const expectMatches = (f: Fn, columns = defaultColumns(batchOf(f)!.params)) =>
-  expect(mismatches(f, columns)).toEqual([]);
+const expectMatches = (
+  f: Fn,
+  columns = defaultColumns(present(batchOf(f)).params),
+) => expect(mismatches(f, columns)).toEqual([]);
 
 const POSITIVE = [BASE.filter((x) => x > 0)];
 
@@ -116,10 +124,8 @@ describe("a function of numbers that returns a vector", () => {
 
   test("returns arrays it owns", () => {
     const columns = [Float64Array.of(1, 2), Float64Array.of(3, 4)];
-    const result = vectorBatchOf(define("f(u, v) = [u, v, 0]"))!.run(
-      2,
-      ...columns,
-    )!;
+    const form = present(vectorBatchOf(define("f(u, v) = [u, v, 0]")));
+    const result = present(form.run(2, ...columns));
     expect(result).toEqual([
       Float64Array.of(1, 2),
       Float64Array.of(3, 4),

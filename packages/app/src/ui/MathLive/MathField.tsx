@@ -1,7 +1,7 @@
 import "./mathlive";
 
 import type { MathfieldElement } from "mathlive";
-import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import composeRefs from "@/util/composeRefs";
 import { countGrammarBreach } from "./countGrammarBreach";

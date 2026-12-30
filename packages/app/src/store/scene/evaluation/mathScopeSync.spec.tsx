@@ -1,16 +1,13 @@
-import React, { act } from "react";
+import { act } from "react";
 import { renderHook } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SceneBuilder } from "@math3d/mock-api";
+import { loadIntoStore } from "@/test_util/storeWithScene";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import type { AppStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "./useMathScope";
-
-const loadScene = (store: AppStore, scene: SceneBuilder) => {
-  store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-};
 
 const sceneWithVariable = () => {
   const scene = new SceneBuilder();
@@ -28,13 +25,13 @@ const restore = (store: AppStore) => {
 test("useMathScope follows the fresh MathScope that setScene swaps in", () => {
   const store = getStore();
   const first = sceneWithVariable();
-  loadScene(store, first.scene);
+  loadIntoStore(store, first.scene);
   const firstScope = store.mathScope.get();
   const { result } = renderHook(() => useMathScope(), {
     wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
   });
 
-  act(() => loadScene(store, new SceneBuilder()));
+  act(() => loadIntoStore(store, new SceneBuilder()));
 
   expect(result.current).toBe(store.mathScope.get());
   expect(result.current).not.toBe(firstScope);
@@ -44,7 +41,7 @@ test("useMathScope follows the fresh MathScope that setScene swaps in", () => {
 test("a store restored from JSON evaluates its items", () => {
   const store = getStore();
   const { scene, valueId } = sceneWithVariable();
-  loadScene(store, scene);
+  loadIntoStore(store, scene);
 
   const { restored } = restore(store);
 
@@ -53,7 +50,7 @@ test("a store restored from JSON evaluates its items", () => {
 
 test("a store restored from JSON continues its own item ids", () => {
   const store = getStore();
-  loadScene(store, sceneWithVariable().scene);
+  loadIntoStore(store, sceneWithVariable().scene);
   const { preloadedState, restored } = restore(store);
 
   store.dispatch(actions.addNewItem({ type: MIT.Point }));

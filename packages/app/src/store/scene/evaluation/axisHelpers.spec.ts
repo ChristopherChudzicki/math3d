@@ -1,5 +1,6 @@
 import { CyclicAssignmentError } from "@math3d/mathscope";
 import { SceneBuilder } from "@math3d/mock-api";
+import { loadIntoStore } from "@/test_util/storeWithScene";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
@@ -26,7 +27,7 @@ const setup = (rhs: string, addItems: (folder: Folder) => void = () => {}) => {
     .variable({ value: assignment("r", rhs) }, "r");
   addItems(folder);
   const store = getStore();
-  store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+  loadIntoStore(store, scene);
   const scope = () => store.mathScope.get();
   const setAxisZ = (properties: { min?: string; max?: string }) =>
     store.dispatch(

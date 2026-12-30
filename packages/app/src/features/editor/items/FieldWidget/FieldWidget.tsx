@@ -10,8 +10,6 @@ import { IWidgetProps } from "./types";
 import ErrorTooltip from "./ErrorTooltip";
 
 type WidgetProps = IWidgetProps & {
-  // This seems like a false positive
-  // eslint-disable-next-line react/no-unused-prop-types
   widget: WidgetType;
 };
 

@@ -8,8 +8,7 @@
  */
 import * as fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { MathItemPatch } from "@math3d/mathitem-configs";
-import { dirFile, readJsonl, type StringEntry } from "./io";
+import { dirFile, type LegacyScene, readJsonl, type StringEntry } from "./io";
 import { mathStrings, type Role } from "./strings";
 
 /** The most-viewed scenes a string appears in, kept per string. */
@@ -24,11 +23,8 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: math strings", () => {
   it("collects every distinct string", async () => {
     const entries = new Map<string, Entry>();
     let scenes = 0;
-    await readJsonl<{
-      key: string;
-      times_accessed: number | null;
-      migrated: { items: MathItemPatch[] } | null;
-    }>(dirFile("legacy.jsonl"), (scene) => {
+    await readJsonl(dirFile("legacy.jsonl"), (row) => {
+      const scene = row as LegacyScene;
       if (!scene.migrated) return;
       scenes += 1;
       const weight = scene.times_accessed ?? 0;

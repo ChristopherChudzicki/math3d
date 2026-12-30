@@ -17,7 +17,7 @@ type ScenePatchSchema = Schemas["ScenePatchSchema"];
 
 const detailKey = (key?: string) => ["scenes", "detail", String(key)];
 
-/** `useScene`'s query, for use outside a component (e.g. `queryClient.fetchQuery`). */
+/** `useScene`'s query, for use outside a component (e.g. `queryClient.query`). */
 const sceneQueryOptions = (key?: string) =>
   queryOptions({
     queryKey: detailKey(key),
@@ -105,7 +105,7 @@ const useCreateScene = ({ meta }: MutationHookOptions = {}) => {
     mutationFn: (data: SceneCreateSchema) =>
       unwrap(v1Client.POST("/v1/scenes/", { body: data })),
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: meListKey(),
       });
     },
@@ -124,11 +124,11 @@ const usePatchScene = ({ meta }: MutationHookOptions = {}) => {
         }),
       ),
     onSuccess: (data, vars) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: detailKey(vars.key),
       });
       // The scene may be an example, whose card shows its title and thumbnail.
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: examplesListKey(),
       });
       // Any patch bumps modified_date, which orders My Scenes. Returned so
@@ -152,7 +152,7 @@ const useDestroyScene = ({ meta }: MutationHookOptions = {}) => {
     // Returned so mutateAsync resolves once the list reflects the deletion.
     onSuccess: () => {
       // Deleting a scene also removes it from the examples.
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: examplesListKey(),
       });
       return queryClient.invalidateQueries({

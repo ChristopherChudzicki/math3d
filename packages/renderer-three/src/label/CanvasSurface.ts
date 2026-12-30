@@ -19,15 +19,20 @@ export const rasterSize = (
 
 const fontOf = ({ weight }: LabelText) => `${weight} ${FONT_SIZE}px sans-serif`;
 
+const contextOf = (canvas: HTMLCanvasElement) => {
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("The browser gave no 2D canvas context.");
+  return context;
+};
+
 /**
  * Label rasters on a canvas, as coverage: green is the text with its outline,
  * red the text alone, on opaque black. The shader colors them, so one raster
  * serves every color.
  */
 export class CanvasSurface implements AtlasSurface {
-  private readonly measuring = document
-    .createElement("canvas")
-    .getContext("2d")!;
+  /** Made at the first label, so a scene without labels needs no 2D context. */
+  private measuring: CanvasRenderingContext2D | null = null;
 
   private context: CanvasRenderingContext2D | null = null;
 
@@ -39,6 +44,7 @@ export class CanvasSurface implements AtlasSurface {
   ) {}
 
   measure(label: LabelText, pixelRatio: number): [number, number] {
+    this.measuring ??= contextOf(document.createElement("canvas"));
     this.measuring.font = fontOf(label);
     return rasterSize(this.measuring.measureText(label.text).width, pixelRatio);
   }
@@ -64,7 +70,7 @@ export class CanvasSurface implements AtlasSurface {
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      this.context = canvas.getContext("2d")!;
+      this.context = contextOf(canvas);
       this.context.fillStyle = "#000";
       this.context.fillRect(0, 0, width, height);
       this.texture = new CanvasTexture(canvas);

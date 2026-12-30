@@ -1,7 +1,6 @@
 import "./globals.css";
 // Import `@/services/sentry` here: its Sentry.init() side effect then runs before the
 // rest of the app's modules evaluate, and before the first render.
-// eslint-disable-next-line import/order
 import { traceRouter } from "@/services/sentry";
 
 import React from "react";
@@ -34,7 +33,7 @@ const prepare = async () => {
   }
 };
 
-prepare().then(() => {
+void prepare().then(() => {
   const container = document.getElementById("root");
   if (!container) {
     throw new Error("Could not find root container.");

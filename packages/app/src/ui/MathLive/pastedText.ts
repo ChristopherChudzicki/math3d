@@ -80,11 +80,12 @@ const fencePairs = (latex: string): string => {
       (pair, head?: string, round?: string, square?: string) => {
         // A fence can't cross a brace: `2*(x^{a)}` would become
         // `2\cdot \left(x^{a\right)}`.
-        if (!hasBalancedBraces(round ?? square ?? "")) return pair;
+        const inner = round ?? square ?? "";
+        if (!hasBalancedBraces(inner)) return pair;
         const fence =
           square === undefined
-            ? `${ROUND_OPEN}${round}${ROUND_CLOSE}`
-            : `${SQUARE_OPEN}${square}${SQUARE_CLOSE}`;
+            ? `${ROUND_OPEN}${inner}${ROUND_CLOSE}`
+            : `${SQUARE_OPEN}${inner}${SQUARE_CLOSE}`;
         return head ? `${head}{${fence}}` : fence;
       },
     );
@@ -150,7 +151,7 @@ const toGrammarSpelling = (latex: string): string => {
  * later text inside it.
  */
 const asMathLiveSpells = (latex: string): string => {
-  const field = document.createElement("math-field") as MathfieldElement;
+  const field = document.createElement("math-field");
   field.style.display = "none";
   document.body.append(field);
   field.setValue(latex);

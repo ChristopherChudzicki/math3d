@@ -30,7 +30,7 @@ const BrokenTorus: React.FC<BrokenTorusProps> = ({ className }) => {
     >
       {paths.map((p, i) => (
         <path
-          // eslint-disable-next-line react/no-array-index-key
+          // eslint-disable-next-line @eslint-react/no-array-index-key
           key={i}
           d={p.d}
           stroke={ROLE_COLORS[p.role]}

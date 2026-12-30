@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { assert, describe, it, expect } from "vitest";
 import { sceneDisplayName, sceneTabTitle } from "./sceneTitle";
 
 describe("sceneDisplayName", () => {
@@ -13,8 +13,9 @@ describe("sceneDisplayName", () => {
 
   it("clamps to 200 code points without splitting a surrogate pair", () => {
     const name = sceneDisplayName("😀".repeat(300));
-    expect(Array.from(name!)).toHaveLength(200);
-    expect(name!.endsWith("😀")).toBe(true);
+    assert(name);
+    expect(Array.from(name)).toHaveLength(200);
+    expect(name.endsWith("😀")).toBe(true);
   });
 });
 

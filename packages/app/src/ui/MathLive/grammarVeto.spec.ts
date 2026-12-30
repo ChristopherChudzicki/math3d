@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { assert, beforeEach, expect, test, vi } from "vitest";
 import type { MathfieldElement, Selector } from "mathlive";
 import mountRealMathfield from "@/test_util/realMathfield";
 import { keepInGrammar } from "./grammarVeto";
@@ -23,7 +23,9 @@ const mount = (loaded = "") => {
   document.body.replaceChildren();
   field = mountRealMathfield();
   Object.assign(field, { inlineShortcuts, value: loaded });
-  sink = field.shadowRoot!.querySelector("[part=keyboard-sink]")!;
+  const found = field.shadowRoot?.querySelector("[part=keyboard-sink]");
+  assert(found);
+  sink = found;
   refusals = [];
   breaches = [];
   reported = [];
@@ -70,7 +72,7 @@ const insert = async (text: string) => {
 };
 
 const type = (keys: string) =>
-  [...keys].reduce(async (before, key) => {
+  Array.from(keys).reduce(async (before, key) => {
     await before;
     if (keydown(key)) await insert(key);
     else await reports();
@@ -159,7 +161,7 @@ test("redo onto a refused value changes nothing, even after a _", async () => {
 
 test("a refused key held down leaves no steps for undo to cross", async () => {
   await type("x+");
-  await [..."é".repeat(60)].reduce(
+  await Array.from("é".repeat(60)).reduce(
     (before, key) => before.then(() => insert(key)),
     Promise.resolve(),
   );

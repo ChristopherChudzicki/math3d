@@ -141,7 +141,7 @@ const shortcuts = {
 
 const LETTERS = {
   ...Object.fromEntries(
-    [..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => [
+    Array.from("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", (l) => [
       l,
       l,
     ]),

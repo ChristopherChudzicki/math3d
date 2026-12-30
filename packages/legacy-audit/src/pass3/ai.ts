@@ -132,34 +132,41 @@ const image = (store: Store, sha: string) => ({
 export const requestFor = (
   store: Store,
   pair: Pair,
-  items: Item[],
-): Anthropic.Messages.BatchCreateParams.Request => ({
-  custom_id: customId(pair.entry.key, pair.id),
-  params: {
-    model: MODEL,
-    max_tokens: 16000,
-    output_config: {
-      effort: "high",
-      format: { type: "json_schema", schema: SCHEMA },
-    },
-    system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "text", text: "Image 1: math3d-react" },
-          image(store, pair.react!.image!),
-          { type: "text", text: "Image 2: math3d-next" },
-          image(store, pair.next!.image!),
-          {
-            type: "text",
-            text: `Intended differences that may apply: ${pair.tags.join(", ") || "none"}\n\nItems:\n${itemsText(items)}`,
-          },
-        ],
+  items: Item[] | undefined,
+): Anthropic.Messages.BatchCreateParams.Request => {
+  const { react, next } = pair;
+  if (react?.status !== "ok" || next?.status !== "ok") {
+    throw new Error(`${pair.entry.key} has no pair of images to review`);
+  }
+  if (!items) throw new Error(`--legacy has no scene ${pair.entry.key}`);
+  return {
+    custom_id: customId(pair.entry.key, pair.id),
+    params: {
+      model: MODEL,
+      max_tokens: 16000,
+      output_config: {
+        effort: "high",
+        format: { type: "json_schema", schema: SCHEMA },
       },
-    ],
-  },
-});
+      system: SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Image 1: math3d-react" },
+            image(store, react.image),
+            { type: "text", text: "Image 2: math3d-next" },
+            image(store, next.image),
+            {
+              type: "text",
+              text: `Intended differences that may apply: ${pair.tags.join(", ") || "none"}\n\nItems:\n${itemsText(items)}`,
+            },
+          ],
+        },
+      ],
+    },
+  };
+};
 
 /** The review a batch result holds, or why it holds none. */
 export const outputOf = (
@@ -195,7 +202,7 @@ export const review = async (
   client: Anthropic,
   store: Store,
   all: Pair[],
-  submit: { pair: Pair; items: Item[] }[],
+  submit: { pair: Pair; items: Item[] | undefined }[],
   { force = false, log = console.log } = {},
 ) => {
   const byCustomId = new Map(all.map((p) => [customId(p.entry.key, p.id), p]));

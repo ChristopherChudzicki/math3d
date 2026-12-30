@@ -219,27 +219,25 @@ const slice = createSlice({
         state.activeItemId = undefined;
       }
     },
-    setProperties: withClean(false)<MathItemPatch<MathItemType>>(
-      (state, action) => {
-        const { id, properties: newProperties } = action.payload;
-        const item = state.items[id];
-        const { properties: oldProperties } = item;
-        // @ts-expect-error TODO figure this out + reconisder the unions
-        item.properties = { ...oldProperties, ...newProperties };
-        // Editing the expression puts it in charge; clearing it hands
-        // visibility back to `visible`.
-        if (
-          isMathGraphic(item) &&
-          "calculatedVisibility" in newProperties &&
-          newProperties.calculatedVisibility !==
-            (oldProperties as MathGraphic["properties"]).calculatedVisibility
-        ) {
-          item.properties.useCalculatedVisibility = hasCalculatedVisibility(
-            item.properties,
-          );
-        }
-      },
-    ),
+    setProperties: withClean(false)<MathItemPatch>((state, action) => {
+      const { id, properties: newProperties } = action.payload;
+      const item = state.items[id];
+      const { properties: oldProperties } = item;
+      // @ts-expect-error TODO figure this out + reconisder the unions
+      item.properties = { ...oldProperties, ...newProperties };
+      // Editing the expression puts it in charge; clearing it hands
+      // visibility back to `visible`.
+      if (
+        isMathGraphic(item) &&
+        "calculatedVisibility" in newProperties &&
+        newProperties.calculatedVisibility !==
+          (oldProperties as MathGraphic["properties"]).calculatedVisibility
+      ) {
+        item.properties.useCalculatedVisibility = hasCalculatedVisibility(
+          item.properties,
+        );
+      }
+    }),
     /** Hands visibility back to each item's Calculated Visibility, if it has one. */
     followCalculatedVisibility: withClean(false)<{ ids: string[] }>(
       (state, action) => {

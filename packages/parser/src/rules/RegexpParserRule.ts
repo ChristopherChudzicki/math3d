@@ -10,9 +10,7 @@ class TextParserRegexpRule implements TextParserRule {
   ) {}
 
   transform(text: string) {
-    const matches = [
-      ...text.matchAll(this.regexp),
-    ].reverse() as RegExpExecArray[];
+    const matches = [...text.matchAll(this.regexp)].reverse();
     return matches.reduce((acc, match) => {
       return [
         acc.slice(0, match.index),

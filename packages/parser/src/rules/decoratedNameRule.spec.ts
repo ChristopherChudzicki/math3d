@@ -1,6 +1,7 @@
 import { describe, test, expect } from "vitest";
 import invariant from "tiny-invariant";
 import { DetailedAssignmentError } from "../MathJsParser";
+import nodeText from "../nodeText";
 import { latexParser as parser } from "../parsers";
 import { ParameterErrors } from "./validateParameters";
 import { DecoratedNameError } from "./decoratedNameRule";
@@ -92,7 +93,7 @@ describe("a decorated name reads as any other name", () => {
 
   test("is a derivative's variable", () => {
     expect(
-      parser.parse("\\frac{\\partial\\hat{u}^3}{\\partial\\hat{u}}").toString(),
+      nodeText(parser.parse("\\frac{\\partial\\hat{u}^3}{\\partial\\hat{u}}")),
     ).toBe("diff($$f(u$0) = u$0 ^ (3), u$hat)");
   });
 });

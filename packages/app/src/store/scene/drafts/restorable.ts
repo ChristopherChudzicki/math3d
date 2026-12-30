@@ -18,7 +18,7 @@ const sameKeys = (a: object, b: object) => {
 const hasSceneShape = ({ items, itemOrder }: StoredContent): boolean => {
   const byId = new Map(items.map((item) => [item.id, item]));
   const itemsOk = items.every((item) => {
-    const config = mathItemConfigs[item.type as MathItemType];
+    const config = mathItemConfigs[item.type];
     return (
       config !== undefined &&
       typeof item.properties === "object" &&

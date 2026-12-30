@@ -3,7 +3,7 @@ import {
   MathItemType as MIT,
   WidgetType,
 } from "@math3d/mathitem-configs";
-import React, { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 
 import Slider from "@/ui/Slider";
 import { ParseableObjs } from "@math3d/parser";
@@ -111,10 +111,8 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
   const rangeErrors: { min?: Error; max?: Error } = useMemo(() => {
     if (!errors.range) return {};
     if (errors.range instanceof AggregateError) {
-      return {
-        min: errors.range.errors[0],
-        max: errors.range.errors[1],
-      };
+      const byIndex = errors.range.errors as (Error | undefined)[];
+      return { min: byIndex[0], max: byIndex[1] };
     }
     return { min: errors.range, max: errors.range };
   }, [errors.range]);
@@ -149,7 +147,7 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
           error={rangeErrors.min}
           onChange={onSetRange.min}
           label="Min"
-          value={item.properties.range.items[0] as string}
+          value={item.properties.range.items[0]}
         />
         <Slider
           aria-label={configProps.value.label}
@@ -168,7 +166,7 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
           error={rangeErrors.max}
           onChange={onSetRange.max}
           label="Max"
-          value={item.properties.range.items[1] as string}
+          value={item.properties.range.items[1]}
         />
       </div>
     </ItemTemplate>

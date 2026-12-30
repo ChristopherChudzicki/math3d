@@ -187,7 +187,7 @@ const test = base.extend<Fixtures, WorkerFixtures>({
     expect(cspViolations, "Content-Security-Policy violations").toEqual([]);
   },
   // eslint-disable-next-line no-empty-pattern
-  getPrepareScene: async ({}, user) => {
+  getPrepareScene: async ({}, use) => {
     const cleanups: (() => Promise<void>)[] = [];
     const getPrepareScene: Fixtures["getPrepareScene"] = ({
       sessionCookies: cookies,
@@ -198,7 +198,9 @@ const test = base.extend<Fixtures, WorkerFixtures>({
       });
       const create: Fixtures["prepareScene"] = async (s, opts) => {
         const { allowCleanup404 = false } = opts ?? {};
-        const title = cookies ? s.title : `${TEST_SCENE_PREFIX} ${s.title}`;
+        const title = cookies
+          ? s.title
+          : `${TEST_SCENE_PREFIX} ${s.title ?? "Untitled"}`;
         // The result is cast to a concrete shape to break an openapi-fetch +
         // tsc inference loop: returning `data.key` from this `Promise<string>`
         // -typed fixture feeds the contextual return type back into the generic
@@ -228,12 +230,13 @@ const test = base.extend<Fixtures, WorkerFixtures>({
             }
           }
         };
-        cleanups.push(cleanup);
+        // A scene created signed out has no owner, so nobody may delete it.
+        if (cookies) cleanups.push(cleanup);
         return key;
       };
       return create;
     };
-    user(getPrepareScene);
+    await use(getPrepareScene);
     await Promise.all(cleanups.map((f) => f()));
   },
   /**

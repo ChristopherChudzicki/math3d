@@ -9,7 +9,7 @@ import invariant from "tiny-invariant";
 const permutations = <T>(tokens: T[], subperms: T[][] = [[]]): T[][] =>
   tokens.length === 0
     ? subperms
-    : tokens.flatMap((token: T, idx) =>
+    : tokens.flatMap((token, idx) =>
         permutations(
           tokens.filter((_tok, i) => i !== idx),
           subperms.map((subperm) => [...subperm, token]),
@@ -55,8 +55,8 @@ const userWaits = (ms: number, { useFake = false } = {}) =>
 const allowActWarnings = () => {
   // eslint-disable-next-line no-console
   const consoleError = console.error;
-  const patchedConsoleError: typeof consoleError = (...args) => {
-    if (/not wrapped in act/.test(args[0])) return;
+  const patchedConsoleError = (...args: unknown[]) => {
+    if (/not wrapped in act/.test(String(args[0]))) return;
     consoleError(...args);
   };
   vi.spyOn(console, "error").mockImplementation(patchedConsoleError);
@@ -117,7 +117,6 @@ const getDescribedBy = (el: HTMLElement) => {
       "The specified element does not have an associated ariia-describedby.",
     );
   }
-  // eslint-disable-next-line testing-library/no-node-access
   const descriptionEl = document.getElementById(describedBy);
   invariant(descriptionEl !== null, "descriptionEl should not be null");
   return descriptionEl;

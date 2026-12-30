@@ -1,6 +1,6 @@
 import { batchOf, vectorBatchOf } from "@math3d/batch-eval";
 import math from "@math3d/custom-mathjs";
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 import { getValidatedEvaluate } from "./evaluate";
 import { functionCases } from "./evaluatorCases";
 import type { ParseValidate } from "./interfaces";
@@ -43,14 +43,14 @@ const runForm = (f: Fn, cols: number[][]): Float64Array[] | undefined => {
 /** Asserts `f`'s batched form gives what `f` gives at every sample. */
 const expectMatches = (f: Fn, cols = columns(f.length)) => {
   const result = runForm(f, cols);
-  expect(result).toBeDefined();
+  assert(result);
   const mismatches = cols[0].flatMap((_x, i) => {
     const expected = [f(...cols.map((column) => column[i]))].flat();
-    expect(expected).toHaveLength(result!.length);
+    expect(expected).toHaveLength(result.length);
     return expected.flatMap((x, k) =>
-      Object.is(result![k][i], x)
+      Object.is(result[k][i], x)
         ? []
-        : [{ i, k, actual: result![k][i], expected: x }],
+        : [{ i, k, actual: result[k][i], expected: x }],
     );
   });
   expect(mismatches).toEqual([]);

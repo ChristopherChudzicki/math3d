@@ -28,7 +28,7 @@ const lenientSearch =
         );
       }
     });
-    return out as LenientSearch<F>;
+    return out;
   };
 
 export { lenientSearch };

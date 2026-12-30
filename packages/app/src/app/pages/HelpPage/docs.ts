@@ -7,8 +7,6 @@ const modules = import.meta.glob<HelpDoc>("./docs/**/*.md", {
   eager: true,
 });
 
-const docs: HelpDoc[] = Object.values(modules).sort((a, b) =>
-  a.id.localeCompare(b.id),
-);
+const docs = Object.values(modules).sort((a, b) => a.id.localeCompare(b.id));
 
 export { docs };

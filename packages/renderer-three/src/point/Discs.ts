@@ -36,7 +36,6 @@ export class Discs {
     const [, edge] = this.objects;
     edge.renderOrder = 1;
     this.objects.forEach((mesh) => {
-      // eslint-disable-next-line no-param-reassign
       mesh.userData.disc = this.uniforms;
     });
   }

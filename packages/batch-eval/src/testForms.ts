@@ -17,6 +17,12 @@ export const define = (
   return f;
 };
 
+/** `form`, for a test of a function that has one. */
+export const present = <T>(form: T | undefined): T => {
+  if (form === undefined) throw new Error("No batched form, or it declined.");
+  return form;
+};
+
 /** What `f`'s batched form gives over `columns`, one per parameter. */
 export const runForm = (f: Fn, columns: number[][]) =>
   batchOf(f)?.run(
@@ -26,8 +32,7 @@ export const runForm = (f: Fn, columns: number[][]) =>
 
 /** The samples of `columns` where `f`'s batched form doesn't give what `f` gives. */
 export const mismatches = (f: Fn, columns: number[][]) => {
-  const result = runForm(f, columns);
-  if (!result) throw new Error("No batched form, or it declined.");
+  const result = present(runForm(f, columns));
   return columns[0].flatMap((_x, i) => {
     const expected = f(...columns.map((column) => column[i]));
     return Object.is(result[i], expected)

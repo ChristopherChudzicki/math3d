@@ -43,9 +43,11 @@ const forms = (key: Key | string): Key[] => {
   if (typeof variants === "string" && variants) {
     return [key, { insert: `the long-press list "${variants}"` }];
   }
-  return [key, ...(shift ? [shift] : []), ...(variants || [])].flatMap(
-    (form) => (form === key ? [key] : forms(form)),
-  );
+  return [
+    key,
+    ...(shift ? [shift] : []),
+    ...(Array.isArray(variants) ? variants : []),
+  ].flatMap((form) => (form === key ? [key] : forms(form)));
 };
 
 test("every virtual-keyboard key inserts text inside the grammar", () => {

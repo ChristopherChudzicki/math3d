@@ -62,13 +62,16 @@ export const useCloseUrlLayer = ({
     }
     // No entry of ours to pop (a deep link, or a replace onto one), so drop
     // its params in place rather than navigating out of the app.
-    setSearch(Object.fromEntries(params.map((param) => [param, undefined])), {
-      replace: true,
-      state: (prev) => {
-        const state: Record<string, unknown> = { ...prev };
-        stateKeys.forEach((key) => delete state[key]);
-        return state;
+    void setSearch(
+      Object.fromEntries(params.map((param) => [param, undefined])),
+      {
+        replace: true,
+        state: (prev) => {
+          const state: Record<string, unknown> = { ...prev };
+          stateKeys.forEach((key) => delete state[key]);
+          return state;
+        },
       },
-    });
+    );
   }, [entryKey, history, pushed, params, setSearch, stateKeys, stillOpen]);
 };

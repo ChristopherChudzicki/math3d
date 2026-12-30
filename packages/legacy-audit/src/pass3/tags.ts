@@ -166,7 +166,7 @@ const tiesReorder = (items: Item[], order: Record<string, string[]>) => {
     if (opacity !== null && opacity >= 1) continue;
     const key =
       opacity === null
-        ? `?${p.opacity}`
+        ? `?${String(p.opacity)}`
         : String(Math.round((1 - opacity) * 100));
     ties.set(key, [...(ties.get(key) ?? []), item.id]);
   }

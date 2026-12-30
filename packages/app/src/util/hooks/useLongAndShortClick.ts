@@ -70,7 +70,7 @@ export const useLongAndShortClick = <T extends Element = Element>(
     [props],
   );
   const wasLongPressedRef = useRef(false);
-  const handleLongPress: LongPressCallback<T, unknown> = useCallback(
+  const handleLongPress: LongPressCallback<T> = useCallback(
     (event) => {
       wasLongPressedRef.current = true;
       onLongClick(event);
@@ -134,7 +134,7 @@ export const useLongAndShortClick = <T extends Element = Element>(
           (event.key === "Enter" || event.key === " ") &&
           keyboardDownAt &&
           !handlerCalled &&
-          new Date().getTime() - (keyboardDownAt as number) > threshold
+          new Date().getTime() - keyboardDownAt > threshold
         ) {
           onLongClick(event);
           wasLongPressedRef.current = true;

@@ -42,9 +42,6 @@ const Camera: MathItemForm<MIT.Camera> = ({ item }) => {
       <div>
         <div className={styles.form}>
           {propNames.map((prop) => {
-            if (prop === null) {
-              return <div key={prop} className={styles.divider} />;
-            }
             const elId = `${id}-${prop}`;
             const labelId = `${elId}-label`;
             return (

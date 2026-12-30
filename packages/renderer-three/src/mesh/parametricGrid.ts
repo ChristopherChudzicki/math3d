@@ -26,7 +26,7 @@ export const sampleGrid = (
     }
   }
   const columns = positions?.(us, vs);
-  const points: Coords[] = new Array(cols * rows);
+  const points = new Array<Coords>(cols * rows);
   if (columns) {
     const [xs, ys, zs] = columns;
     for (let k = 0; k < points.length; k += 1) {
@@ -40,9 +40,7 @@ export const sampleGrid = (
   return { cols, rows, points };
 };
 
-// Indexed writes, as in `stroke/packPaths.ts`: this runs on every refill.
-/* eslint-disable no-param-reassign, prefer-destructuring */
-
+// Indexed reads, not destructuring: this runs on every refill.
 export const writePositions = (
   { points }: ParametricGrid,
   out: Float32Array,
@@ -173,8 +171,6 @@ export const writeIndex = (cols: number, rows: number, out: Uint32Array) => {
   return n;
 };
 
-/* eslint-enable no-param-reassign, prefer-destructuring */
-
 /**
  * Whether the grid's first and last columns (u) and rows (v) coincide, as a
  * torus's do at its seams: there, each edge gridline is half of one line.
@@ -268,7 +264,7 @@ export const isolines = (
   const vCount = Math.min(vLines, rows);
   for (let line = 0; line < uCount; line += 1) {
     const i = nearestSample(line, uCount, cols);
-    const path: Coords[] = new Array(rows);
+    const path = new Array<Coords>(rows);
     for (let j = 0; j < rows; j += 1) path[j] = points[j * cols + i];
     paths.push(path);
   }

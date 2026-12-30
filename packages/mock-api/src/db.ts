@@ -1,6 +1,5 @@
 import { Collection } from "@msw/data";
 import { faker } from "@faker-js/faker";
-import invariant from "tiny-invariant";
 import * as yup from "yup";
 import type { IsEqual, SimplifyDeep } from "type-fest";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
@@ -70,10 +69,9 @@ const addScene = async (
   scene: Partial<SceneRecord> = {},
 ): Promise<SceneRecord> => {
   const { key } = scene;
-  invariant(
-    key === undefined || !db.scene.findFirst((q) => q.where({ key })),
-    `A scene with key "${key}" already exists`,
-  );
+  if (key !== undefined && db.scene.findFirst((q) => q.where({ key }))) {
+    throw new Error(`A scene with key "${key}" already exists`);
+  }
   return structuredClone(await db.scene.create(scene));
 };
 

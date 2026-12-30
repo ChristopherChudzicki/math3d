@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Capture } from "./capture.ts";
+import type { Capture, OkCapture } from "./capture.ts";
 import { DRIFT_TOLERANCE, pairId, routeOf } from "./route.ts";
 
-const capture = (extra: Partial<Capture> = {}): Capture => ({
+const capture = (extra: Partial<OkCapture> = {}): OkCapture => ({
   key: "k",
   target: "t",
   commit: "c",
@@ -14,7 +14,11 @@ const capture = (extra: Partial<Capture> = {}): Capture => ({
   ms: 0,
   ...extra,
 });
-const failed = capture({ status: "timeout", image: undefined });
+const failed: Capture = {
+  ...capture(),
+  status: "timeout",
+  image: undefined,
+};
 const THRESHOLD = 0.1;
 const below = { score: THRESHOLD, area: 0 };
 const above = { score: THRESHOLD + 0.01, area: 0 };

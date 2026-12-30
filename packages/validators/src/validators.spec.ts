@@ -9,8 +9,8 @@ import {
 } from "./sampleFaults";
 
 const expectFuncsEqual = (
-  f1: (...args: number[]) => void,
-  f2: (...args: number[]) => void,
+  f1: (...args: number[]) => unknown,
+  f2: (...args: number[]) => unknown,
 ) => {
   const sample = Array.from({ length: 10 }, () => faker.number.float());
   expect(f1(...sample)).toEqual(f2(...sample));

@@ -6,7 +6,7 @@ import type { Validator } from "./interfaces";
 import { recordThrow, recordWrongShape, trackSamples } from "./sampleFaults";
 import type { Samples } from "./sampleFaults";
 
-const firstArg = <A, B, C>(f: (a: A, b?: B) => C) => {
+const firstArg = <A, C>(f: (a: A) => C) => {
   return (x: A) => f(x);
 };
 
@@ -243,7 +243,9 @@ const realFuncValidators = {
 // A column vector such as [1;2;3] evaluates to [[1],[2],[3]].
 const flattenColumn = (value: unknown) =>
   Array.isArray(value) &&
-  value.every((row) => Array.isArray(row) && row.length === 1)
+  value.every(
+    (row: unknown): row is [unknown] => Array.isArray(row) && row.length === 1,
+  )
     ? value.map((row) => row[0])
     : value;
 
@@ -285,7 +287,7 @@ const oneOrMany: <T>(itemValidator: Validator<T>) => Validator<T[]> =
     } catch (err) {
       try {
         return arrayOf(itemValidator)(value);
-      } catch (batchError) {
+      } catch {
         /** pass */
       }
       throw err;

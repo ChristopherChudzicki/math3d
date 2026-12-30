@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
+import invariant from "tiny-invariant";
 import { test, type Fixtures } from "@/fixtures/users";
 import { focusEmptyCoords } from "@/utils/mathfield";
 import AppPage from "@/utils/pages/AppPage";
@@ -205,8 +206,9 @@ test.describe("on a touch screen", () => {
     await expect(getNotice(page)).toBeVisible();
     await expect(settings.root).toBeVisible();
 
-    const { width, height } = page.viewportSize()!;
-    await page.touchscreen.tap(width - 60, height / 2);
+    const size = page.viewportSize();
+    invariant(size, "The page has a fixed viewport.");
+    await page.touchscreen.tap(size.width - 60, size.height / 2);
     await expect(settings.root).toBeHidden();
   });
 });

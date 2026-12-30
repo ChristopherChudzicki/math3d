@@ -64,7 +64,7 @@ interface ColorPickerProps {
  * Only predefined gradients are supported; users cannot create their own
  * gradients.
  */
-const ColorPicker: React.FC<ColorPickerProps> = (props: ColorPickerProps) => {
+const ColorPicker: React.FC<ColorPickerProps> = (props) => {
   const { style, className, value, colors, onChange } = props;
   const [current, setCurrent] = useState(value);
 

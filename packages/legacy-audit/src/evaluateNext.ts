@@ -13,6 +13,7 @@ import { resetSampleFault } from "@math3d/validators";
 import {
   ClampedError,
   MathItemType,
+  type PropertyConfig,
   WidgetType,
   mathItemConfigs,
   type MathItemPatch,
@@ -113,7 +114,7 @@ const getIdentifiedExpressions = (items: MathItemPatch[]) =>
   items.flatMap((item) => {
     const config = mathItemConfigs[item.type];
     const properties = item.properties as Record<string, Parseable>;
-    return Object.values(config.properties)
+    return (Object.values(config.properties) as PropertyConfig<string>[])
       .filter((prop) => MATH_WIDGETS.has(prop.widget))
       .filter((prop) => properties[prop.name] != null)
       .map((prop) => {
@@ -128,8 +129,8 @@ const getIdentifiedExpressions = (items: MathItemPatch[]) =>
           id: `${item.id}-${prop.name}`,
           parseable: {
             ...parseableObj,
-            validate: wrapValidate(prop.validate as ParseValidate),
-          } as ValidatedParseable,
+            validate: wrapValidate(prop.validate),
+          },
         };
       });
   });
@@ -389,7 +390,7 @@ const WRAP_END = ",1\\right)";
 
 const balanced = (text: string) => {
   let depth = 0;
-  const neverBelowZero = [...text].every((char) => {
+  const neverBelowZero = Array.from(text).every((char) => {
     if ("([{".includes(char)) depth += 1;
     if (")]}".includes(char)) depth -= 1;
     return depth >= 0;
@@ -441,7 +442,7 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
   const expressions = getIdentifiedExpressions(items);
 
   const idOf = new WeakMap<object, string>();
-  expressions.forEach((e) => idOf.set(e.parseable as object, e.id));
+  expressions.forEach((e) => idOf.set(e.parseable, e.id));
   const parsed = new Map<string, MathNode>();
   const parseFailed = new Set<string>();
   const parse = (parseable: ValidatedParseable) => {

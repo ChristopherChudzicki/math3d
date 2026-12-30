@@ -1,4 +1,3 @@
-import React from "react";
 import { renderHook } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SceneBuilder } from "@math3d/mock-api";

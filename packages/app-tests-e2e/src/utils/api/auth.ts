@@ -95,7 +95,8 @@ const deleteUser = async (cookies: SessionCookies): Promise<void> => {
   if (response.status === 403) {
     let isAuthRejection = false;
     try {
-      isAuthRejection = JSON.parse(text)?.detail === "Forbidden.";
+      const body = JSON.parse(text) as { detail?: unknown } | null;
+      isAuthRejection = body?.detail === "Forbidden.";
     } catch {
       // Not JSON: not this API's auth rejection shape.
     }

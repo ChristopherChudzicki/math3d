@@ -3,10 +3,7 @@ import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { screen, renderTestApp, act, user } from "@/test_util";
 import { seedDb, makeItem } from "@math3d/mock-api";
 
-/**
- *
- * @deprecated Avoid explicit waits in tests. Use retries instead.
- */
+/** For checking that nothing appears, which a retry can't show. */
 const shortSleep = () =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, 15);

@@ -9,7 +9,7 @@ const user = makeUserIdentity();
 test.use({ user });
 test.setTimeout(60_000);
 
-test.describe("Deleting a scene", async () => {
+test.describe("Deleting a scene", () => {
   const setup = async (
     { page, prepareScene }: Pick<Fixtures, "page" | "prepareScene">,
     confirm: boolean,

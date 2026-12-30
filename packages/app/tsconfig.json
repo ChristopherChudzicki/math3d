@@ -12,6 +12,7 @@
     ".storybook/*.ts",
     ".storybook/*.tsx",
     "env.schema.ts",
+    "eslint.config.spec.ts",
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.worker.config.ts",

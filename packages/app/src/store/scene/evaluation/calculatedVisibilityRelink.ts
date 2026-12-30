@@ -60,7 +60,9 @@ const createCalculatedVisibilityRelink = (
     if (items === synced) return result;
     synced = items;
     // A new scene's values aren't changes.
-    const previous = actions.setScene.match(action) ? new Map() : values;
+    const previous = actions.setScene.match(action)
+      ? new Map<string, unknown>()
+      : values;
     const read = readValues(source, items, previous);
     values = read.values;
     if (read.changed.length > 0) {

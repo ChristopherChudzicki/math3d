@@ -9,8 +9,9 @@
  * carries a flag) and summary.json. Skipped unless PASS4_DIR is set.
  */
 import * as fs from "node:fs";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MathItemPatch } from "@math3d/mathitem-configs";
+import { nonAsciiChars } from "@math3d/parser";
 import { evaluateScene } from "../evaluateNext";
 import {
   CANDIDATE,
@@ -18,11 +19,16 @@ import {
   classify,
   dropsLogBase,
   FLAGS,
-  nonAscii,
   rewrittenChars,
   type Verdict,
 } from "./classify";
-import { dirFile, readJsonl, type RoundTrip, type StringEntry } from "./io";
+import {
+  dirFile,
+  type LegacyScene,
+  readJsonl,
+  type RoundTrip,
+  type StringEntry,
+} from "./io";
 import { mathStrings } from "./strings";
 
 /** Scenes evaluated per candidate string, most-viewed first. */
@@ -56,11 +62,7 @@ const withEdited = (o: Occurrence, edited: string): MathItemPatch[] =>
   o.items.map((item) => {
     if (item.id !== o.itemId) return item;
     const copy = structuredClone(item);
-    setPath(
-      copy.properties as Record<string, unknown>,
-      o.path.split("."),
-      edited,
-    );
+    setPath(copy.properties, o.path.split("."), edited);
     return copy;
   });
 
@@ -124,16 +126,18 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
   it("classifies every round trip", async () => {
     const started = Date.now();
     const strings = new Map<string, StringEntry>();
-    await readJsonl<StringEntry>(dirFile("strings.jsonl"), (s) =>
-      strings.set(s.latex, s),
-    );
+    await readJsonl(dirFile("strings.jsonl"), (row) => {
+      const s = row as StringEntry;
+      strings.set(s.latex, s);
+    });
     const verdicts = new Map<string, Verdict>();
     const edits = { ends: 0, argument: 0 };
     // Non-ASCII characters some edit writes back as something else.
     const rewritten = new Set<string>();
     // Strings where an edit deletes a `\log` base, left out of the classes.
     const logBase = new Set<string>();
-    await readJsonl<RoundTrip>(dirFile("roundtrip.jsonl"), (rt) => {
+    await readJsonl(dirFile("roundtrip.jsonl"), (row) => {
+      const rt = row as RoundTrip;
       const s = strings.get(rt.latex);
       if (!s) return;
       verdicts.set(rt.latex, classify(s, rt));
@@ -145,16 +149,21 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       });
     });
     const missing = strings.size - verdicts.size;
+    const stringOf = ({ latex }: Verdict) => {
+      const entry = strings.get(latex);
+      assert(entry);
+      return entry;
+    };
 
     // Non-ASCII characters MathLive keeps as they are, per string.
     const keptChars = new Map<string, string[]>();
     const byKept = new Tallies();
     verdicts.forEach((v) => {
-      const chars = nonAscii(v.latex).filter((c) => !rewritten.has(c));
+      const chars = nonAsciiChars(v.latex).filter((c) => !rewritten.has(c));
       if (!chars.length) return;
       v.flags.push("non_ascii_kept");
       keptChars.set(v.latex, chars);
-      chars.forEach((c) => byKept.addString(c, strings.get(v.latex)!));
+      chars.forEach((c) => byKept.addString(c, stringOf(v)));
     });
 
     const byClass = new Tallies(CLASSES);
@@ -166,7 +175,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
     // Strings per MathLive error code.
     const errorCodes: Record<string, number> = {};
     verdicts.forEach((v) => {
-      const s = strings.get(v.latex)!;
+      const s = stringOf(v);
       byClass.addString(v.class, s);
       byClassEnds.addString(v.ends.class, s);
       v.causes?.forEach((c) => byCause.addString(c, s));
@@ -188,12 +197,10 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
     const plainBracketOutsideCamera = { scenes: 0, weight: 0 };
     let scenes = 0;
     let totalWeight = 0;
-    await readJsonl<{
-      key: string;
-      times_accessed: number | null;
-      migrated: { items: MathItemPatch[] } | null;
-    }>(dirFile("legacy.jsonl"), (scene) => {
+    await readJsonl(dirFile("legacy.jsonl"), (row) => {
+      const scene = row as LegacyScene;
       if (!scene.migrated) return;
+      const { items } = scene.migrated;
       scenes += 1;
       const weight = scene.times_accessed ?? 0;
       totalWeight += weight;
@@ -204,7 +211,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       const sceneCausesEnds = new Set<string>();
       const sceneKept = new Set<string>();
       let outsideCamera = false;
-      mathStrings(scene.migrated.items).forEach((o) => {
+      mathStrings(items).forEach((o) => {
         const v = verdicts.get(o.latex);
         if (!v) return;
         classes.add(v.class);
@@ -223,7 +230,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
         list.push({
           key: scene.key,
           times_accessed: weight,
-          items: scene.migrated!.items,
+          items,
           itemId: o.itemId,
           path: o.path,
         });
@@ -259,7 +266,8 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
     // leaves them.
     const evaluation = { strings_differ: 0, strings_same: 0, crashed: 0 };
     occurrences.forEach((list, latex) => {
-      const v = verdicts.get(latex)!;
+      const v = verdicts.get(latex);
+      assert(v);
       const { edited } = v;
       if (edited === undefined) return;
       v.evaluated = list.map((o) => {

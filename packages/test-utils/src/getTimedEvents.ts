@@ -63,7 +63,6 @@ const getTimedEvents = (user: UserEvent): TimedEvents => {
             repeat: i > 0,
           });
           fireEvent(target, down);
-          // eslint-disable-next-line no-await-in-loop
           await sleep(duration / repetitions);
           if (key === "Enter" && !down.defaultPrevented) {
             const click = createEvent.click(target, { bubbles: true });

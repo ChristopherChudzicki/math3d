@@ -41,7 +41,7 @@ export const sampleVectorField = (
     });
   });
   const [us, vs, ws] = values?.(xs, ys, zs) ?? [];
-  const paths: Coords[][] = new Array(count);
+  const paths = new Array<Coords[]>(count);
   for (let k = 0; k < count; k += 1) {
     const x = xs[k];
     const y = ys[k];

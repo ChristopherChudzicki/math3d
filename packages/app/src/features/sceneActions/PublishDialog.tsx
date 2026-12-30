@@ -123,7 +123,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
         modifiedDate: result.modifiedDate,
       }),
     );
-    navigate(sceneLink(result.key));
+    void navigate(sceneLink(result.key));
     setPublishedUrl(sceneUrl(result.key));
   };
 
@@ -142,7 +142,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
   useEffect(() => {
     if (!autoPublishing || autoPublishStarted.current) return;
     autoPublishStarted.current = true;
-    publish(defaultTitle).catch((err) => {
+    publish(defaultTitle).catch((err: unknown) => {
       if (!isApiFailure(err)) Sentry.captureException(err);
       setAutoPublishError(describeFailure(err));
       setAsksTitle(true);

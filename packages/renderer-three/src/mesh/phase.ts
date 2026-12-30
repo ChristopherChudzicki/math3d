@@ -14,10 +14,8 @@ export const writePhase = (
   const finite = Number.isFinite(value);
   // In [0, 1) up to rounding: a hair below 0 is 0, not 1.
   const angle = 2 * Math.PI * Math.max(value, 0);
-  /* eslint-disable no-param-reassign */
   out[2 * vertex] = finite ? Math.cos(angle) : 0;
   out[2 * vertex + 1] = finite ? Math.sin(angle) : 0;
-  /* eslint-enable no-param-reassign */
 };
 
 /**

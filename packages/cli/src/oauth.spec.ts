@@ -99,8 +99,8 @@ describe("pollForTokens", () => {
     expect(clock.slept).toEqual([interval, interval + 5000, interval + 5000]);
   });
 
-  test("keeps polling through a server error", async () => {
-    stubFetch(jsonResponse({}, 503), granted());
+  test("keeps polling through a server error that has no OAuth error code", async () => {
+    stubFetch(jsonResponse({ error: { status: 503 } }, 503), granted());
 
     const tokens = await pollForTokens(API, makeDevice(), fakeClock());
 

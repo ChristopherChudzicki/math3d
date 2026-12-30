@@ -56,6 +56,7 @@ const useCasesPosition = (mf: MathfieldElement) => {
         !event.metaKey &&
         casesPosition(mf) !== null;
       if (staysInField) return;
+      // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- closed before the enclosing popover sees the key
       flushSync(() => setPosition(null));
     };
     const events = ["selection-change", "input", "focus", "blur"];

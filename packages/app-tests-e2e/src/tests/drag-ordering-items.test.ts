@@ -98,6 +98,8 @@ const makeFolderScene = () => {
 };
 
 let key: string;
+// Outlives this hook only because nobody is signed in: a signed-in user's
+// scenes are deleted when the hook ends.
 test.beforeAll(async ({ prepareScene }) => {
   key = await prepareScene(makeFolderScene());
 });
@@ -109,7 +111,7 @@ test("Dragging item X after item Y", async ({ page }) => {
   const source = getItem(page, "F2", "P2a");
   const target = getItem(page, "F3", "P3b");
 
-  await expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
+  expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
   // Ensure elements are visible and stable before dragging
   await expect(source).toBeVisible();
   await expect(target).toBeVisible();
@@ -125,7 +127,7 @@ test("Dragging item X before item Y", async ({ page }) => {
   const source = getItem(page, "F3", "P3b");
   const target = getItem(page, "F2", "P2b");
 
-  await expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
+  expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
   // Ensure elements are visible and stable before dragging
   await expect(source).toBeVisible();
   await expect(target).toBeVisible();
@@ -141,7 +143,7 @@ test("Dragging folder X after folder Y", async ({ page }) => {
   const source = getItem(page, "F2");
   const target = getItem(page, "F3");
 
-  await expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
+  expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
   // Ensure elements are visible and stable before dragging
   await expect(source).toBeVisible();
   await expect(target).toBeVisible();
@@ -157,7 +159,7 @@ test("Dragging folder X before folder Y", async ({ page }) => {
   const source = getItem(page, "F3");
   const target = getItem(page, "F2");
 
-  await expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
+  expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
   // Ensure elements are visible and stable before dragging
   await expect(source).toBeVisible();
   await expect(target).toBeVisible();

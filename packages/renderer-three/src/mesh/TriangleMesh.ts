@@ -42,7 +42,6 @@ const markWritten = (attribute: BufferAttribute, count: number) => {
   attribute.clearUpdateRanges();
   if (count === 0) return;
   attribute.addUpdateRange(0, count);
-  // eslint-disable-next-line no-param-reassign
   attribute.needsUpdate = true;
 };
 

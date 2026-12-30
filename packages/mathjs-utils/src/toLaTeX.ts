@@ -4,19 +4,19 @@ const isNotNull = <T>(x: T | null): x is T => {
   return x !== null;
 };
 
+// NaN is what an undefined value evaluates to: 0/0, or a cases that matches no
+// piece.
+const numberToLaTeX = (value: number): string =>
+  Number.isNaN(value) ? String.raw`\text{undefined}` : `${value}`;
+
 const scalarToLaTeX = (value: unknown): string | null => {
-  const valType = typeof value;
-  if (valType === "number") {
-    // NaN is what an undefined value evaluates to: 0/0, or a cases that
-    // matches no piece.
-    return Number.isNaN(value) ? String.raw`\text{undefined}` : `${value}`;
-  }
-  if (valType === "function") return null;
-  if (valType === "boolean") return `${value}`;
+  if (typeof value === "number") return numberToLaTeX(value);
+  if (typeof value === "function") return null;
+  if (typeof value === "boolean") return `${value}`;
   if (value === null || value === undefined) return null;
   if (isComplex(value)) {
     const sign = value.im < 0 ? "-" : "+";
-    return `${scalarToLaTeX(value.re)} ${sign} ${scalarToLaTeX(Math.abs(value.im))}i`;
+    return `${numberToLaTeX(value.re)} ${sign} ${numberToLaTeX(Math.abs(value.im))}i`;
   }
   return null;
 };

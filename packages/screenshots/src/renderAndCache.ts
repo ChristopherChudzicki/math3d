@@ -44,7 +44,7 @@ export const renderAndCache = async (
     // In the text because Workers Logs prints a logged Error's stack without its
     // message.
     // eslint-disable-next-line no-console
-    console.error(`renderAndCache failed for key=${key}: ${err}`, err);
+    console.error(`renderAndCache failed for key=${key}: ${String(err)}`, err);
     Sentry.captureException(err, { tags: { sceneKey: key } });
   }
 };

@@ -39,6 +39,7 @@ const RangedMathItemForm = ({
   children: Children,
 }: RangedMathItemFormProps) => {
   const config = configs[item.type];
+  const properties: Record<string, { label: string }> = config.properties;
   const { domain } = item.properties;
   const numParams = domain.items.length;
   const mathScope = useMathScope();
@@ -69,8 +70,7 @@ const RangedMathItemForm = ({
         <FieldWidget
           widget={WidgetType.MathValue}
           className={u.dBlock}
-          // @ts-expect-error exprName should be correlated with properties
-          label={config.properties[exprNames[0]].label}
+          label={properties[exprNames[0]].label}
           name={exprNames[0]}
           error={functionErrors[0].rhs}
           value={functions[0].rhs}

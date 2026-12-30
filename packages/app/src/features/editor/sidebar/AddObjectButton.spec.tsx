@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { assert, expect, test } from "vitest";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { renderTestApp, screen, user, within } from "@/test_util";
 
@@ -35,7 +35,8 @@ test("Piecewise Function adds a Variable holding a two-piece cases", async () =>
     await screen.findByRole("menuitem", { name: "Piecewise Function" }),
   );
   const { items, activeItemId } = store.getState().scene;
-  expect(items[activeItemId!]).toMatchObject({
+  assert(activeItemId);
+  expect(items[activeItemId]).toMatchObject({
     type: MIT.Variable,
     properties: {
       description: "Piecewise Function",

@@ -112,9 +112,7 @@ export const writeGradient = (
   const jHi = j < ny - 1 && Number.isFinite(values[c + nx]) ? nx : 0;
   const kLo = k > 0 && Number.isFinite(values[c - sz]) ? sz : 0;
   const kHi = k < nz - 1 && Number.isFinite(values[c + sz]) ? sz : 0;
-  /* eslint-disable no-param-reassign */
   out[at] = (values[c + iHi] - values[c - iLo]) / ((iLo + iHi) * hx);
   out[at + 1] = (values[c + jHi] - values[c - jLo]) / (((jLo + jHi) / nx) * hy);
   out[at + 2] = (values[c + kHi] - values[c - kLo]) / (((kLo + kHi) / sz) * hz);
-  /* eslint-enable no-param-reassign */
 };

@@ -8,22 +8,41 @@ const TIMEOUT_MS = 45_000;
 /** Delay before the second screenshot, which detects a scene still moving. */
 const SECOND_SHOT_MS = 1_000;
 
-export type Capture = {
+type CaptureBase = {
   key: string;
   target: string;
   commit: string;
   url: string;
   at: string;
-  status: "ok" | "error" | "timeout";
-  error?: string;
-  image?: string;
+  attrs?: Record<string, string | null>;
+  ms: number;
+};
+
+export type OkCapture = CaptureBase & {
+  status: "ok";
+  error?: undefined;
+  image: string;
   /** The screenshot `drift` compares `image` with. */
   second?: string;
   /** diffImages score between the two screenshots. */
   drift?: number;
-  attrs?: Record<string, string | null>;
-  ms: number;
 };
+
+type FailedCapture = CaptureBase & {
+  status: "error" | "timeout";
+  error?: string;
+  image?: undefined;
+};
+
+export type Capture = OkCapture | FailedCapture;
+
+/** What `captureOne` gives: a failure, or a capture with its images unsaved. */
+type Taken =
+  | { capture: FailedCapture }
+  | {
+      capture: Omit<OkCapture, "image" | "second">;
+      shots: { image: Buffer; second: Buffer };
+    };
 
 export const CAPTURES = "captures.jsonl";
 export const captureId = (c: { key: string; target: string; commit: string }) =>
@@ -46,7 +65,7 @@ const captureOne = async (
   target: string,
   key: string,
   commit: string,
-): Promise<{ capture: Capture; pngs?: [Buffer, Buffer] }> => {
+): Promise<Taken> => {
   const spec = TARGETS[target];
   const url = `${config[spec.app].url}${spec.path(key)}`;
   const started = Date.now();
@@ -69,43 +88,31 @@ const captureOne = async (
       .waitFor({ state: "attached", timeout: TIMEOUT_MS })
       .then(() => "done" as const)
       .catch(() => "timeout" as const);
-    const attrs = (await page.evaluate(ATTRS)) as Record<string, string | null>;
+    const attrs = await page.evaluate<Record<string, string | null>>(ATTRS);
     if (outcome === "timeout") {
-      return {
-        capture: {
-          ...base,
-          status: "timeout",
-          attrs,
-          ms: Date.now() - started,
-        },
-      };
+      const ms = Date.now() - started;
+      return { capture: { ...base, status: "timeout", attrs, ms } };
     }
     if (await page.locator(spec.error).count()) {
       const error = attrs["data-scene-error"] ?? "error";
       const ms = Date.now() - started;
       return { capture: { ...base, status: "error", error, attrs, ms } };
     }
-    const first = await page.screenshot();
+    const image = await page.screenshot();
     await page.waitForTimeout(SECOND_SHOT_MS);
     const second = await page.screenshot();
-    const drift = first.equals(second)
+    const drift = image.equals(second)
       ? 0
-      : (await diffImages(first, second)).score;
+      : (await diffImages(image, second)).score;
+    const ms = Date.now() - started;
     return {
-      capture: {
-        ...base,
-        status: "ok",
-        drift,
-        attrs,
-        ms: Date.now() - started,
-      },
-      pngs: [first, second],
+      capture: { ...base, status: "ok", drift, attrs, ms },
+      shots: { image, second },
     };
   } catch (e) {
     const error = `harness: ${(e as Error).message.split("\n")[0]}`;
-    return {
-      capture: { ...base, status: "error", error, ms: Date.now() - started },
-    };
+    const ms = Date.now() - started;
+    return { capture: { ...base, status: "error", error, ms } };
   } finally {
     await context.close();
   }
@@ -145,17 +152,21 @@ export const captureAll = async (
     const queue = [...jobs];
     const worker = async () => {
       for (let job = queue.shift(); job; job = queue.shift()) {
-        const { capture, pngs } = await captureOne(
+        const taken = await captureOne(
           browser,
           config,
           job.target,
           job.key,
           job.commit,
         );
-        if (pngs) {
-          capture.image = store.putImage(pngs[0]);
-          capture.second = store.putImage(pngs[1]);
-        }
+        const capture: Capture =
+          "shots" in taken
+            ? {
+                ...taken.capture,
+                image: store.putImage(taken.shots.image),
+                second: store.putImage(taken.shots.second),
+              }
+            : taken.capture;
         store.append(CAPTURES, capture);
         done += 1;
         options.onProgress?.(done, jobs.length, capture);

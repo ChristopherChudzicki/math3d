@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
-import type { InstancedBufferGeometry, Mesh } from "three/webgpu";
 import type { PointSpec } from "@math3d/viewport-spec";
 import { fakeSurface } from "../label/__tests__/fakeSurface";
 import { LabelAtlas } from "../label/LabelAtlas";
+import { asInstanced } from "./__tests__/meshes";
 import { buildPoint } from "./point";
 
 vi.mock("../label/atlas", () => ({
@@ -24,8 +24,7 @@ const pointSpec = (overrides: Partial<PointSpec> = {}): PointSpec => ({
 });
 
 const partsOf = (graphic: ReturnType<typeof buildPoint>) => {
-  const [fill, edge, labels] = graphic.object
-    .children as Mesh<InstancedBufferGeometry>[];
+  const [fill, edge, labels] = graphic.object.children.map(asInstanced);
   return { discs: [fill, edge], labels };
 };
 

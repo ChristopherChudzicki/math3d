@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vitest";
 import { CONVENTIONS, type Convention } from "./conventions";
 import { evaluateScene, usesAny } from "./evaluateNext";
 
@@ -56,16 +56,16 @@ describe.skipIf(!configured)("legacy evaluation, math3d-next", () => {
   });
 
   it("evaluates every scene", async () => {
-    const fd = fs.openSync(output!, "w");
+    assert(input && output);
+    const fd = fs.openSync(output, "w");
     const lines = readline.createInterface({
-      input: fs.createReadStream(input!),
+      input: fs.createReadStream(input),
       crlfDelay: Infinity,
     });
     const start = Date.now();
     let read = 0;
     let written = 0;
     let crashes = 0;
-    // eslint-disable-next-line no-restricted-syntax
     for await (const line of lines) {
       if (read >= limit) break;
       if (line) {

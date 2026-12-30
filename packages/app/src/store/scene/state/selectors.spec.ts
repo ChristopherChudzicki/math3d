@@ -1,7 +1,7 @@
 import { SceneBuilder } from "@math3d/mock-api";
+import { loadIntoStore } from "@/test_util/storeWithScene";
 import { test } from "vitest";
 import { getStore } from "@/store/store";
-import { actions } from "./scene.slice";
 import { graphicTreeOrder } from "./selectors";
 
 test("graphicTreeOrder returns expected values", () => {
@@ -20,7 +20,7 @@ test("graphicTreeOrder returns expected values", () => {
     .explicitSurfacePolar({ description: "F2_surfaceB" });
 
   const store = getStore();
-  store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+  loadIntoStore(store, scene);
   const state = store.getState();
   const result = graphicTreeOrder(state);
   const readableResult = Object.fromEntries(

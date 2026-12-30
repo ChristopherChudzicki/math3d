@@ -1,5 +1,4 @@
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
-import React from "react";
 
 import { MathItemForm } from "./interfaces";
 import RangedMathItemForm from "./RangedMathItemForm";

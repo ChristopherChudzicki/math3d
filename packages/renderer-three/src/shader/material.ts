@@ -54,7 +54,6 @@ export type Shader = {
 };
 
 const setOitFlags = (material: MeshBasicNodeMaterial, alpha: Alpha) => {
-  /* eslint-disable no-param-reassign */
   // three's opaque pass, then its blended one: an antialiased edge never
   // blends with the background where an opaque mark is yet to be drawn.
   material.transparent = alpha !== "opaque";
@@ -71,7 +70,6 @@ const setOitFlags = (material: MeshBasicNodeMaterial, alpha: Alpha) => {
   material.depthWrite = alpha !== "translucent";
   // Order-independent, so three's back-then-front passes would add nothing.
   material.forceSinglePass = true;
-  /* eslint-enable no-param-reassign */
 };
 
 const setOrderedFlags = (
@@ -79,7 +77,6 @@ const setOrderedFlags = (
   alpha: Alpha,
   facing: Facing,
 ) => {
-  /* eslint-disable no-param-reassign */
   // MathBox makes every material `transparent`, so three keeps all in one
   // list, drawn in draw order, and each writes depth.
   material.transparent = true;
@@ -88,7 +85,6 @@ const setOrderedFlags = (
   // MathBox's three does: a translucent cone shows its far side. An opaque
   // mark looks the same drawn once.
   material.forceSinglePass = facing === "uniform" || alpha === "opaque";
-  /* eslint-enable no-param-reassign */
 };
 
 /**

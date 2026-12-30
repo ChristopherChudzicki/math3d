@@ -75,10 +75,10 @@ const config = (): Config & { thresholds?: Record<string, number> } => {
       `Write ${store.file("config.json")}, e.g.\n${JSON.stringify(EXAMPLE_CONFIG, null, 2)}`,
     );
   }
-  return store.readJson("config.json");
+  return store.readJson("config.json") as ReturnType<typeof config>;
 };
 
-const readSample = () => store.readJson<SampleEntry[]>("sample.json");
+const readSample = () => store.readJson("sample.json") as SampleEntry[];
 
 async function* lines(file: string) {
   const rl = readline.createInterface({
@@ -273,12 +273,9 @@ const calibrate = async () => {
     const scores = all
       .filter(
         (p) =>
-          p.target === target &&
-          p.diff &&
-          !p.tags.length &&
-          p.entry.pass2 === "equal",
+          p.target === target && !p.tags.length && p.entry.pass2 === "equal",
       )
-      .map((p) => p.diff!.score)
+      .flatMap((p) => (p.diff ? [p.diff.score] : []))
       .sort((a, b) => a - b);
     if (!scores.length) continue;
     const q = (f: number) =>
@@ -374,7 +371,7 @@ const aiReviewCommand = async () => {
     new Anthropic(),
     store,
     eligible,
-    submit.map((pair) => ({ pair, items: items.get(pair.entry.key)! })),
+    submit.map((pair) => ({ pair, items: items.get(pair.entry.key) })),
     { force: !!wanted },
   );
 };

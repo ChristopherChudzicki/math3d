@@ -37,7 +37,7 @@ const positiveInt = (name: string, raw: string) => {
   return Number(raw);
 };
 const limit = values.limit ? positiveInt("limit", values.limit) : Infinity;
-const concurrency = positiveInt("concurrency", values.concurrency!);
+const concurrency = positiveInt("concurrency", values.concurrency);
 const stringsFile = dirFile("strings.jsonl");
 const outFile = dirFile("roundtrip.jsonl");
 
@@ -69,7 +69,7 @@ const edit = async (
   const typed = await inputs(1);
   await page.keyboard.press("Backspace");
   const deleted = await inputs(typed ? 2 : 1);
-  const read = (await page.evaluate(() => window.pass4.read())) as Read;
+  const read = await page.evaluate<Read>(() => window.pass4.read());
   return { ...read, caret, where, settled: typed && deleted };
 };
 
@@ -104,12 +104,14 @@ const roundTrip = async (page: Page, latex: string): Promise<RoundTrip> => {
 const main = async () => {
   const done = new Set<string>();
   if (fs.existsSync(outFile)) {
-    await readJsonl<RoundTrip>(outFile, (r) => {
+    await readJsonl(outFile, (row) => {
+      const r = row as RoundTrip;
       if (!r.failure) done.add(r.latex);
     });
   }
   const todo: string[] = [];
-  await readJsonl<{ latex: string }>(stringsFile, (s) => {
+  await readJsonl(stringsFile, (row) => {
+    const s = row as { latex: string };
     if (todo.length < limit && !done.has(s.latex)) todo.push(s.latex);
   });
   console.error(`${done.size} done, ${todo.length} to go`);
@@ -128,7 +130,8 @@ const main = async () => {
     },
   });
   await server.listen();
-  const url = server.resolvedUrls!.local[0];
+  const url = server.resolvedUrls?.local[0];
+  if (!url) throw new Error("The Vite server has no local URL");
   const browser = await chromium.launch();
   const out = fs.openSync(outFile, "a");
   const start = Date.now();

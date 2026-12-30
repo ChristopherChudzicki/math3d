@@ -1,12 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
-import type {
-  BufferAttribute,
-  InstancedBufferGeometry,
-  Mesh,
-} from "three/webgpu";
+import type { BufferAttribute, Mesh } from "three/webgpu";
 import type { Coords, SurfaceSpec } from "@math3d/viewport-spec";
 import { colorMapTexture } from "../mesh/colorMapTexture";
 import { meshMaterial } from "../mesh/meshMaterial";
+import { asInstanced, asMesh } from "./__tests__/meshes";
 import { buildSurface } from "./surface";
 
 const surfaceSpec = (overrides: Partial<SurfaceSpec> = {}): SurfaceSpec => ({
@@ -22,8 +19,8 @@ const surfaceSpec = (overrides: Partial<SurfaceSpec> = {}): SurfaceSpec => ({
 });
 
 const partsOf = (graphic: ReturnType<typeof buildSurface>) => {
-  const [surface, line] = graphic.object.children as Mesh[];
-  return { surface, line: line as Mesh<InstancedBufferGeometry> };
+  const [surface, line] = graphic.object.children;
+  return { surface: asMesh(surface), line: asInstanced(line) };
 };
 
 const meshOf = (graphic: ReturnType<typeof buildSurface>) =>

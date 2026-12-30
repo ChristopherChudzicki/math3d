@@ -1,4 +1,3 @@
-import React from "react";
 import { expect, test } from "vitest";
 import { RENDERER_SETTING_ID } from "@/services/renderer/focusRendererSetting";
 import {

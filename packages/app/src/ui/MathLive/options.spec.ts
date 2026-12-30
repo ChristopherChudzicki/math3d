@@ -13,8 +13,7 @@ test("the parser applies every built-in function command a shortcut produces", (
         !!name &&
         // Operators, which the parser reads as words, not calls.
         !["and", "or", "not"].includes(name) &&
-        typeof (mathWithTransform as Record<string, unknown>)[name] ===
-          "function",
+        typeof mathWithTransform[name] === "function",
     );
   expect(functionNames).toContain("sin");
   expect(functionNames.filter((name) => !(name in FUNCTION_ARITY))).toEqual([]);

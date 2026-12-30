@@ -2,7 +2,6 @@ import { describe, expect, test, vi } from "vitest";
 import { NormalBlending } from "three/webgpu";
 import type { BufferAttribute } from "three/webgpu";
 import { TriangleMesh } from "./TriangleMesh";
-import type { MeshBuffers } from "./TriangleMesh";
 import type { MeshStyle } from "./meshMaterial";
 
 const style: MeshStyle = { shaded: true, zBias: 3, zIndex: 1 };
@@ -13,7 +12,7 @@ const fill = (
   triangles: number,
   { alpha = 1, given = style } = {},
 ) =>
-  mesh.fill(3 * triangles, 3 * triangles, given, (out: MeshBuffers) => {
+  mesh.fill(3 * triangles, 3 * triangles, given, (out) => {
     out.position.fill(1, 0, 9 * triangles);
     out.color.fill(alpha, 0, 12 * triangles);
     out.index.set(Array.from({ length: 3 * triangles }, (_, k) => k));

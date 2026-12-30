@@ -1,6 +1,6 @@
 import { classifyFailure, isApiError, useScene } from "@math3d/api";
 import { onlineManager } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import defaultScene from "@/store/scene/defaultScene";
@@ -90,23 +90,24 @@ const useSceneLoader = (sceneKey?: string): SceneLoad => {
   // absent. Restoring it (not just skipping the write) also keeps SPA
   // navigation correct: leaving a titled scene back home resets the tab instead
   // of stranding the previous scene's title.
-  const defaultTitle = useRef(
-    document.querySelector<HTMLMetaElement>('meta[name="default-title"]')
-      ?.content ?? document.title,
+  const [defaultTitle] = useState(
+    () =>
+      document.querySelector<HTMLMetaElement>('meta[name="default-title"]')
+        ?.content ?? document.title,
   );
 
   useEffect(() => {
     if (status === "not-found") {
-      document.title = sceneTabTitle("Scene not found", defaultTitle.current);
+      document.title = sceneTabTitle("Scene not found", defaultTitle);
       return;
     }
     // Shared with the Worker's edge <title> rewrite (sceneTitle.ts) so a
     // deep-linked scene shows the same tab title before and after app boot,
     // including the untitled case → the rich site default.
     document.title = data
-      ? sceneTabTitle(data.title ?? "", defaultTitle.current)
-      : defaultTitle.current;
-  }, [data, status]);
+      ? sceneTabTitle(data.title ?? "", defaultTitle)
+      : defaultTitle;
+  }, [data, status, defaultTitle]);
 
   const scene = sceneKey === undefined ? defaultScene : data;
 

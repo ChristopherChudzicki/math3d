@@ -40,7 +40,6 @@ const zUp = <C extends PerspectiveCamera | OrthographicCamera>(
 class MathBoxZoomControls extends OrbitControls {
   // Overrides an internal that @types/three doesn't declare; camera.spec.ts
   // pins it through the wheel handler.
-  // eslint-disable-next-line no-underscore-dangle
   _getZoomScale(): number {
     return 0.95 ** this.zoomSpeed;
   }

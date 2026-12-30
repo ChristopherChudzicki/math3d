@@ -17,7 +17,7 @@ describe("csrfMiddleware", () => {
   ): Request => {
     vi.stubGlobal("document", { cookie });
     const request = new Request("http://api.test/resource", { method });
-    csrfMiddleware.onRequest?.({
+    void csrfMiddleware.onRequest?.({
       request,
     } as unknown as MiddlewareCallbackParams);
     return request;

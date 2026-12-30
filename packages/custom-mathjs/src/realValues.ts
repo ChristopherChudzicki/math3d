@@ -45,8 +45,8 @@ const nearlyRealAsReal = (x: unknown): unknown =>
  * throw" tests in mathjs.spec.ts.
  */
 const realOnly =
-  <N extends (...args: number[]) => unknown>(
-    numbers: N,
+  (
+    numbers: (...args: number[]) => unknown,
     // `never[]`, so any mathjs function is assignable: its typings name
     // specific argument types.
     other: (...args: never[]) => unknown,
@@ -54,7 +54,7 @@ const realOnly =
   (...args: unknown[]): unknown => {
     const real = args.map(realValues);
     return real.every((a) => typeof a === "number")
-      ? numbers(...(real as number[]))
+      ? numbers(...real)
       : (other as (...a: unknown[]) => unknown)(...real);
   };
 

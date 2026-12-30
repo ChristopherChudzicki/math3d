@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { InstancedBufferGeometry, Mesh } from "three/webgpu";
 import type { GridSpec } from "@math3d/viewport-spec";
+import { asInstanced } from "./__tests__/meshes";
 import { buildGrid } from "./grid";
 
 const gridSpec: GridSpec = {
@@ -24,8 +24,7 @@ const gridSpec: GridSpec = {
 
 describe("buildGrid", () => {
   test("strokes a line across the plane at each value, spanning the other axis's range", () => {
-    const [line] = buildGrid(gridSpec, "oit").object
-      .children as Mesh<InstancedBufferGeometry>[];
+    const [line] = buildGrid(gridSpec, "oit").object.children.map(asInstanced);
     const { geometry } = line;
     const point = (name: string, i: number) => {
       const attribute = geometry.getAttribute(name);
@@ -65,7 +64,7 @@ describe("buildGrid", () => {
   });
 
   test("strokes in the grid's style", () => {
-    const [line] = buildGrid(gridSpec, "oit").object.children as Mesh[];
+    const [line] = buildGrid(gridSpec, "oit").object.children;
     const { color, width, zBias, zIndex } = line.userData.stroke;
     expect(color.toArray()).toEqual(gridSpec.color);
     expect({ width, zBias, zIndex }).toEqual({

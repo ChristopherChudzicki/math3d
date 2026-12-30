@@ -30,13 +30,13 @@ export default defineConfig({
         },
       },
       {
-        // Build-time plugin code runs in Node, not the browser, and needs
-        // none of the app's plugins.
+        // Build-time plugin code and the lint config run in Node, not the
+        // browser, and need none of the app's plugins.
         test: {
           name: "node",
           globals: true,
           environment: "node",
-          include: ["./vite-plugins/**/*.spec.ts"],
+          include: ["./vite-plugins/**/*.spec.ts", "./eslint.config.spec.ts"],
         },
       },
       "./vitest.worker.config.ts",

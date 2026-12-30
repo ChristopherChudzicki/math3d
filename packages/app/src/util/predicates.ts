@@ -11,7 +11,7 @@ export const assertNotNil: <T>(
   if (msg) {
     throw new Error(msg);
   }
-  throw new Error(`Value ${value} should not be nil.`);
+  throw new Error(`Value ${String(value)} should not be nil.`);
 };
 
 /**
@@ -26,5 +26,5 @@ export const assertInstanceOf: <C extends { new (...args: any[]): unknown }>(
   Class: C,
 ) => asserts value is InstanceType<C> = (value, Class) => {
   if (value instanceof Class) return;
-  throw new Error(`Expected value to be instanceof ${Class}`);
+  throw new Error(`Expected value to be instanceof ${Class.name}`);
 };

@@ -22,7 +22,7 @@ const useRenderer = (): {
       setRendererPreference(choice);
       // An explicit param outranks the preference, so it has to go.
       if (param === undefined) return;
-      setSearch({ renderer: undefined }, { replace: true });
+      void setSearch({ renderer: undefined }, { replace: true });
     },
     [param, setSearch],
   );
