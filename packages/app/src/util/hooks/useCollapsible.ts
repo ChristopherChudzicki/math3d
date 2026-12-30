@@ -39,7 +39,11 @@ const getMs = (duration: string): number => {
  */
 const useCollapsible = (
   isOpen: boolean,
-  refCb?: React.RefCallback<HTMLElement>,
+  /**
+   * Called once the element is fully open. Keep it stable: a new function while
+   * open replays the expansion.
+   */
+  onExpanded?: (el: HTMLElement) => void,
 ): React.RefCallback<HTMLElement> => {
   const elRef = useRef<HTMLElement>(undefined);
   const overflowY = useRef("");
@@ -107,8 +111,9 @@ const useCollapsible = (
     expandInterval.current = window.setTimeout(() => {
       el.style.height = "";
       el.style.overflowY = overflowY.current;
+      onExpanded?.(el);
     }, duration);
-  }, []);
+  }, [onExpanded]);
 
   useEffect(() => {
     if (!hasRendered) return;
@@ -124,9 +129,6 @@ const useCollapsible = (
   }, [hasRendered, isOpen, expand, collapse]);
 
   return (node) => {
-    if (refCb) {
-      refCb(node);
-    }
     if (!node) return;
     if (!isOpen && !hasRendered) {
       node.style.height = "0px";

@@ -43,6 +43,7 @@ type Props<T extends MIT> = {
   sideContent?: React.ReactNode;
   item: MathItem<T>;
   config: MathItemConfig<T>;
+  /** The object's fields. The first math field takes focus when it is added. */
   children?: React.ReactNode;
   childItem?: boolean;
 };
@@ -75,6 +76,7 @@ const ItemTemplate = <T extends MIT>({
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onMouseDown only keeps focus for the buttons inside */}
       <form
         data-testid={`settings-${item.id}`}
+        data-item-id={item.id}
         aria-label={`Settings for ${itemLabel(item)}`}
         className={classNames(styles.container, {
           [styles.childItem]: childItem,

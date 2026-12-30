@@ -5,6 +5,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useDispatch } from "react-redux";
 import { actions } from "@/store/scene/state/scene.slice";
 import { MAIN_FOLDER, SETTINGS_FOLDER } from "@/store/scene/state/util";
+import useKeyboardInset from "@/features/editor/virtualKeyboard/useKeyboardInset";
 import styles from "./ControlTabs.module.css";
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 const ControlTabs: React.FC<Props> = (props) => {
   const activeTab = useAppSelector((state) => state.scene.activeTabId);
   const dispatch = useDispatch();
+  const bottomInset = useKeyboardInset();
   const handleChange = useCallback(
     (newValue: string) => {
       dispatch(actions.setActiveTab({ id: newValue }));
@@ -42,7 +44,10 @@ const ControlTabs: React.FC<Props> = (props) => {
         value={MAIN_FOLDER}
         tabIndex={-1}
       >
-        <ScrollingYOverflowX className={styles.scrollingOverflow}>
+        <ScrollingYOverflowX
+          className={styles.scrollingOverflow}
+          bottomInset={bottomInset}
+        >
           {props.mainContent}
         </ScrollingYOverflowX>
       </Tabs.Panel>
@@ -51,7 +56,10 @@ const ControlTabs: React.FC<Props> = (props) => {
         value={SETTINGS_FOLDER}
         tabIndex={-1}
       >
-        <ScrollingYOverflowX className={styles.scrollingOverflow}>
+        <ScrollingYOverflowX
+          className={styles.scrollingOverflow}
+          bottomInset={bottomInset}
+        >
           {props.setupContent}
         </ScrollingYOverflowX>
       </Tabs.Panel>

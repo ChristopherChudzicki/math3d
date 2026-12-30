@@ -1,0 +1,5 @@
+/* Base UI moves focus once the exit transition ends, and keys typed before
+   then are lost. */
+.popup[data-ending-style] {
+  transition: none;
+}

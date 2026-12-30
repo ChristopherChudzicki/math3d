@@ -19,6 +19,7 @@ import type {
   OnDragCancel,
 } from "@/ui/dnd";
 import { useCollapsible } from "@/util/hooks";
+import { scrollFocusedFieldIntoView } from "@/util/scrollFieldIntoView";
 import invariant from "tiny-invariant";
 import MathItemUI from "@/features/editor/items/MathItem";
 import itemLabel from "@/store/scene/itemLabel";
@@ -70,7 +71,9 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
   const evaluated = useMathItemResults(mathScope, folder, EVALUATED_PROPS);
   const isOpen = !evaluated.isCollapsed;
   const hasEvaluated = evaluated.isCollapsed !== undefined;
-  const collapseRef = useCollapsible(isOpen);
+  // An object added to a collapsed folder takes focus while the folder is still
+  // opening, out of view.
+  const collapseRef = useCollapsible(isOpen, scrollFocusedFieldIntoView);
   // Collapsed contents keep their size, unseen, over the folder below. If they
   // took drops, an item dragged there would vanish into this folder.
   const noDrop = !isOpen;

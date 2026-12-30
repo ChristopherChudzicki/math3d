@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
-import { renderTestApp, screen, user, within } from "@/test_util";
+import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
 
 test("Add Object offers every addable type, in order", async () => {
   await renderTestApp("/");
@@ -47,4 +47,15 @@ test("Piecewise Function adds a Variable holding a two-piece cases", async () =>
       },
     },
   });
+});
+
+test("Escape closes the menu and returns to Add Object", async () => {
+  await renderTestApp("/");
+  const button = await screen.findByRole("button", { name: "Add Object" });
+  await user.click(button);
+  await screen.findByRole("menu");
+
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(button).toHaveFocus());
 });

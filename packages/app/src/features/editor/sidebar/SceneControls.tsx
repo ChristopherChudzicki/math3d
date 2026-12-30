@@ -1,7 +1,7 @@
 import React from "react";
 
 import MathItemsList from "@/features/editor/items/MathItemsList/MathItemsList";
-import AddObjectButton from "./AddObjectButton";
+import AddObjectButton from "@/features/editor/addObject/AddObjectButton";
 import ControlTabs from "./ControlTabs";
 import styles from "./SceneControls.module.css";
 

@@ -1,6 +1,9 @@
 .scrollable {
   height: 100%;
   overflow-y: auto;
+  /* The open math keyboard makes the page taller. Scrolling past the end of
+     this would scroll the page, and the header off the screen. */
+  overscroll-behavior-y: contain;
   margin-right: -100vw;
   padding-right: +100vw;
   pointer-events: none;
