@@ -41,7 +41,7 @@ test("Typing right after adding below an object replaces the default", async ({
   await page.goto(`/${await prepareScene(manyPoints(2).json())}`);
   await (await settingsOf(page, "A0")).field("Coordinates").click();
 
-  await addObject(page, "Vector", "Add object after A0");
+  await addObject(page, "Vector", "Add object after object 1, A0");
   await page.keyboard.type("[1,2,3]", { delay: 40 });
 
   const components = (await settingsOf(page, "Vector")).field("Components");

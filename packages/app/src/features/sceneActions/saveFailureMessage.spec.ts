@@ -25,14 +25,14 @@ const refusal = (...fields: [number, ...(string | number)[]][]) =>
 
 describe("saveFailureMessage", () => {
   test("names the refused field by its label in the editor", () => {
-    expect(saveFailureMessage(refusal([1, "opacity"]), items)).toBe(
+    expect(saveFailureMessage(refusal([1, "opacity"]), items, {})).toBe(
       "Couldn’t save. The math for Opacity in “Wind” has a critical error. Fix it, then save again.",
     );
   });
 
   test("names the first of several refused fields", () => {
     const error = refusal([0, "coords"], [1, "opacity"]);
-    expect(saveFailureMessage(error, items)).toBe(
+    expect(saveFailureMessage(error, items, {})).toBe(
       "Couldn’t save. The math for Coordinates in “Apex” has a critical error, and other fields do too. Fix them, then save again.",
     );
   });
@@ -43,33 +43,41 @@ describe("saveFailureMessage", () => {
       [0, "domain", "items", 1, "params", 0],
       [0, "colorExpr", "params", 0],
     ];
-    expect(saveFailureMessage(refusal(...parameter), items)).toBe(
+    expect(saveFailureMessage(refusal(...parameter), items, {})).toBe(
       "Couldn’t save. A parameter name in “Apex” has a critical error. Fix it, then save again.",
     );
     const error = refusal(...parameter, [1, "components"]);
-    expect(saveFailureMessage(error, items)).toBe(
+    expect(saveFailureMessage(error, items, {})).toBe(
       "Couldn’t save. A parameter name in “Apex” has a critical error, and other fields do too. Fix them, then save again.",
     );
   });
 
   test("names an item without a description by its type", () => {
     const unnamed = [makeItem(MIT.Point, { description: "" })];
-    expect(saveFailureMessage(refusal([0, "coords"]), unnamed)).toBe(
+    expect(saveFailureMessage(refusal([0, "coords"]), unnamed, {})).toBe(
       "Couldn’t save. The math for Coordinates in “Point” has a critical error. Fix it, then save again.",
+    );
+  });
+
+  test("gives the number of an object that has one", () => {
+    const [, wind] = items;
+    const error = refusal([1, "opacity"]);
+    expect(saveFailureMessage(error, items, { [wind.id]: 7 })).toBe(
+      "Couldn’t save. The math for Opacity in object 7 (“Wind”) has a critical error. Fix it, then save again.",
     );
   });
 
   test("says which axis, also when it is renamed", () => {
     const axis = makeItem(MIT.Axis, { description: "Time", axis: "z" });
-    expect(saveFailureMessage(refusal([0, "min"]), [axis])).toBe(
+    expect(saveFailureMessage(refusal([0, "min"]), [axis], {})).toBe(
       "Couldn’t save. The math for Min in “Time z” has a critical error. Fix it, then save again.",
     );
   });
 
   test("is the usual message for any other failure, or the one given", () => {
     const error = new ApiError(500, { detail: "boom" }, new Response());
-    expect(saveFailureMessage(error, items)).toBe(failureMessage(error));
+    expect(saveFailureMessage(error, items, {})).toBe(failureMessage(error));
     const otherwise = "Try again.";
-    expect(saveFailureMessage(error, items, { otherwise })).toBe(otherwise);
+    expect(saveFailureMessage(error, items, {}, { otherwise })).toBe(otherwise);
   });
 });

@@ -1,5 +1,7 @@
 import React from "react";
 import type { MathItem } from "@math3d/mathitem-configs";
+import { useAppSelector } from "@/store/hooks";
+import * as select from "@/store/scene/state/selectors";
 import AddObjectMenu from "./AddObjectMenu";
 import NewObjectMarker from "./NewObjectMarker";
 import placeLabel from "./placeLabel";
@@ -17,22 +19,25 @@ type Props = {
  * its menu is open. A pointer reaches the Add Object button easily; Tab
  * doesn't. The parent must be positioned.
  */
-const AddAfterItem: React.FC<Props> = ({ item, anchor }) => (
-  <>
-    <NewObjectMarker />
-    <AddObjectMenu
-      anchor={anchor}
-      trigger={
-        <button
-          type="button"
-          className={styles.button}
-          aria-label={`Add object ${placeLabel(item)}`}
-        >
-          + Add
-        </button>
-      }
-    />
-  </>
-);
+const AddAfterItem: React.FC<Props> = ({ item, anchor }) => {
+  const number = useAppSelector(select.itemNumber(item.id));
+  return (
+    <>
+      <NewObjectMarker />
+      <AddObjectMenu
+        anchor={anchor}
+        trigger={
+          <button
+            type="button"
+            className={styles.button}
+            aria-label={`Add object ${placeLabel(item, number)}`}
+          >
+            + Add
+          </button>
+        }
+      />
+    </>
+  );
+};
 
 export default AddAfterItem;

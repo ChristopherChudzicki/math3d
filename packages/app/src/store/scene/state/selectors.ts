@@ -6,7 +6,7 @@ import invariant from "tiny-invariant";
 import { shallowEqual } from "react-redux";
 import type { SceneState, Subtree } from "./interfaces";
 import * as utils from "./util";
-import { SETTINGS_FOLDER } from "./util";
+import { MAIN_FOLDER, SETTINGS_FOLDER } from "./util";
 
 const title: SelectorReturn<SceneState["title"]> = (state) => state.scene.title;
 
@@ -125,6 +125,22 @@ const dirty = (state: RootState) => state.scene.dirty;
 
 const itemOrder = (state: RootState) => state.scene.order;
 
+/**
+ * The number shown beside each object in Main, by id: its position, counted
+ * across folders. Folders and everything in Setup have none.
+ */
+const itemNumbers: SelectorReturn<Partial<Record<string, number>>> =
+  createSelector([itemOrder], (order) => {
+    const folderIds = order[MAIN_FOLDER] ?? [];
+    const ids = folderIds.flatMap((folderId) => order[folderId] ?? []);
+    return Object.fromEntries(ids.map((id, index) => [id, index + 1]));
+  });
+
+const itemNumber =
+  (id: string): SelectorReturn<number | undefined> =>
+  (state: RootState) =>
+    itemNumbers(state)[id];
+
 const isLegacy = (state: RootState) => state.scene.isLegacy;
 
 const graphicTreeOrder: SelectorReturn<Record<string, number>> = createSelector(
@@ -194,6 +210,8 @@ export {
   getItems,
   sceneInfo,
   isPermanent,
+  itemNumber,
+  itemNumbers,
   isLegacy,
   hasChildren,
   dirty,

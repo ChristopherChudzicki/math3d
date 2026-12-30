@@ -15,7 +15,9 @@ const BLANK_PART = { x: 250, y: 12 };
 
 test.describe("The add button on the selected object", () => {
   const addAfter = (page: Page, description: string) =>
-    page.getByRole("button", { name: `Add object after ${description}` });
+    page.getByRole("button", {
+      name: new RegExp(`^Add object after object \\d+, ${description}$`),
+    });
 
   test("shows only while it has focus or its menu is open", async ({
     page,
@@ -335,7 +337,7 @@ test.describe("On a phone", () => {
     await last.click({ position: { x: 20, y: 10 } });
 
     await expect(
-      page.getByRole("form", { name: "Settings for Folder" }),
+      page.getByRole("form", { name: "Folder", exact: true }),
     ).toHaveCount(2);
   });
 });

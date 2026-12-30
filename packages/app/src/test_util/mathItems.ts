@@ -3,10 +3,10 @@ import invariant from "tiny-invariant";
 import type { RootState } from "@/store/store";
 import { seedDb, makeItem } from "@math3d/mock-api";
 import { screen, within } from "@testing-library/react";
+import type { MatcherFunction } from "@testing-library/react";
 import user from "@testing-library/user-event";
 import { assertInstanceOf } from "@/util/predicates";
 import { APP_OWNED_PREFIX } from "@/store/scene/evaluation/axisHelpers";
-import itemLabel from "@/store/scene/itemLabel";
 import renderTestApp from "./renderTestApp";
 
 const addItem = async (itemTypeLabel: string): Promise<void> => {
@@ -17,11 +17,24 @@ const addItem = async (itemTypeLabel: string): Promise<void> => {
   await user.click(itemType);
 };
 
-const getItemByDescription = (description: string): HTMLElement =>
-  screen.getByLabelText(`Settings for ${description}`);
+const isDescription =
+  (description: string): MatcherFunction =>
+  (value, element) =>
+    element?.getAttribute("name") === "description" && value === description;
 
-const findItemByDescription = (description: string): Promise<HTMLElement> =>
-  screen.findByLabelText(`Settings for ${description}`);
+const formOf = (field: HTMLElement): HTMLElement => {
+  const form = field.closest("form");
+  invariant(form, "Expected the field to be in a form");
+  return form;
+};
+
+const getItemByDescription = (description: string): HTMLElement =>
+  formOf(screen.getByDisplayValue(isDescription(description)));
+
+const findItemByDescription = async (
+  description: string,
+): Promise<HTMLElement> =>
+  formOf(await screen.findByDisplayValue(isDescription(description)));
 
 const getItemByTestId = (id: string): HTMLElement =>
   screen.getByTestId(`settings-${id}`);
@@ -29,7 +42,7 @@ const findItemByTestId = (id: string): Promise<HTMLElement> =>
   screen.findByTestId(`settings-${id}`);
 
 const clickRemoveItem = async (itemElement: HTMLElement): Promise<void> => {
-  const remove = within(itemElement).getByLabelText("Remove Item");
+  const remove = within(itemElement).getByLabelText("Remove Object");
   await user.click(remove);
 };
 
@@ -50,7 +63,7 @@ const setupItemTest = async <T extends MathItemType>(
   const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
-  const form = await findItemByDescription(itemLabel(item));
+  const form = await findItemByTestId(item.id);
   invariant(
     form instanceof HTMLFormElement,
     "Expected item form to be an HTMLFormElement",

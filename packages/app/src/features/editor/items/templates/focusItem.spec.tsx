@@ -1,6 +1,10 @@
 import { expect, test } from "vitest";
-import { renderTestApp, screen, user, waitFor } from "@/test_util";
-import { addItem, getItemByTestId } from "@/test_util/mathItems";
+import { renderTestApp, user, waitFor } from "@/test_util";
+import {
+  addItem,
+  findItemByDescription,
+  getItemByTestId,
+} from "@/test_util/mathItems";
 
 const MAIN_FIELDS = [
   ["Point", "Coordinates"],
@@ -21,7 +25,7 @@ const MAIN_FIELDS = [
 
 test.each(MAIN_FIELDS)("adding a %s focuses its %s", async (label, field) => {
   const { store } = await renderTestApp("/");
-  await screen.findByLabelText("Settings for Explicit Surface");
+  await findItemByDescription("Explicit Surface");
 
   await addItem(label);
 
@@ -36,7 +40,7 @@ test.each(MAIN_FIELDS)("adding a %s focuses its %s", async (label, field) => {
 
 test("typing after adding a folder replaces its description", async () => {
   await renderTestApp("/");
-  await screen.findByLabelText("Settings for Explicit Surface");
+  await findItemByDescription("Explicit Surface");
   await addItem("Folder");
   await waitFor(() => expect(document.activeElement).toHaveValue("Folder"));
 

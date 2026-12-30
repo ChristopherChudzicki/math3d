@@ -230,6 +230,9 @@ const SceneActions: React.FC = () => {
   useEffect(() => {
     if (!dirty) toastFailedSave(null);
   }, [dirty, toastFailedSave]);
+  // Its text can have an object's number, which this may have changed.
+  const itemNumbers = useAppSelector(select.itemNumbers);
+  useEffect(() => toastFailedSave(null), [itemNumbers, toastFailedSave]);
   const loaded = useAppSelector((state) => state.scene.loaded);
   const sceneLoad = useAppSelector((state) => state.scene.loadCount);
   const routeKey = useRouteSceneKey() ?? null;
@@ -353,7 +356,9 @@ const SceneActions: React.FC = () => {
       // cache reports API failures.
       if (!isApiFailure(err)) Sentry.captureException(err);
       toastFailedSave(
-        saveFailureMessage(err, items, { otherwise: SAVE_FAILED }),
+        saveFailureMessage(err, items, select.itemNumbers(state), {
+          otherwise: SAVE_FAILED,
+        }),
       );
     } finally {
       setSaving(false);

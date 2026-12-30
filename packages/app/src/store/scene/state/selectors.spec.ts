@@ -1,8 +1,10 @@
 import { SceneBuilder } from "@math3d/mock-api";
-import { loadIntoStore } from "@/test_util/storeWithScene";
+import { loadIntoStore, storeWithScene } from "@/test_util/storeWithScene";
 import { test } from "vitest";
 import { getStore } from "@/store/store";
-import { graphicTreeOrder } from "./selectors";
+import type { AppStore } from "@/store/store";
+import { actions } from "./scene.slice";
+import { graphicTreeOrder, itemNumbers } from "./selectors";
 
 test("graphicTreeOrder returns expected values", () => {
   const scene = new SceneBuilder();
@@ -48,4 +50,48 @@ test("graphicTreeOrder returns expected values", () => {
     "8": ["F2_surfaceA", 11],
     "9": ["F2_surfaceB", 10],
   });
+});
+
+/** Each numbered item's description, in order of its number. */
+const numbered = (store: AppStore) => {
+  const state = store.getState();
+  return Object.entries(itemNumbers(state))
+    .sort(([, a = 0], [, b = 0]) => a - b)
+    .map(([id, n]) => [n, state.scene.items[id].properties.description]);
+};
+
+test("itemNumbers counts the objects in Main across folders, and nothing else", () => {
+  const scene = new SceneBuilder();
+  const f1 = scene.folder({ description: "F1", isCollapsed: "true" });
+  f1.point({ description: "A" });
+  f1.point({ description: "B" });
+  scene.folder({ description: "Empty" });
+  scene.folder({ description: "F2" }).point({ description: "C" });
+
+  expect(numbered(storeWithScene(scene))).toEqual([
+    [1, "A"],
+    [2, "B"],
+    [3, "C"],
+  ]);
+});
+
+test("itemNumbers follows a move to another folder", () => {
+  const scene = new SceneBuilder();
+  const f1 = scene.folder({ description: "F1" });
+  f1.point({ description: "A" }, "a");
+  f1.point({ description: "B" });
+  scene
+    .folder({ description: "F2" }, "f2")
+    .point({ description: "C" })
+    .point({ description: "D" });
+  const store = storeWithScene(scene);
+
+  store.dispatch(actions.move({ id: "a", newParent: "f2", newIndex: 1 }));
+
+  expect(numbered(store)).toEqual([
+    [1, "B"],
+    [2, "C"],
+    [3, "A"],
+    [4, "D"],
+  ]);
 });

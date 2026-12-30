@@ -172,7 +172,7 @@ test.each(permanentItems)(
 
 test.each(permanentItems)("Removing items", async ({ itemId }) => {
   await renderTestApp("/");
-  const removeBtnLabel = "Remove Item";
+  const removeBtnLabel = "Remove Object";
   within(await findItemByDescription("Explicit Surface")).getByRole("button", {
     name: removeBtnLabel,
   });
@@ -234,7 +234,7 @@ test.each([
   await renderTestApp(`/${scene.key}`);
   const folder = await findItemByDescription("Folder");
   const removeBtn = within(folder).getByRole<HTMLButtonElement>("button", {
-    name: "Remove Item",
+    name: "Remove Object",
   });
   expect(removeBtn.disabled).toBe(isRemoveDisabled);
 });

@@ -95,10 +95,15 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
   const headings = HEADINGS[mode];
   const copyRef = useRef<HTMLButtonElement>(null);
 
-  const describeFailure = (err: unknown) =>
-    saveFailureMessage(err, select.sceneInfo(store.getState()).items, {
-      action: mode === "share" ? "share" : "save",
-    });
+  const describeFailure = (err: unknown) => {
+    const state = store.getState();
+    return saveFailureMessage(
+      err,
+      select.sceneInfo(state).items,
+      select.itemNumbers(state),
+      { action: mode === "share" ? "share" : "save" },
+    );
+  };
 
   const publish = async (newTitle: string) => {
     const state = store.getState();

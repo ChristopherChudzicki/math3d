@@ -328,7 +328,7 @@ test("Escape puts a dragged item back", async ({ page }) => {
   expect(await getAllItemDescriptions(page)).toEqual(initialOrder);
 
   await source.hover();
-  await source.getByRole("button", { name: "Remove Item" }).click();
+  await source.getByRole("button", { name: "Remove Object" }).click();
   expect(await getAllItemDescriptions(page, 8)).toEqual(
     "F1 P1a F2 P2a P2b F3 P3a P3b".split(" "),
   );
@@ -418,7 +418,7 @@ test("An item can be deleted while the keyboard is dragging it", async ({
   await press(page, "ArrowDown");
   // `force` because the item's floating copy covers it, and takes the click.
   await getItem(page, "F2", "P1b")
-    .getByRole("button", { name: "Remove Item" })
+    .getByRole("button", { name: "Remove Object" })
     .click({ force: true });
   await press(page, "Escape");
   expect(await getAllItemDescriptions(page, 8)).toEqual(

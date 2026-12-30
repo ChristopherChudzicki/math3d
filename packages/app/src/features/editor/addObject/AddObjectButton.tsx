@@ -18,9 +18,10 @@ const AddObjectButton: React.FC<Props> = ({ className, loading }) => {
   const anchor = useRef<HTMLDivElement>(null);
   const setIsOpen = useSetIsAddMenuOpen();
   // The text, not the item, which changes on every frame as its slider plays.
-  const place = useAppSelector((state) =>
-    placeLabel(select.insertAfterItem(state)),
-  );
+  const place = useAppSelector((state) => {
+    const after = select.insertAfterItem(state);
+    return placeLabel(after, after && select.itemNumbers(state)[after.id]);
+  });
   const placeId = useId();
   return (
     <div ref={anchor} className={className}>

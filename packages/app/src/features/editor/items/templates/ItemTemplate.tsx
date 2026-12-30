@@ -15,7 +15,7 @@ import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
 import AddAfterItem from "@/features/editor/addObject/AddAfterItem";
-import itemLabel from "@/store/scene/itemLabel";
+import { itemFormName } from "@/store/scene/itemLabel";
 import { actions } from "@/store/scene/state/scene.slice";
 import * as select from "@/store/scene/state/selectors";
 import CloseButton from "./CloseButton";
@@ -71,6 +71,7 @@ const ItemTemplate = <T extends MIT>({
   }, [item.id, dispatch]);
   const sizer = useRef<HTMLDivElement>(null);
 
+  const number = useAppSelector(select.itemNumber(item.id));
   const permanent = useAppSelector(select.isPermanent(item.id));
   const addsAfter = useAppSelector(select.insertAfterId) === item.id;
 
@@ -83,7 +84,7 @@ const ItemTemplate = <T extends MIT>({
       <form
         data-testid={`settings-${item.id}`}
         data-item-id={item.id}
-        aria-label={`Settings for ${itemLabel(item)}`}
+        aria-label={itemFormName(item, number)}
         className={classNames(styles.container, {
           [styles.childItem]: childItem,
         })}
@@ -107,6 +108,12 @@ const ItemTemplate = <T extends MIT>({
           )}
         >
           {showAlignmentBar && <div className={styles["vertical-line"]} />}
+          {number !== undefined && (
+            // Hidden from screen readers, since the form's name has it.
+            <span className={styles.number} aria-hidden="true">
+              {number}
+            </span>
+          )}
           {sideContent}
           {isMathGraphic(item) && <ColorStatus item={item} />}
         </div>
@@ -134,7 +141,7 @@ const ItemTemplate = <T extends MIT>({
               [styles.hidden]: permanent,
             })}
             onClick={remove}
-            label="Remove Item"
+            label="Remove Object"
           />
         </div>
         <div

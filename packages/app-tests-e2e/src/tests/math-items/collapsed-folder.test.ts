@@ -20,7 +20,7 @@ test("Tab skips a collapsed folder's contents and returns to them once it opens"
   });
   const toggle = folder.root.getByRole("button", { name: "Folder contents" });
   const description = folder.field("Description");
-  const add = page.getByRole("button", { name: "Add object to F1" });
+  const add = page.getByRole("button", { name: "Add object to folder F1" });
 
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await description.focus();

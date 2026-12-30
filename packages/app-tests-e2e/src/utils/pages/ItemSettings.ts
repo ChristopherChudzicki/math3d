@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import invariant from "tiny-invariant";
-import { getByFieldLabel } from "@/utils/selectors";
+import { getByFieldLabel, getItemForm } from "@/utils/selectors";
 
 type FieldName = "description" | string;
 
@@ -42,13 +42,7 @@ class ItemSettings {
     page: Page,
     { id, description }: UniqueItemSettingsOpts,
   ): Promise<ItemSettings> {
-    let form: Locator;
-    if (id) {
-      form = page.getByTestId(`settings-${id}`);
-    } else {
-      invariant(description, "Either description or id must be provided");
-      form = page.getByRole("form", { name: `Settings for ${description}` });
-    }
+    const form = getItemForm(page, { id, description });
     await expect(form).toHaveCount(1);
     const testId = await form.evaluate((el) => el.dataset.testid);
     invariant(testId);

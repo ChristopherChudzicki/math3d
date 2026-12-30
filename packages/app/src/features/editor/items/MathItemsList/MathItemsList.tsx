@@ -22,7 +22,7 @@ import { useCollapsible } from "@/util/hooks";
 import { scrollFocusedFieldIntoView } from "@/util/scrollFieldIntoView";
 import invariant from "tiny-invariant";
 import MathItemUI from "@/features/editor/items/MathItem";
-import itemLabel from "@/store/scene/itemLabel";
+import { itemGroupName } from "@/store/scene/itemLabel";
 import * as select from "@/store/scene/state/selectors";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -77,6 +77,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
   // Collapsed contents keep their size, unseen, over the folder below. If they
   // took drops, an item dragged there would vanish into this folder.
   const noDrop = !isOpen;
+  const numbers = useAppSelector(select.itemNumbers);
   const itemIds = useMemo(() => items.map((item) => item.id), [items]);
   return (
     <>
@@ -106,7 +107,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
               <SortableItem
                 key={item.id}
                 id={item.id}
-                label={itemLabel(item)}
+                label={itemGroupName(item, numbers[item.id])}
                 disabled={permanent}
                 noDrop={noDrop}
                 type={ITEM}
@@ -236,7 +237,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               disabled={permanent}
               key={folderItem.id}
               id={folderItem.id}
-              label={itemLabel(folderItem)}
+              label={itemGroupName(folderItem)}
               type={FOLDER}
               draggingClassName={style.dragging}
             >
