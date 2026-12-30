@@ -102,6 +102,20 @@ const hasChildren =
     return order[id]?.length > 0;
   };
 
+/**
+ * What to focus once `id` is removed: the next item in its list, else the
+ * previous one, else the folder it is in.
+ */
+const focusAfterRemoving =
+  (id: string): SelectorReturn<string> =>
+  (state: RootState) => {
+    const { order } = state.scene;
+    const parentId = utils.getParent(order, id);
+    const siblings = order[parentId];
+    const index = siblings.indexOf(id);
+    return siblings[index + 1] ?? siblings[index - 1] ?? parentId;
+  };
+
 const getItems = createSelector(
   [mathItems, (_state: RootState, ids: string[]) => ids],
   (items, ids) =>
@@ -214,6 +228,7 @@ export {
   itemNumbers,
   isLegacy,
   hasChildren,
+  focusAfterRemoving,
   dirty,
   key,
   loadCount,

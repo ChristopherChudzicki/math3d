@@ -3,8 +3,9 @@ import {
   MathItemType as MIT,
 } from "@math3d/mathitem-configs";
 import { SceneBuilder, seedDb } from "@math3d/mock-api";
-import { renderTestApp, screen, user, within } from "@/test_util";
+import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
 import {
+  clickRemoveItem,
   findItemByTestId,
   getItemByTestId,
   setupItemTest,
@@ -59,6 +60,28 @@ test("Each object in Main shows its number", async () => {
 
   expect(within(await findItemByTestId("p1")).getByText("1")).toBeVisible();
   expect(within(getItemByTestId("p2")).getByText("2")).toBeVisible();
+});
+
+test.each([
+  { removed: "p1", focused: "Object 1, P2", which: "the next object" },
+  { removed: "p3", focused: "Object 2, P2", which: "the previous one" },
+  { removed: "only", focused: "Folder Single", which: "the folder" },
+])("Removing an object focuses $which", async ({ removed, focused }) => {
+  const scene = new SceneBuilder();
+  scene
+    .folder({ description: "Points" })
+    .point({ description: "P1" }, "p1")
+    .point({ description: "P2" }, "p2")
+    .point({ description: "P3" }, "p3");
+  scene.folder({ description: "Single" }).point({}, "only");
+  const { key } = await seedDb.withScene(scene.json());
+  await renderTestApp(`/${key}`);
+
+  await clickRemoveItem(await findItemByTestId(removed));
+
+  await waitFor(() =>
+    expect(document.activeElement).toHaveAccessibleName(focused),
+  );
 });
 
 test("Each built-in axis and grid form has its own name", async () => {

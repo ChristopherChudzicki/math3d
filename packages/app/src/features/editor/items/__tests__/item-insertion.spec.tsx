@@ -186,8 +186,11 @@ test.each(permanentItems)("Removing items", async ({ itemId }) => {
 });
 
 /** Space on a movable item picks it up, which renders a second copy. */
-const countCopiesAfterSpace = async (item: HTMLElement) => {
-  fireEvent.keyDown(item, { code: "Space" });
+const countCopiesAfterSpace = async (
+  item: HTMLElement,
+  init?: KeyboardEventInit,
+) => {
+  fireEvent.keyDown(item, { code: "Space", ...init });
   // The copy renders at once, but dnd-kit goes on updating state for a moment.
   // Outside `act`, those updates log a console error, which fails the test.
   await act(async () => {
@@ -203,6 +206,13 @@ test("Space picks up an item that can be moved", async () => {
   await renderTestApp("/");
   const surface = await findItemByDescription("Explicit Surface");
   expect(await countCopiesAfterSpace(surface)).toBe(2);
+});
+
+// A key held on Remove goes on repeating on the next item, which takes focus.
+test("A key held since before doesn't pick up an item", async () => {
+  await renderTestApp("/");
+  const surface = await findItemByDescription("Explicit Surface");
+  expect(await countCopiesAfterSpace(surface, { repeat: true })).toBe(1);
 });
 
 test.each(permanentItems)(

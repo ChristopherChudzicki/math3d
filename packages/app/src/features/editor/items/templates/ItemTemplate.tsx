@@ -7,7 +7,7 @@ import {
   WidgetType,
 } from "@math3d/mathitem-configs";
 import React, { useCallback, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 
 import * as u from "@/util/styles/utils.module.css";
 import ColorStatus from "@/features/editor/items/ColorStatus";
@@ -19,6 +19,7 @@ import { itemFormName } from "@/store/scene/itemLabel";
 import { actions } from "@/store/scene/state/scene.slice";
 import * as select from "@/store/scene/state/selectors";
 import CloseButton from "./CloseButton";
+import { focusItem } from "./focusItem";
 import styles from "./ItemTemplate.module.css";
 import SettingsPopover from "./SettingsPopover";
 
@@ -60,11 +61,22 @@ const ItemTemplate = <T extends MIT>({
   const onWidgetChange = useOnWidgetChange(item);
 
   const dispatch = useAppDispatch();
+  const store = useAppStore();
   const isActive = useAppSelector(select.isActive(item.id));
   const hasChildren = useAppSelector(select.hasChildren(item.id));
-  const remove = useCallback(() => {
-    dispatch(actions.remove({ id: item.id }));
-  }, [dispatch, item.id]);
+  const remove = useCallback(
+    (event: React.MouseEvent) => {
+      const nextId = select.focusAfterRemoving(item.id)(store.getState());
+      const isPointer = event.detail > 0;
+      dispatch(actions.remove({ id: item.id }));
+      // The focused button goes with its item, which would leave focus on the
+      // page body. Waits for the render, so that speech reads the next item's
+      // new number. A pointer's next click may be on the button that is now
+      // under it, so the list must not scroll.
+      queueMicrotask(() => focusItem(nextId, { preventScroll: isPointer }));
+    },
+    [dispatch, store, item.id],
+  );
 
   const selectItem = useCallback(() => {
     dispatch(actions.setActiveItem({ id: item.id }));

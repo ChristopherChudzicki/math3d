@@ -25,4 +25,12 @@ const focusMainField = (id: string): void => {
   scrollFieldIntoView(field);
 };
 
-export { focusMainField };
+/** Focuses the group around an item, which has its name. */
+const focusItem = (id: string, options?: FocusOptions): void => {
+  document
+    .querySelector(`form[data-item-id="${id}"]`)
+    ?.closest<HTMLElement>("[role=group]")
+    ?.focus(options);
+};
+
+export { focusItem, focusMainField };

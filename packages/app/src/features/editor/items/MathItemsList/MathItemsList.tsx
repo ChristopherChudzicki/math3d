@@ -112,6 +112,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
                 disabled={permanent}
                 noDrop={noDrop}
                 type={ITEM}
+                className={style.sortable}
                 draggingClassName={style.dragging}
               >
                 <MathItemUI item={item} />
@@ -242,6 +243,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               id={folderItem.id}
               label={itemGroupName(folderItem)}
               type={FOLDER}
+              className={style.sortable}
               draggingClassName={style.dragging}
             >
               <FolderWithContents
