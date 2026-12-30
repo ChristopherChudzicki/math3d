@@ -153,13 +153,14 @@ test('Shows "Reset" button when switch is computed', async () => {
 });
 
 test("Clicking reset enables the switch and keeps its value", async () => {
-  const { getReset, getValue, findToggle } = await setup("1<2");
+  const { getReset, findToggle, findUseExpr, findExpr } = await setup("1<2");
 
   await user.click(getReset(), { pointerEventsCheck: 0 });
   const toggle = await findToggle();
   expect(toggle).not.toHaveAttribute("aria-disabled", "true");
   expect(toggle).toHaveAttribute("aria-checked", "true");
-  expect(getValue()).toBe(true);
+  await user.click(await findUseExpr(), { pointerEventsCheck: 0 });
+  expect(await findExpr()).toHaveValue("true");
 });
 
 test('"Use Expression" and Reset hand keyboard focus to each other', async () => {

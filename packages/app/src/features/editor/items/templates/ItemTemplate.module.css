@@ -7,12 +7,7 @@
   /* The center column's width while the item is narrow (2px = side margins).
      100cqi resolves where it's used, against .sizer. */
   --narrow-center-width: calc(100cqi - 2px - var(--leftright-gutter-total));
-  /* Not `hidden`: tabbing out of a wide field scrolls a `hidden` box
-     sideways, and it stays scrolled, cutting off the labels. */
-  --center-overflow: clip;
-  /* Minimum for a form's own flexible column: 0 fits it to the narrow item;
-     `auto` lets its content widen the item. */
-  --center-column-min: 0px;
+  --center-overflow: hidden;
   background-color: var(--color-background);
   display: grid;
   grid-template-columns: var(--left-gutter-width) minmax(0, 1fr) var(
@@ -38,7 +33,6 @@
    restyle for it inside `:has()` when focus enters or leaves a shadow tree. */
 .container:has(math-field:focus-within) {
   --center-overflow: visible;
-  --center-column-min: auto;
   grid-template-columns:
     var(--left-gutter-width) minmax(
       auto,
@@ -62,8 +56,6 @@
 .description {
   /** Make description lighter so that mathfields draw more visual focus */
   color: var(--color-text-light);
-  /* Minus .field-widget-input's 2pt + 2pt inline margins. */
-  max-width: calc(100% - 4pt);
 }
 
 .grid-left-gutter {

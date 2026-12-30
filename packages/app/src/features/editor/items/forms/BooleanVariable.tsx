@@ -63,7 +63,6 @@ const Vector: MathItemForm<MIT.BooleanVariable> = ({ item }) => {
     <ItemTemplate item={item} config={config}>
       <div className={style.row}>
         <FieldWidget
-          className={style["name-container"]}
           widget={WidgetType.MathValue}
           label="Switch name"
           name="value"

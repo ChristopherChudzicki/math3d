@@ -1,23 +1,21 @@
 .form {
-  display: grid;
-  /* While the item is narrow, a content-sized column would grow to its longest
-     expression, past the clipped edge, taking the other rows' Reset buttons
-     with it. */
-  grid-template-columns: 125px minmax(var(--center-column-min), 1fr);
-  align-items: center;
   /* Room for Reset's focus ring inside the item's clipped edge. */
   padding-right: 4px;
 }
 
-.header {
-  grid-column: 1 / 3;
+.row {
+  display: flex;
+  align-items: center;
+}
+/* The control's flex item is FieldWidget's wrapper, which takes no class. */
+.row > :last-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .input-label {
+  flex: 0 0 125px;
+  box-sizing: border-box;
+  padding-right: 1em;
   text-align: end;
-  margin-right: 1em;
-  grid-column: 1 / 2;
-}
-.input {
-  grid-column: 2 / 3;
 }

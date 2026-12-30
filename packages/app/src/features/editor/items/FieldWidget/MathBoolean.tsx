@@ -1,10 +1,8 @@
 import classNames from "classnames";
-import React, { useCallback, useId, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import React, { useCallback, useId, useMemo, useState } from "react";
 import { Icon } from "@iconify/react/offline";
 import rotateCcw from "@iconify-icons/lucide/rotate-ccw";
 import Button from "@/ui/Button";
-import IconButton from "@/ui/IconButton";
 import Switch from "@/ui/Switch";
 import { Tooltip } from "@/ui/Tooltip";
 import type { OnMathFieldChange } from "@/ui/MathLive";
@@ -71,17 +69,9 @@ const MathBoolean: React.FC<
     [triggerChange],
   );
 
-  const modeButtonRef = useRef<HTMLButtonElement>(null);
-  // "Use Expression" and Reset replace each other, so the pressed one unmounts:
-  // without this, a keyboard user's focus would fall back to <body>.
-  const changeMode = (button: HTMLButtonElement, useExpression: boolean) => {
-    const hadFocus = document.activeElement === button;
-    flushSync(() => setShouldUseExpression(useExpression));
-    if (hadFocus) modeButtonRef.current?.focus();
-  };
-  const handleReset: React.MouseEventHandler<HTMLButtonElement> = (e) => {
-    triggerChange(String(result));
-    changeMode(e.currentTarget, false);
+  const toggleMode = () => {
+    if (shouldUseExpression) triggerChange(String(result));
+    setShouldUseExpression(!shouldUseExpression);
   };
   const [tooltipOpen, setTooltipOpen] = useState(false);
   // The open tooltip describes the switch itself; don't repeat its text.
@@ -136,33 +126,27 @@ const MathBoolean: React.FC<
           value={value}
         />
       )}
-      {shouldUseExpression ? (
-        <Tooltip.Root>
-          <Tooltip.Trigger
-            render={
-              <IconButton
-                ref={modeButtonRef}
-                label="Reset"
-                size="sm"
-                onClick={handleReset}
-              >
-                <Icon icon={rotateCcw} aria-hidden="true" />
-              </IconButton>
-            }
-          />
-          <Tooltip.Popup>Reset to a toggle switch</Tooltip.Popup>
-        </Tooltip.Root>
-      ) : (
-        <Button
-          variant="ghost"
-          size="sm"
-          ref={modeButtonRef}
-          onClick={(e) => changeMode(e.currentTarget, true)}
-          className={styles["detail-text"]}
-        >
-          Use Expression
-        </Button>
-      )}
+      {/* One button for both modes, so it keeps focus when pressed. */}
+      <Tooltip.Root disabled={!shouldUseExpression}>
+        <Tooltip.Trigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleMode}
+              aria-label={shouldUseExpression ? "Reset" : undefined}
+              className={styles["detail-text"]}
+            >
+              {shouldUseExpression ? (
+                <Icon icon={rotateCcw} fontSize="1.25rem" aria-hidden="true" />
+              ) : (
+                "Use Expression"
+              )}
+            </Button>
+          }
+        />
+        <Tooltip.Popup>Reset to a toggle switch</Tooltip.Popup>
+      </Tooltip.Root>
     </div>
   );
 };

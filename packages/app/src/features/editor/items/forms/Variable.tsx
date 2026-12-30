@@ -56,8 +56,6 @@ const Variable: MathItemForm<MIT.Variable> = ({ item }) => {
       <MathAssignment
         lhsWrapperClassName={styles.lhsWrapper}
         rhsWrapperClassName={styles.rhsWrapper}
-        lhsClassName={styles.field}
-        rhsClassName={styles.field}
         label={configProps.value.label}
         error={errors.value}
         name="value"

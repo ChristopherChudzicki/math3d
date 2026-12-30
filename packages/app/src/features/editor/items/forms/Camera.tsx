@@ -3,7 +3,7 @@ import {
   MathItemType as MIT,
 } from "@math3d/mathitem-configs";
 
-import React, { useId } from "react";
+import { useId } from "react";
 import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
@@ -45,7 +45,7 @@ const Camera: MathItemForm<MIT.Camera> = ({ item }) => {
             const elId = `${id}-${prop}`;
             const labelId = `${elId}-label`;
             return (
-              <React.Fragment key={prop}>
+              <div key={prop} className={styles.row}>
                 <label
                   id={labelId}
                   htmlFor={elId}
@@ -63,7 +63,7 @@ const Camera: MathItemForm<MIT.Camera> = ({ item }) => {
                   value={item.properties[prop]}
                   onChange={onWidgetChange}
                 />
-              </React.Fragment>
+              </div>
             );
           })}
         </div>
