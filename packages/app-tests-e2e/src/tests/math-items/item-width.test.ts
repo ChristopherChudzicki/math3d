@@ -117,7 +117,10 @@ test("A widened item narrows again when its field loses focus", async ({
     .toBe(narrow?.width);
 });
 
-test("A switch in a widened item toggles", async ({ page, prepareScene }) => {
+test("A switch with a long name stays in view, and toggles in the widened item", async ({
+  page,
+  prepareScene,
+}) => {
   const scene = new SceneBuilder();
   scene.folder().booleanVariable(
     {
@@ -133,8 +136,10 @@ test("A switch in a widened item toggles", async ({ page, prepareScene }) => {
   await page.goto(`/${key}`);
   const item = await new AppPage(page).getUniqueItemSettings({ id: "toggle" });
 
-  await widens(item, () => item.field("Switch name").click());
   const toggle = item.root.getByRole("switch");
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+
+  await widens(item, () => item.field("Switch name").click());
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -204,8 +209,7 @@ test("A Camera item with long fields shows Reset while narrow, and still widens"
   );
 
   const position = item.field("Position");
-  // The field's center, where Playwright clicks by default, is clipped.
-  await widens(item, () => position.click({ position: { x: 20, y: 15 } }));
+  await widens(item, () => position.click());
 
   await item.root.getByRole("button", { name: "Reset" }).click();
   await expect(position).toBeFocused();

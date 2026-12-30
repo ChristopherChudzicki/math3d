@@ -39,34 +39,32 @@ const Camera: MathItemForm<MIT.Camera> = ({ item }) => {
 
   return (
     <ItemTemplate item={item} config={configs[MIT.Camera]}>
-      <div>
-        <div className={styles.form}>
-          {propNames.map((prop) => {
-            const elId = `${id}-${prop}`;
-            const labelId = `${elId}-label`;
-            return (
-              <div key={prop} className={styles.row}>
-                <label
-                  id={labelId}
-                  htmlFor={elId}
-                  className={styles["input-label"]}
-                >
-                  {configProps[prop].label}
-                </label>
-                <FieldWidget
-                  aria-labelledby={labelId}
-                  widget={configProps[prop].widget}
-                  itemId={item.id}
-                  error={errors[prop]}
-                  name={configProps[prop].name}
-                  label={configProps[prop].label}
-                  value={item.properties[prop]}
-                  onChange={onWidgetChange}
-                />
-              </div>
-            );
-          })}
-        </div>
+      <div className={styles.form}>
+        {propNames.map((prop) => {
+          const elId = `${id}-${prop}`;
+          const labelId = `${elId}-label`;
+          return (
+            <div key={prop} className={styles.row}>
+              <label
+                id={labelId}
+                htmlFor={elId}
+                className={styles["input-label"]}
+              >
+                {configProps[prop].label}
+              </label>
+              <FieldWidget
+                aria-labelledby={labelId}
+                widget={configProps[prop].widget}
+                itemId={item.id}
+                error={errors[prop]}
+                name={configProps[prop].name}
+                label={configProps[prop].label}
+                value={item.properties[prop]}
+                onChange={onWidgetChange}
+              />
+            </div>
+          );
+        })}
       </div>
     </ItemTemplate>
   );
