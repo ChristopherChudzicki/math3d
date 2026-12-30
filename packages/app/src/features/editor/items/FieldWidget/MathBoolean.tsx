@@ -3,6 +3,7 @@ import React, { useCallback, useId, useMemo, useState } from "react";
 import { Icon } from "@iconify/react/offline";
 import rotateCcw from "@iconify-icons/lucide/rotate-ccw";
 import Button from "@/ui/Button";
+import { iconButtonClassName } from "@/ui/IconButton/IconButton";
 import Switch from "@/ui/Switch";
 import { Tooltip } from "@/ui/Tooltip";
 import type { OnMathFieldChange } from "@/ui/MathLive";
@@ -135,10 +136,14 @@ const MathBoolean: React.FC<
               size="sm"
               onClick={toggleMode}
               aria-label={shouldUseExpression ? "Reset" : undefined}
-              className={styles["detail-text"]}
+              className={
+                shouldUseExpression
+                  ? iconButtonClassName("sm")
+                  : styles["detail-text"]
+              }
             >
               {shouldUseExpression ? (
-                <Icon icon={rotateCcw} fontSize="1.25rem" aria-hidden="true" />
+                <Icon icon={rotateCcw} aria-hidden="true" />
               ) : (
                 "Use Expression"
               )}
