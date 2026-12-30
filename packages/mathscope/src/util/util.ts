@@ -13,7 +13,7 @@ const assertIsAssignmentNode: <N extends AnonMathNode>(
 
 const assertIsError: (err: unknown) => asserts err is Error = (err) => {
   if (err instanceof Error) return;
-  throw new Error(`${err} should be an Error instance.`);
+  throw new Error(`${String(err)} should be an Error instance.`);
 };
 
 /**

@@ -33,7 +33,7 @@ export default defineConfig(
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
-      eslintReact.configs["recommended-typescript"],
+      eslintReact.configs["recommended-type-checked"],
     ],
     languageOptions: {
       // Each file is typed by the nearest tsconfig.json that includes it.
@@ -80,6 +80,16 @@ export default defineConfig(
         "parent",
         "top",
         "find",
+        "open",
+        "close",
+        "focus",
+        "blur",
+        "scroll",
+        "stop",
+        "print",
+        "history",
+        "location",
+        "confirm",
       ],
       eqeqeq: ["error", "always", { null: "ignore" }],
       "array-callback-return": "error",
@@ -88,6 +98,11 @@ export default defineConfig(
       "no-template-curly-in-string": "error",
       "no-unreachable-loop": "error",
       "@typescript-eslint/no-shadow": "error",
+      // The default order compares numbers as text: 10 before 9.
+      "@typescript-eslint/require-array-sort-compare": [
+        "error",
+        { ignoreStringArrays: true },
+      ],
       // A switch on a union handles every member or has a default.
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
@@ -157,6 +172,7 @@ export default defineConfig(
           ],
         },
       ],
+      "jsx-a11y/no-aria-hidden-on-focusable": "error",
       // The strict preset has options for this rule but leaves it off.
       "jsx-a11y/control-has-associated-label": [
         "error",
@@ -172,6 +188,7 @@ export default defineConfig(
       // A button without a type submits the form it is in.
       "@eslint-react/dom-no-missing-button-type": "error",
       "@eslint-react/no-unstable-context-value": "error",
+      "@eslint-react/no-duplicate-key": "error",
       "@eslint-react/use-state": ["error", { enforceSetterName: false }],
       // React's own versions of these two; @eslint-react has copies.
       "react-hooks/rules-of-hooks": "error",
@@ -196,6 +213,20 @@ export default defineConfig(
         { ignoreArrowShorthand: true, ignoreVoidReturningFunctions: true },
       ],
 
+      // A value that may be undefined prints as "undefined", in a URL say.
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        {
+          allowNumber: true,
+          allowBoolean: true,
+          allowNever: true,
+          // These default to true.
+          allowNullish: false,
+          allowAny: false,
+          allowRegExp: false,
+        },
+      ],
+
       // Off: satisfying these makes the code worse.
       // Index lookups are typed as always present, so it reports the guards on
       // them.
@@ -208,9 +239,6 @@ export default defineConfig(
       // Off: in this codebase these report correct code.
       // Math.js functions, and methods passed to `expect`.
       "@typescript-eslint/unbound-method": "off",
-      // Numbers, and values printed in error messages. no-base-to-string catches
-      // an object printed as "[object Object]".
-      "@typescript-eslint/restrict-template-expressions": "off",
       // Types that check two lists agree have redundant members while they do.
       // Autofix would delete the check (`WorkerRouteMismatch` in the app).
       "@typescript-eslint/no-duplicate-type-constituents": "off",
@@ -232,8 +260,8 @@ export default defineConfig(
     },
   },
   {
-    // `any` from matchers, parsed JSON and lines under @ts-expect-error: a
-    // wrong shape fails the test that reads it.
+    // `any` from matchers, parsed JSON and lines under @ts-expect-error, and
+    // optional values in expected text: a wrong one fails the test.
     files: ["**/*.spec.ts", "**/*.spec.tsx", "**/*.test.ts"],
     rules: {
       "@typescript-eslint/no-unsafe-argument": "off",
@@ -241,6 +269,7 @@ export default defineConfig(
       "@typescript-eslint/no-unsafe-call": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
       "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/restrict-template-expressions": "off",
     },
   },
   {

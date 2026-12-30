@@ -198,7 +198,9 @@ const test = base.extend<Fixtures, WorkerFixtures>({
       });
       const create: Fixtures["prepareScene"] = async (s, opts) => {
         const { allowCleanup404 = false } = opts ?? {};
-        const title = cookies ? s.title : `${TEST_SCENE_PREFIX} ${s.title}`;
+        const title = cookies
+          ? s.title
+          : `${TEST_SCENE_PREFIX} ${s.title ?? "Untitled"}`;
         // The result is cast to a concrete shape to break an openapi-fetch +
         // tsc inference loop: returning `data.key` from this `Promise<string>`
         // -typed fixture feeds the contextual return type back into the generic

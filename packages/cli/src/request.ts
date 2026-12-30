@@ -10,6 +10,6 @@ export const request: typeof fetch = (input, init) =>
     ) as NodeJS.ErrnoException;
     const url = input instanceof Request ? input.url : input;
     throw new UnreachableError(
-      `Could not reach ${url}: ${cause.message || cause.code}`,
+      `Could not reach ${url}: ${cause.message || cause.code || "unknown error"}`,
     );
   });

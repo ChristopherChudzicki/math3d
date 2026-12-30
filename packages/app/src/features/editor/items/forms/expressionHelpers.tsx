@@ -204,11 +204,13 @@ const useExpressionsAndParameters = (
   const onWidgetChange = useOnWidgetChange(item);
 
   const functions: ParseableObjs["function"][] = useMemo(() => {
-    const properties = item.properties as unknown as Record<string, Parseable>;
+    const properties = item.properties as unknown as Partial<
+      Record<string, Parseable>
+    >;
     return exprNames.map((name) => {
       const expr = properties[name];
       invariant(
-        typeof expr !== "string" && expr.type === "function",
+        typeof expr === "object" && expr.type === "function",
         "Expected type: function",
       );
       return expr;

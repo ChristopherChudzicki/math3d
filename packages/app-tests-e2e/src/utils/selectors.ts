@@ -10,10 +10,10 @@ const getItemForm = (
   page: Page,
   { description, id }: GetItemFormOpts,
 ): Locator => {
-  invariant(description || id, "Either description or id must be provided");
   if (id) {
     return page.getByTestId(`settings-${id}`);
   }
+  invariant(description, "Either description or id must be provided");
   return page.locator(`css=form[aria-label="Settings for ${description}"]`);
 };
 

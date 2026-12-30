@@ -42,12 +42,13 @@ class ItemSettings {
     page: Page,
     { id, description }: UniqueItemSettingsOpts,
   ): Promise<ItemSettings> {
-    invariant(description || id, "Either description or id must be provided");
-    const form = id
-      ? page.getByTestId(`settings-${id}`)
-      : page.getByRole("form", {
-          name: `Settings for ${description}`,
-        });
+    let form: Locator;
+    if (id) {
+      form = page.getByTestId(`settings-${id}`);
+    } else {
+      invariant(description, "Either description or id must be provided");
+      form = page.getByRole("form", { name: `Settings for ${description}` });
+    }
     await expect(form).toHaveCount(1);
     const testId = await form.evaluate((el) => el.dataset.testid);
     invariant(testId);

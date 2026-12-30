@@ -216,4 +216,4 @@ Troubleshooting:
 - Backend tests: `*_test.py`
 - CSS Modules: `Component.module.css`
 - Lint is strict: `max-warnings=0`
-- ESLint uses its plugins' recommended presets, and typescript-eslint's and jsx-a11y's strict ones; `packages/eslint-config/index.js` gives the reason for each rule turned off. `packages/app/eslint.config.spec.ts` checks that the app's import rules still reject what they should
+- ESLint extends presets (the strict ones for typescript-eslint and jsx-a11y) and adds rules of our own, such as the import rules; `packages/eslint-config/index.js` gives the reason for each rule turned off. `packages/app/eslint.config.spec.ts` checks that the app's import rules still reject what they should

@@ -5,7 +5,9 @@ const scc = (roots: string[], edges: Record<string, string[]>) =>
   stronglyConnectedComponents(roots, (node) => edges[node] ?? []);
 
 const sorted = (components: string[][]) =>
-  components.map((component) => [...component].sort()).sort();
+  components
+    .map((component) => [...component].sort())
+    .sort((a, b) => a.join().localeCompare(b.join()));
 
 describe("stronglyConnectedComponents", () => {
   it("puts each node of an acyclic graph after everything that leads to it", () => {

@@ -237,7 +237,7 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
     >
       {children}
       <DragOverlay dropAnimation={dropAnimationConfig}>
-        {activeItemId && renderActive(activeItemId)}
+        {activeItemId === null ? null : renderActive(activeItemId)}
       </DragOverlay>
     </DndContext>
   );

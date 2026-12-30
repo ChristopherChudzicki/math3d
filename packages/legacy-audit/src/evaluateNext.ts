@@ -13,6 +13,7 @@ import { resetSampleFault } from "@math3d/validators";
 import {
   ClampedError,
   MathItemType,
+  type PropertyConfig,
   WidgetType,
   mathItemConfigs,
   type MathItemPatch,
@@ -113,7 +114,7 @@ const getIdentifiedExpressions = (items: MathItemPatch[]) =>
   items.flatMap((item) => {
     const config = mathItemConfigs[item.type];
     const properties = item.properties as Record<string, Parseable>;
-    return Object.values(config.properties)
+    return (Object.values(config.properties) as PropertyConfig<string>[])
       .filter((prop) => MATH_WIDGETS.has(prop.widget))
       .filter((prop) => properties[prop.name] != null)
       .map((prop) => {
@@ -128,7 +129,7 @@ const getIdentifiedExpressions = (items: MathItemPatch[]) =>
           id: `${item.id}-${prop.name}`,
           parseable: {
             ...parseableObj,
-            validate: wrapValidate(prop.validate as ParseValidate),
+            validate: wrapValidate(prop.validate),
           },
         };
       });
