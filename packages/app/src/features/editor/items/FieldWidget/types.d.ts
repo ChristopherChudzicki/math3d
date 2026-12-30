@@ -8,7 +8,6 @@ interface IWidgetProps<V extends Parseable = string> {
   itemId?: string;
   name: string;
   label: string;
-  placeholder?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;

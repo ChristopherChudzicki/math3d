@@ -90,14 +90,7 @@ const expectDescriptions = (mf: Locator, patterns: RegExp[]) =>
 const expectError = (mf: Locator) => expect(mf).toHaveClass(/has-error/);
 const expectNoError = (mf: Locator) => expect(mf).not.toHaveClass(/has-error/);
 
-/**
- * What a math field shows: its math, or its placeholder. The field's own text
- * also has its name for screen readers.
- */
-const contentOf = (mf: Locator) => mf.locator("[part=content]");
-
 export {
-  contentOf,
   descriptionsOf,
   expectDescriptions,
   expectError,

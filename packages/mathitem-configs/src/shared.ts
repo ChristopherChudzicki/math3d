@@ -249,6 +249,12 @@ const zIndex: PropertyConfig<"zIndex", number> = {
   validate: validators.real,
 };
 
+/**
+ * Stored values still order the drawing, but no item lists this in
+ * `settingsProperties`: translucent items blend the same in any order (except
+ * in browsers that can't blend them so), and `zBias` can also put one of two
+ * coincident items on top.
+ */
 const zOrder: PropertyConfig<"zOrder", number | undefined> = {
   name: "zOrder",
   label: "Z-Order",
@@ -257,11 +263,6 @@ const zOrder: PropertyConfig<"zOrder", number | undefined> = {
     if (v === undefined) return undefined;
     return validators.real(v);
   },
-  description: `Browser limitations mean transparency won't always look correct
-from all directions, particularly for surfaces. You will be able to see objects
-drawn first through objects drawn last. Higher values are drawn last. By default,
-more opaque objects are drawn first; among equally opaque ones, surfaces are
-drawn last, then ties are broken by position in folders.`,
 };
 
 const start: PropertyConfig<"start", boolean> = {

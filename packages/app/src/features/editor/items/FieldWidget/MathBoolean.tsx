@@ -32,12 +32,10 @@ const MathBoolean: React.FC<
     className,
     itemId,
     ref,
-    placeholder,
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
     ...others
   } = props;
-  invariant(!placeholder, "placeholder not supported by MathBoolean");
   invariant(itemId);
   const computedNoteId = useId();
   const [shouldUseExpression, setShouldUseExpression] = useState(
