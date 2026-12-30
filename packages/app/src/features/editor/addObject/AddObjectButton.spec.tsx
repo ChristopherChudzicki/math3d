@@ -1,31 +1,65 @@
 import { assert, expect, test } from "vitest";
-import { MathItemType as MIT } from "@math3d/mathitem-configs";
+import { addableTypes, MathItemType as MIT } from "@math3d/mathitem-configs";
 import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
+import { entries } from "./entries";
 
-test("Add Object offers every addable type, in order", async () => {
+const openMenu = async () => {
   await renderTestApp("/");
   await user.click(await screen.findByRole("button", { name: "Add Object" }));
-  const menu = await screen.findByRole("menu", { name: "Add Object" });
-  expect(
-    within(menu)
-      .getAllByRole("menuitem")
-      .map((el) => el.textContent),
-  ).toEqual([
-    "Point",
-    "Line",
-    "Vector",
-    "Parametric Curve",
-    "Parametric Surface",
-    "Explicit Surface",
-    "Explicit Surface (Polar)",
-    "Implicit Surface",
-    "Vector Field",
-    "Variable or Function",
-    "Piecewise Function",
-    "Variable Slider",
-    "Toggle Switch",
+  return screen.findByRole("menu", { name: "Add Object" });
+};
+
+const GROUPS = [
+  {
+    heading: "Points and curves",
+    items: [
+      ["Point", ""],
+      ["Line", ""],
+      ["Vector", ""],
+      ["Parametric Curve", "\\vec{r}(t)"],
+    ],
+  },
+  {
+    heading: "Surfaces and fields",
+    items: [
+      ["Explicit Surface", "z=f(x,y)"],
+      ["Explicit Surface (Polar)", "z=f(r,\\theta)"],
+      ["Implicit Surface", "f(x,y,z)=g(x,y,z)"],
+      ["Parametric Surface", "\\vec{r}(u,v)"],
+      ["Vector Field", "\\vec{F}(x,y,z)"],
+    ],
+  },
+  {
+    heading: "Definitions",
+    items: [
+      ["Variable or Function", "f(x)=x^2"],
+      ["Piecewise Function", ""],
+      ["Variable Slider", ""],
+      ["Toggle Switch", ""],
+    ],
+  },
+];
+
+test("Add Object groups the types, each described by its equation", async () => {
+  const menu = await openMenu();
+
+  GROUPS.forEach(({ heading, items }) => {
+    const group = within(menu).getByRole("group", { name: heading });
+    const found = within(group).getAllByRole("menuitem");
+    expect(found).toHaveLength(items.length);
+    items.forEach(([name, equation], i) => {
+      expect(found[i]).toHaveAccessibleName(name);
+      expect(found[i]).toHaveAccessibleDescription(equation);
+    });
+  });
+  expect(within(menu).getAllByRole("menuitem").at(-1)).toHaveAccessibleName(
     "Folder",
-  ]);
+  );
+});
+
+test("Every addable type is in the menu", () => {
+  const types = entries.map(({ payload }) => payload.type);
+  expect(addableTypes.filter((type) => !types.includes(type))).toEqual([]);
 });
 
 test("Piecewise Function adds a Variable holding a two-piece cases", async () => {

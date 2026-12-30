@@ -106,8 +106,50 @@ test.describe("The add button on the selected object", () => {
     await expect(page.getByRole("menu")).toBeVisible();
   });
 
+  // React passes presses on the menu, and around it, to the object it belongs to.
+  ["the scene", "the menu"].forEach((place) => {
+    test(`doesn't let a drag on ${place} move the object`, async ({
+      page,
+      prepareScene,
+    }) => {
+      await page.goto(`/${await prepareScene(manyPoints(4).json())}`);
+      await (await settingsOf(page, "A0")).field("Description").click();
+      await addAfter(page, "A0").click();
+      const heading = page.getByText("Points and curves");
+      const start = await box(heading);
+      const x = place === "the menu" ? start.x + 20 : 1000;
+
+      await page.mouse.move(x, start.y + 5);
+      await page.mouse.down();
+      // Longer than a drag's delay.
+      await page.waitForTimeout(300);
+      await page.mouse.move(x, start.y + 200, { steps: 10 });
+      await page.mouse.up();
+
+      await expect(
+        page.getByRole("tabpanel", { name: "Main" }).getByLabel("Description"),
+      ).toHaveText(["Folder", "A0", "A1", "A2", "A3"]);
+    });
+  });
+
+  test("ignores the second press of a double-click on the object", async ({
+    page,
+    prepareScene,
+  }) => {
+    await page.goto(`/${await prepareScene(manyPoints(2).json())}`);
+    const { root } = await settingsOf(page, "A0");
+    const { width, height } = await box(root);
+
+    // The first press selects the object, which puts the button here.
+    await root.dblclick({ position: { x: width / 2, y: height - 4 } });
+
+    await expect(addAfter(page, "A0")).toBeVisible();
+    await expect(page.getByRole("menu")).toBeHidden();
+  });
+
   [
     { name: "halfway down the list", width: 1280, height: 800 },
+    { name: "in a short window", width: 1280, height: 600 },
     { name: "on a phone", width: 390, height: 844 },
   ].forEach(({ name, width, height }) => {
     test(`opens a menu that fits the window, ${name}`, async ({

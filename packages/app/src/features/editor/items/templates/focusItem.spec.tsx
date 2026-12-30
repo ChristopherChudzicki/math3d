@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { renderTestApp, screen, user, waitFor } from "@/test_util";
 import { addItem, getItemByTestId } from "@/test_util/mathItems";
-import entries from "@/features/editor/addObject/entries";
+import { entries } from "@/features/editor/addObject/entries";
 
 const MAIN_FIELDS = [
   ["Point", "Coordinates"],

@@ -1,10 +1,42 @@
-import React, { useRef } from "react";
+import React, { useId, useRef } from "react";
 import { Menu } from "@/ui/Menu";
 import { useAppDispatch, useAppStore } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
+import type { NewItem } from "@/store/scene/state/scene.slice";
+import TypesetMath from "@/ui/MathLive/TypesetMath";
 import { focusMainField } from "@/features/editor/items/templates/focusItem";
-import entries from "./entries";
+import { folder, groups } from "./entries";
+import type { Entry } from "./entries";
 import styles from "./AddObjectMenu.module.css";
+
+type EntryItemProps = {
+  entry: Entry;
+  onChoose: (item: NewItem) => void;
+};
+
+/** A type's label and equation. The equation describes it, and isn't its name. */
+const EntryItem: React.FC<EntryItemProps> = ({ entry, onChoose }) => {
+  const { label, payload, equation } = entry;
+  const labelId = useId();
+  const equationId = useId();
+  return (
+    <Menu.Item
+      className={styles.item}
+      aria-labelledby={labelId}
+      aria-describedby={equation && equationId}
+      onClick={() => onChoose(payload)}
+    >
+      <span className={styles.entry}>
+        <span id={labelId}>{label}</span>
+        {equation && (
+          <span id={equationId} className={styles.equation}>
+            <TypesetMath latex={equation} />
+          </span>
+        )}
+      </span>
+    </Menu.Item>
+  );
+};
 
 type Props = {
   trigger: React.ReactElement;
@@ -43,6 +75,11 @@ const AddObjectMenu: React.FC<Props> = ({
     return false;
   };
 
+  const add = (item: NewItem) => {
+    dispatch(actions.addNewItem({ ...item, at }));
+    addedId.current = store.getState().scene.activeItemId;
+  };
+
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -64,17 +101,16 @@ const AddObjectMenu: React.FC<Props> = ({
         className={styles.popup}
         finalFocus={finalFocus}
       >
-        {entries.map(({ label, payload }) => (
-          <Menu.Item
-            key={label}
-            onClick={() => {
-              dispatch(actions.addNewItem({ ...payload, at }));
-              addedId.current = store.getState().scene.activeItemId;
-            }}
-          >
-            {label}
-          </Menu.Item>
+        {groups.map(({ heading, entries }) => (
+          <Menu.Group key={heading}>
+            <Menu.GroupLabel>{heading}</Menu.GroupLabel>
+            {entries.map((entry) => (
+              <EntryItem key={entry.label} entry={entry} onChoose={add} />
+            ))}
+          </Menu.Group>
         ))}
+        <Menu.Separator />
+        <EntryItem entry={folder} onChoose={add} />
       </Menu.Popup>
     </Menu.Root>
   );

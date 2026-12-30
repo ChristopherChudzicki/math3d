@@ -3,3 +3,23 @@
 .popup[data-ending-style] {
   transition: none;
 }
+
+/* Tighter than other menus', so that all the types fit in a short window. */
+.popup .item {
+  padding-block: 0.375rem;
+}
+
+/* The same columns in every item, so the equations share a left edge. Fixed,
+   because the equations are drawn after the menu is placed, and widening it
+   then could push it out of the window. */
+.entry {
+  display: grid;
+  grid-template-columns: 11.5rem 10rem;
+  align-items: center;
+}
+
+.equation {
+  color: var(--color-text-light);
+  /* The math font looks smaller than the text font at the same size. */
+  font-size: 1.1em;
+}
