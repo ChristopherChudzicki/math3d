@@ -16,6 +16,7 @@ import {
 import { navigateTo } from "@/test_util/routerTesting";
 import invariant from "tiny-invariant";
 import * as Sentry from "@sentry/react";
+import { stubKnotLoaderSupport } from "@/test_util/knotLoaderSupport";
 import expectToast from "@/test_util/expectToast";
 import sceneSlice from "@/store/scene/state/scene.slice";
 
@@ -212,6 +213,7 @@ test("a network failure shows the unreachable card", async () => {
 });
 
 test("a 404 shows the not-found card at the same URL", async () => {
+  stubKnotLoaderSupport();
   const { location } = await renderTestApp("/nonexistent-scene-key");
 
   expect(
@@ -225,6 +227,7 @@ test("a 404 shows the not-found card at the same URL", async () => {
   );
   // The empty scene behind the card is decoration, so it has no name.
   expect(screen.queryByRole("img")).toBeNull();
+  expect(screen.queryByRole("progressbar")).toBeNull();
   expect(Sentry.captureException).not.toHaveBeenCalled();
 });
 

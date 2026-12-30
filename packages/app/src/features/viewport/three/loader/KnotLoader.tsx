@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useRouteSceneKey } from "@/services/navigation/urlState";
 import fade from "@/ui/delayedFadeIn.module.css";
 import type { Rgb } from "./knotAnimation";
 import type { LoadStage } from "./knotProgress";
@@ -8,8 +9,11 @@ const SIZE = 200;
 /** The disc behind the knot; its shades blend from this color toward the ink. */
 const BACKGROUND: Rgb = [255, 255, 255];
 const FADE_MS = 200;
-/** Longer than the default scene takes to draw on a fast computer. */
-const SHOW_DELAY = "400ms";
+/**
+ * The home page's delay before the knot shows. Its scene isn't fetched, and a
+ * fast computer draws it in about 330 ms, so a shorter one would flash the knot.
+ */
+const HOME_SHOW_DELAY = "400ms";
 
 const CONTAINER_STYLE: React.CSSProperties = {
   position: "absolute",
@@ -59,6 +63,7 @@ type Props = {
 const KnotLoader: React.FC<Props> = ({ rendererLoaded, done }) => {
   const host = useRef<HTMLDivElement>(null);
   const worker = useRef<Worker | null>(null);
+  const isHome = useRouteSceneKey() === undefined;
   const [gone, setGone] = useState(false);
   const [failed, setFailed] = useState(false);
   const shown = !gone && !failed && canDraw();
@@ -140,7 +145,7 @@ const KnotLoader: React.FC<Props> = ({ rendererLoaded, done }) => {
         className={fade.delayedFadeIn}
         style={{
           ...DISC_STYLE,
-          animationDelay: SHOW_DELAY,
+          animationDelay: isHome ? HOME_SHOW_DELAY : undefined,
           // Don't start appearing once the scene is drawn.
           animationPlayState: done ? "paused" : "running",
         }}

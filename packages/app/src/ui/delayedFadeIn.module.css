@@ -4,7 +4,9 @@
  * scene blocks the main thread; a JS timer waits for that to finish.
  */
 .delayedFadeIn {
-  animation: delayed-fade-in 150ms 250ms both;
+  animation: delayed-fade-in 150ms 200ms both;
+  /* Without it, WebKit holds the fade back until the main thread is free. */
+  will-change: opacity;
 }
 
 @keyframes delayed-fade-in {
