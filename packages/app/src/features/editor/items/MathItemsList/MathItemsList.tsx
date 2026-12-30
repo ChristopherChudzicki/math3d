@@ -22,11 +22,12 @@ import { useCollapsible } from "@/util/hooks";
 import { scrollFocusedFieldIntoView } from "@/util/scrollFieldIntoView";
 import invariant from "tiny-invariant";
 import MathItemUI from "@/features/editor/items/MathItem";
-import itemLabel from "@/store/scene/itemLabel";
+import { itemGroupName } from "@/store/scene/itemLabel";
 import * as select from "@/store/scene/state/selectors";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathItemResults } from "@/store/scene/evaluation/mathScope";
+import useDragAnnouncements from "./useDragAnnouncements";
 import style from "./MathItemsList.module.css";
 
 const ITEM = "item";
@@ -77,6 +78,7 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
   // Collapsed contents keep their size, unseen, over the folder below. If they
   // took drops, an item dragged there would vanish into this folder.
   const noDrop = !isOpen;
+  const numbers = useAppSelector(select.itemNumbers);
   const itemIds = useMemo(() => items.map((item) => item.id), [items]);
   return (
     <>
@@ -106,10 +108,11 @@ const FolderWithContents: React.FC<FolderProps & { permanent?: boolean }> = ({
               <SortableItem
                 key={item.id}
                 id={item.id}
-                label={itemLabel(item)}
+                label={itemGroupName(item, numbers[item.id])}
                 disabled={permanent}
                 noDrop={noDrop}
                 type={ITEM}
+                className={style.sortable}
                 draggingClassName={style.dragging}
               >
                 <MathItemUI item={item} />
@@ -214,6 +217,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
     },
     [dispatch],
   );
+  const announcements = useDragAnnouncements();
   const folderIds = useMemo(
     () => folders.map((folder) => folder.id),
     [folders],
@@ -225,6 +229,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
       renderActive={renderActive}
+      announcements={announcements}
     >
       <SortableList id={rootId} items={folderIds}>
         {folders.map((folder, folderIndex) => {
@@ -236,8 +241,9 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
               disabled={permanent}
               key={folderItem.id}
               id={folderItem.id}
-              label={itemLabel(folderItem)}
+              label={itemGroupName(folderItem)}
               type={FOLDER}
+              className={style.sortable}
               draggingClassName={style.dragging}
             >
               <FolderWithContents

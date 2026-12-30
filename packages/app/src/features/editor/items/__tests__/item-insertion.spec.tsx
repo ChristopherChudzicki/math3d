@@ -172,7 +172,7 @@ test.each(permanentItems)(
 
 test.each(permanentItems)("Removing items", async ({ itemId }) => {
   await renderTestApp("/");
-  const removeBtnLabel = "Remove Item";
+  const removeBtnLabel = "Remove Object";
   within(await findItemByDescription("Explicit Surface")).getByRole("button", {
     name: removeBtnLabel,
   });
@@ -185,9 +185,12 @@ test.each(permanentItems)("Removing items", async ({ itemId }) => {
   expect(removeBtn).toBeDisabled();
 });
 
-/** Space on a movable item picks it up, which renders a second copy. */
-const countCopiesAfterSpace = async (item: HTMLElement) => {
-  fireEvent.keyDown(item, { code: "Space" });
+/** Space or Enter on a movable item picks it up, which renders a second copy. */
+const countCopiesAfterKey = async (
+  item: HTMLElement,
+  init: KeyboardEventInit,
+) => {
+  fireEvent.keyDown(item, init);
   // The copy renders at once, but dnd-kit goes on updating state for a moment.
   // Outside `act`, those updates log a console error, which fails the test.
   await act(async () => {
@@ -202,7 +205,16 @@ const countCopiesAfterSpace = async (item: HTMLElement) => {
 test("Space picks up an item that can be moved", async () => {
   await renderTestApp("/");
   const surface = await findItemByDescription("Explicit Surface");
-  expect(await countCopiesAfterSpace(surface)).toBe(2);
+  expect(await countCopiesAfterKey(surface, { code: "Space" })).toBe(2);
+});
+
+// Enter held on Remove goes on repeating on the next item, which takes focus.
+test("Enter held since before doesn't pick up an item", async () => {
+  await renderTestApp("/");
+  const surface = await findItemByDescription("Explicit Surface");
+  expect(
+    await countCopiesAfterKey(surface, { code: "Enter", repeat: true }),
+  ).toBe(1);
 });
 
 test.each(permanentItems)(
@@ -216,7 +228,7 @@ test.each(permanentItems)(
     // Assistive technology announces everything inside an aria-disabled
     // element as disabled.
     expect(item.closest('[aria-disabled="true"]')).toBeNull();
-    expect(await countCopiesAfterSpace(item)).toBe(1);
+    expect(await countCopiesAfterKey(item, { code: "Space" })).toBe(1);
   },
 );
 
@@ -234,7 +246,7 @@ test.each([
   await renderTestApp(`/${scene.key}`);
   const folder = await findItemByDescription("Folder");
   const removeBtn = within(folder).getByRole<HTMLButtonElement>("button", {
-    name: "Remove Item",
+    name: "Remove Object",
   });
   expect(removeBtn.disabled).toBe(isRemoveDisabled);
 });

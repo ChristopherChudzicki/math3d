@@ -380,9 +380,7 @@ describe("Variable Slider", () => {
     await user.keyboard("[Space]");
     await userWaits(20, { useFake: true });
     // The drag overlay renders a second copy of the item's form.
-    expect(
-      screen.getAllByLabelText(`Settings for ${item.properties.description}`),
-    ).toHaveLength(2);
+    expect(screen.getAllByTestId(`settings-${item.id}`)).toHaveLength(2);
 
     let dispatches = 0;
     const unsubscribe = store.subscribe(() => {

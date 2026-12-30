@@ -26,7 +26,10 @@ export default class CustomKeyboardSensor extends KeyboardSensor {
         },
         { active },
       ) => {
-        const { code } = event.nativeEvent;
+        const { code, repeat } = event.nativeEvent;
+        // Otherwise a held Enter on Remove would pick up the next item, which
+        // takes focus.
+        if (repeat) return false;
 
         if (keyboardCodes.start.includes(code)) {
           const activator = active.activatorNode.current;

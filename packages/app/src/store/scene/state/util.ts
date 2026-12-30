@@ -1,4 +1,5 @@
 import type { MathGraphic } from "@math3d/mathitem-configs";
+import { assertNotNil } from "@/util/predicates";
 import { SceneState } from "./interfaces";
 
 type VisibilityProperties = Pick<
@@ -24,15 +25,16 @@ const visibilityMode = (
 const MAIN_FOLDER = "main";
 const SETTINGS_FOLDER = "setup";
 
-const getParent = (
+const findParent = (
   order: SceneState["order"],
   itemId: string,
-): string | null => {
-  const parentFolderId = Object.keys(order).find((folderId) => {
-    return order[folderId].includes(itemId);
-  });
-  if (parentFolderId === undefined) return null;
-  return parentFolderId;
+): string | undefined =>
+  Object.keys(order).find((folderId) => order[folderId].includes(itemId));
+
+const getParent = (order: SceneState["order"], itemId: string): string => {
+  const parentId = findParent(order, itemId);
+  assertNotNil(parentId, "could not find item parent");
+  return parentId;
 };
 
 const isDescendantOf = (
@@ -40,9 +42,9 @@ const isDescendantOf = (
   id: string,
   candidateAncestor: string,
 ): boolean => {
-  const parent = getParent(order, id);
+  const parent = findParent(order, id);
   if (parent === candidateAncestor) return true;
-  if (parent === null) return false;
+  if (parent === undefined) return false;
   return isDescendantOf(order, parent, candidateAncestor);
 };
 
@@ -60,6 +62,7 @@ const insertAfterId = ({
     : activeItemId;
 
 export {
+  getParent,
   hasCalculatedVisibility,
   insertAfterId,
   isDescendantOf,

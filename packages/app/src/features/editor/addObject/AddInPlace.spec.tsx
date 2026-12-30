@@ -41,17 +41,17 @@ test("The selected object, and only it, has an add button", async () => {
   expect(addInPlaceButtons()).toEqual([]);
 
   await pressBlankPart("P1");
-  expect(addInPlaceButtons()).toEqual(["Add object after P1"]);
+  expect(addInPlaceButtons()).toEqual(["Add object after object 1, P1"]);
 
   await pressBlankPart("Surfaces");
-  expect(addInPlaceButtons()).toEqual(["Add object to Surfaces"]);
+  expect(addInPlaceButtons()).toEqual(["Add object to folder Surfaces"]);
 });
 
 test("The add button adds right after its object", async () => {
   await setup();
   await pressBlankPart("P1");
 
-  await choose("Add object after P1", "Line");
+  await choose("Add object after object 1, P1", "Line");
 
   expect(descriptions()).toEqual([
     "Curves",
@@ -114,10 +114,10 @@ test("Add Object is described by the place it adds", async () => {
   expect(button).toHaveAccessibleDescription("Adds at end of list");
 
   await pressBlankPart("P1");
-  expect(button).toHaveAccessibleDescription("Adds after P1");
+  expect(button).toHaveAccessibleDescription("Adds after object 1, P1");
 
   await pressBlankPart("Surfaces");
-  expect(button).toHaveAccessibleDescription("Adds to Surfaces");
+  expect(button).toHaveAccessibleDescription("Adds to folder Surfaces");
 });
 
 test("Setup objects have no add buttons", async () => {
@@ -132,7 +132,7 @@ test("Setup objects have no add buttons", async () => {
 test("Removing an object doesn't leave it selected", async () => {
   await setup();
   const p1 = getItemByDescription("P1");
-  await user.click(within(p1).getByRole("button", { name: "Remove Item" }));
+  await user.click(within(p1).getByRole("button", { name: "Remove Object" }));
 
   await choose("Add Object", "Line");
 

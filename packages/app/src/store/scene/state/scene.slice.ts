@@ -23,6 +23,7 @@ import {
 import type { SceneContent } from "@/store/scene/drafts/fingerprint";
 import type { SceneState } from "./interfaces";
 import {
+  getParent,
   hasCalculatedVisibility,
   insertAfterId,
   MAIN_FOLDER,
@@ -60,14 +61,6 @@ const getInitialState = (): SceneState => ({
   modifiedDate: null,
   savedSince: false,
 });
-
-const getParent = (order: SceneState["order"], itemId: string): string => {
-  const parentFolderId = Object.keys(order).find((folderId) => {
-    return order[folderId].includes(itemId);
-  });
-  assertNotNil(parentFolderId, "could not find item parent");
-  return parentFolderId;
-};
 
 /** Where a new item goes: after the Main item `afterId`, or else at the end. */
 const placeForNewItem = (

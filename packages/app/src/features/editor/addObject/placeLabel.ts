@@ -1,15 +1,16 @@
 import { MathItemType } from "@math3d/mathitem-configs";
 import type { MathItem } from "@math3d/mathitem-configs";
-import itemLabel from "@/store/scene/itemLabel";
+import { itemReference } from "@/store/scene/itemLabel";
 
 /**
- * Where a new object goes, given the object it is added from, if any: "after
- * P1", "to Curves" for a folder, or "at end of list".
+ * Where a new object goes, given the object it is added from, if any, and that
+ * object's number: "after object 4, Wind", "to folder Curves", or "at end of
+ * list".
  */
-const placeLabel = (item?: MathItem): string => {
+const placeLabel = (item?: MathItem, number?: number): string => {
   if (!item) return "at end of list";
   const where = item.type === MathItemType.Folder ? "to" : "after";
-  return `${where} ${itemLabel(item)}`;
+  return `${where} ${itemReference(item, number)}`;
 };
 
 export default placeLabel;

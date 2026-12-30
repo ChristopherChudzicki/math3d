@@ -328,11 +328,11 @@ test("A math field is still read after its item is moved", async ({
     .last()
     .focus();
   await page.keyboard.press("Space");
-  await expect(page.getByText(/moved over .* 1\.$/)).toBeAttached();
+  await expect(page.getByText("Picked up object 1, P1")).toBeAttached();
   // A key can come before dnd-kit has measured the items, and do nothing.
   await expect(async () => {
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByText(/moved over .* 2\.$/)).toBeAttached({
+    await expect(page.getByText("Now object 2")).toBeAttached({
       timeout: 500,
     });
   }).toPass();

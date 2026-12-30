@@ -7,6 +7,8 @@ import styles from "./AddAfterItem.module.css";
 
 type Props = {
   item: MathItem;
+  /** The item's `select.itemNumber`. */
+  number?: number;
   /** What the menu opens beside. */
   anchor: React.RefObject<Element | null>;
 };
@@ -17,7 +19,7 @@ type Props = {
  * its menu is open. A pointer reaches the Add Object button easily; Tab
  * doesn't. The parent must be positioned.
  */
-const AddAfterItem: React.FC<Props> = ({ item, anchor }) => (
+const AddAfterItem: React.FC<Props> = ({ item, number, anchor }) => (
   <>
     <NewObjectMarker />
     <AddObjectMenu
@@ -26,7 +28,7 @@ const AddAfterItem: React.FC<Props> = ({ item, anchor }) => (
         <button
           type="button"
           className={styles.button}
-          aria-label={`Add object ${placeLabel(item)}`}
+          aria-label={`Add object ${placeLabel(item, number)}`}
         >
           + Add
         </button>

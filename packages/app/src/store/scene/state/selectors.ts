@@ -6,7 +6,7 @@ import invariant from "tiny-invariant";
 import { shallowEqual } from "react-redux";
 import type { SceneState, Subtree } from "./interfaces";
 import * as utils from "./util";
-import { SETTINGS_FOLDER } from "./util";
+import { MAIN_FOLDER, SETTINGS_FOLDER } from "./util";
 
 const title: SelectorReturn<SceneState["title"]> = (state) => state.scene.title;
 
@@ -102,6 +102,21 @@ const hasChildren =
     return order[id]?.length > 0;
   };
 
+/**
+ * What to focus once `id` is removed: the next item in its list, else the
+ * previous one, else the folder it is in. For the only folder in Main, that is
+ * `MAIN_FOLDER`, which has nothing to focus.
+ */
+const focusAfterRemoving =
+  (id: string): SelectorReturn<string> =>
+  (state: RootState) => {
+    const { order } = state.scene;
+    const parentId = utils.getParent(order, id);
+    const siblings = order[parentId];
+    const index = siblings.indexOf(id);
+    return siblings[index + 1] ?? siblings[index - 1] ?? parentId;
+  };
+
 const getItems = createSelector(
   [mathItems, (_state: RootState, ids: string[]) => ids],
   (items, ids) =>
@@ -124,6 +139,22 @@ const loadCount = (state: RootState) => state.scene.loadCount;
 const dirty = (state: RootState) => state.scene.dirty;
 
 const itemOrder = (state: RootState) => state.scene.order;
+
+/**
+ * The number shown beside each object in Main, by id: its position, counted
+ * across folders. Folders and everything in Setup have none.
+ */
+const itemNumbers: SelectorReturn<Partial<Record<string, number>>> =
+  createSelector([itemOrder], (order) => {
+    const folderIds = order[MAIN_FOLDER] ?? [];
+    const ids = folderIds.flatMap((folderId) => order[folderId] ?? []);
+    return Object.fromEntries(ids.map((id, index) => [id, index + 1]));
+  });
+
+const itemNumber =
+  (id: string): SelectorReturn<number | undefined> =>
+  (state: RootState) =>
+    itemNumbers(state)[id];
 
 const isLegacy = (state: RootState) => state.scene.isLegacy;
 
@@ -194,8 +225,11 @@ export {
   getItems,
   sceneInfo,
   isPermanent,
+  itemNumber,
+  itemNumbers,
   isLegacy,
   hasChildren,
+  focusAfterRemoving,
   dirty,
   key,
   loadCount,

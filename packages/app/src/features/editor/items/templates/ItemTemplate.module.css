@@ -123,6 +123,20 @@
 .left-gutter {
   display: flex;
   flex-direction: column;
+  background-color: var(--color-background);
+}
+.number {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  /* Three digits reach the vertical line, so cover it, with the gutter's own
+     color since an active item's is tinted. */
+  padding-right: 2px;
+  background-color: inherit;
+  color: var(--color-text-light);
+  font-size: 11px;
+  line-height: 1;
+  user-select: none;
 }
 .vertical-line {
   width: 1px;
@@ -137,6 +151,11 @@
   box-shadow: inset 3px 0 0 var(--color-primary);
   transition-property: background-color, box-shadow;
   transition-duration: var(--transition-duration);
+}
+
+.item-active .number {
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 .hidden {

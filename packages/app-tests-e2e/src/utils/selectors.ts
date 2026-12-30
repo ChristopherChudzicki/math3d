@@ -14,7 +14,11 @@ const getItemForm = (
     return page.getByTestId(`settings-${id}`);
   }
   invariant(description, "Either description or id must be provided");
-  return page.locator(`css=form[aria-label="Settings for ${description}"]`);
+  return page.locator("form", {
+    has: page
+      .getByLabel("Description", { exact: true })
+      .and(page.getByText(description, { exact: true })),
+  });
 };
 
 /**

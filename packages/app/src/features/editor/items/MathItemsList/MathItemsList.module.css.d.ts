@@ -3,6 +3,7 @@ declare const styles: {
   readonly "folder": string;
   readonly "last-folder": string;
   readonly "placeholder": string;
+  readonly "sortable": string;
 };
 export = styles;
 
