@@ -27,6 +27,7 @@ import * as select from "@/store/scene/state/selectors";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathItemResults } from "@/store/scene/evaluation/mathScope";
+import useDragAnnouncements from "./useDragAnnouncements";
 import style from "./MathItemsList.module.css";
 
 const ITEM = "item";
@@ -215,6 +216,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
     },
     [dispatch],
   );
+  const announcements = useDragAnnouncements();
   const folderIds = useMemo(
     () => folders.map((folder) => folder.id),
     [folders],
@@ -226,6 +228,7 @@ const MathItemsList: React.FC<{ rootId: string }> = ({ rootId }) => {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
       renderActive={renderActive}
+      announcements={announcements}
     >
       <SortableList id={rootId} items={folderIds}>
         {folders.map((folder, folderIndex) => {

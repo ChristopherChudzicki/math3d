@@ -14,6 +14,7 @@ import {
   useDndContext,
   useDroppable,
   CollisionDetection,
+  Announcements,
   closestCenter,
   rectIntersection,
 } from "@dnd-kit/core";
@@ -142,6 +143,8 @@ interface MultiContainerDndContextProps {
   onDragOver?: DndContextProps["onDragOver"];
   onDragEnd?: DndContextProps["onDragEnd"];
   onDragCancel?: DndContextProps["onDragCancel"];
+  /** What screen readers say during a drag. Each is asked for after its handler above. */
+  announcements?: Announcements;
 }
 
 const dropAnimationConfig: DropAnimation = {
@@ -180,6 +183,7 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
   onDragEnd,
   onDragMove,
   onDragOver,
+  announcements,
 }) => {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -234,6 +238,7 @@ const MultiContainerDndContext: React.FC<MultiContainerDndContextProps> = ({
       onDragMove={onDragMove}
       onDragOver={onDragOver}
       onDragCancel={handleDragCancel}
+      accessibility={{ announcements }}
     >
       {children}
       <DragOverlay dropAnimation={dropAnimationConfig}>
@@ -285,6 +290,7 @@ export {
 };
 
 export type {
+  Announcements as DragAnnouncements,
   Data,
   Active,
   Over,

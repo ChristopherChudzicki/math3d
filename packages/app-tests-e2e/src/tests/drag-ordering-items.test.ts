@@ -168,6 +168,43 @@ test("Dragging folder X before folder Y", async ({ page }) => {
   expect(after).toEqual("F1 P1a P1b F3 P3a P3b F2 P2a P2b".split(" "));
 });
 
+test("A keyboard drag is announced by position, not by id", async ({
+  page,
+}) => {
+  await page.goto(`/${key}`);
+  const announced = page
+    .getByRole("tabpanel", { name: "Main" })
+    .locator("[id^=DndLiveRegion]");
+  const pickUp = async (name: string) => {
+    await page.getByRole("group", { name, exact: true }).focus();
+    await press(page, "Space");
+  };
+
+  await pickUp("Object 3, P2a");
+  await expect(announced).toHaveText("Picked up object 3, P2a");
+  await press(page, "ArrowDown");
+  await expect(announced).toHaveText("Now object 4");
+  await press(page, "ArrowDown");
+  await expect(announced).toHaveText("Now object 5, in folder F3");
+  await press(page, "Escape");
+  await expect(announced).toHaveText("Move cancelled. Back to object 3");
+
+  await pickUp("Object 3, P2a");
+  await press(page, "ArrowDown");
+  await press(page, "Space");
+  await expect(announced).toHaveText("Dropped. Now object 4");
+  await expect(
+    page.getByRole("group", { name: "Object 4, P2a", exact: true }),
+  ).toBeFocused();
+
+  await pickUp("Folder F1");
+  await expect(announced).toHaveText("Picked up folder F1");
+  await press(page, "ArrowDown");
+  await expect(announced).toHaveText("Now folder 2 of 3");
+  await press(page, "Space");
+  await expect(announced).toHaveText("Dropped. Now folder 2 of 3");
+});
+
 test("Items can be reordered below a collapsed folder", async ({
   page,
   prepareScene,
