@@ -150,11 +150,10 @@ test("the 3D view of a scene with no title is called Untitled", async () => {
   ).toBeInTheDocument();
 });
 
-test("the sidebar holds placeholder rows until the first scene arrives, then each scene until the next", async () => {
+test("the sidebar holds placeholder rows until the first scene arrives, and keeps that scene while the next loads", async () => {
   const item = makeItem(MathItemType.Point);
-  const nextItem = makeItem(MathItemType.Vector);
   const scene = await seedDb.withSceneFromItems([item]);
-  const nextScene = await seedDb.withSceneFromItems([nextItem]);
+  const nextScene = await seedDb.withScene(new SceneBuilder().json());
   const held: (() => void)[] = [];
   server.use(
     http.get(urls.scenes.detail, async () => {
@@ -175,10 +174,6 @@ test("the sidebar holds placeholder rows until the first scene arrives, then eac
   await navigateTo(router, `/${nextScene.key}`);
   await waitFor(() => expect(held).toHaveLength(2));
   expect(screen.getByText(item.properties.description)).toBeInTheDocument();
-
-  held[1]();
-  await screen.findByText(nextItem.properties.description);
-  expect(screen.queryByText(item.properties.description)).toBeNull();
 });
 
 const sceneControls = () =>

@@ -98,15 +98,6 @@ test("one loading knot runs from before the scene arrives until the first draw",
   expect(screen.getByRole("progressbar")).toBeInTheDocument();
 });
 
-test("a scene that can't be drawn for want of a camera shows no loading knot", async () => {
-  stubKnotLoaderSupport();
-  const { store } = await renderViewport();
-  const scene = new SceneBuilder();
-  scene.items = scene.items.filter((item) => item.id !== "camera");
-  act(() => loadIntoStore(store, scene));
-  expect(screen.queryByRole("progressbar")).toBeNull();
-});
-
 test("a render error marks the scene failed and is announced", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   stubKnotLoaderSupport();

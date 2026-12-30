@@ -85,8 +85,8 @@ const KnotLoader: React.FC<Props> = ({ rendererLoaded, done }) => {
         type: "module",
       });
     } catch {
-      // Thrown here, it would replace the whole editor with the route's error
-      // page; the knot is not worth that.
+      // Thrown here, it would reach the scene's error boundary and fail the
+      // scene; the knot is not worth that.
       canvas.remove();
       setFailed(true);
       return undefined;
