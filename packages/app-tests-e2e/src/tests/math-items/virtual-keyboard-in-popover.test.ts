@@ -6,13 +6,15 @@ import AppPage from "@/utils/pages/AppPage";
 import { getByFieldLabel, getLatex } from "@/utils/selectors";
 import type ItemSettings from "@/utils/pages/ItemSettings";
 
+const ITEM_ID = "the_item";
+
 const makeScene = () => {
   const scene = new SceneBuilder();
-  scene.folder().point({}, "the_point");
+  scene.folder().point({}, ITEM_ID);
   return scene;
 };
 
-/** Opens the point's settings and focuses its emptied Z-Bias field. */
+/** Opens the item's settings and focuses its emptied Z-Bias field. */
 const focusEmptySettingsField = async (
   page: Page,
   sceneKey: string,
@@ -20,7 +22,7 @@ const focusEmptySettingsField = async (
 ) => {
   await page.goto(`/${sceneKey}`);
   const app = new AppPage(page);
-  const item = await app.getUniqueItemSettings({ id: "the_point" });
+  const item = await app.getUniqueItemSettings({ id: ITEM_ID });
   const moreSettings = item.moreSettings();
   await moreSettings.opener().click();
   const zBias = getByFieldLabel(moreSettings.root, "Z-Bias", { exact: true });
@@ -78,7 +80,7 @@ test("Turning on the keyboard from a popover focuses a field in that popover", a
   const key = await prepareScene(makeScene());
   await page.goto(`/${key}`);
   const app = new AppPage(page);
-  const item = await app.getUniqueItemSettings({ id: "the_point" });
+  const item = await app.getUniqueItemSettings({ id: ITEM_ID });
   const moreSettings = item.moreSettings();
   await moreSettings.opener().click();
   await expect(
@@ -89,6 +91,49 @@ test("Turning on the keyboard from a popover focuses a field in that popover", a
 
   await expect(moreSettings.root).toBeVisible();
   await expect(moreSettings.root.locator("math-field").first()).toBeFocused();
+});
+
+test.describe("in a short window", () => {
+  // Short enough that the keyboard covers a surface's Z-Bias, so MathLive
+  // scrolls the page on the first key and the popover's button leaves the
+  // window.
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("Typing and clicking in a settings popover whose button has scrolled out of view", async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    scene.folder().explicitSurface({}, ITEM_ID);
+    const key = await prepareScene(scene);
+    const { moreSettings, zBias } = await focusEmptySettingsField(
+      page,
+      key,
+      (locator) => locator.click(),
+    );
+    await page.getByRole("button", { name: "Enable math keyboard" }).click();
+    // MathLive scrolls a field clear of the keyboard as it is at that moment,
+    // so let it finish sliding in.
+    await page
+      .locator(".ML__keyboard")
+      .evaluate((el) =>
+        Promise.all(
+          el.getAnimations({ subtree: true }).map((slide) => slide.finished),
+        ),
+      );
+
+    await page.keyboard.type("12");
+
+    await expect(moreSettings.root).toBeVisible();
+    await expect(zBias).toBeFocused();
+    await expect.poll(() => zBias.evaluate(getLatex)).toBe("12");
+    await expect(moreSettings.opener()).not.toBeInViewport();
+
+    const shaded = moreSettings.root.getByRole("switch", { name: "Shaded" });
+    await expect(shaded).toBeChecked();
+    await shaded.click();
+    await expect(shaded).not.toBeChecked();
+  });
 });
 
 test.describe("on a touch screen", () => {

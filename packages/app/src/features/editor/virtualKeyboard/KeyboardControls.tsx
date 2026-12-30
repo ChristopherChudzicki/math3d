@@ -4,6 +4,7 @@ import keyboard from "@iconify-icons/lucide/keyboard";
 import chevronDown from "@iconify-icons/lucide/chevron-down";
 import chevronUp from "@iconify-icons/lucide/chevron-up";
 import { mathVirtualKeyboard, LAYOUTS } from "@/ui/MathLive/keyboards";
+import type { MathfieldElement } from "@/ui/MathLive";
 import { createPortal } from "react-dom";
 import IconButton from "@/ui/IconButton";
 
@@ -18,9 +19,13 @@ mathVirtualKeyboard.layouts = [
 const showKeyboard = (event: FocusEvent) => {
   const { target } = event;
   if (!(target instanceof HTMLElement)) return;
-  const mf = target.closest("math-field");
+  const mf = target.closest<MathfieldElement>("math-field");
   if (mf) {
-    mathVirtualKeyboard.show();
+    // Not mathVirtualKeyboard.show(): it makes MathLive blur and refocus the
+    // field at once, and a refocus during a click's own focus() call is
+    // skipped, which leaves the field without focus. The field's command does
+    // that a frame later, and also fills the keyboard's toolbar.
+    mf.executeCommand("showVirtualKeyboard");
   }
 };
 

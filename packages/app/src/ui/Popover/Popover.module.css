@@ -3,8 +3,12 @@
   outline: 0;
 }
 
-/* The anchor scrolled out of view, e.g. within the sidebar. */
-.positioner[data-anchor-hidden] {
+/*
+ * The anchor scrolled out of view, e.g. within the sidebar. Not with the math
+ * keyboard open: typing in a field it covers scrolls the page, which can take
+ * the anchor out of view, and hiding the popover takes the field's focus.
+ */
+:global(body:not(:has(> .ML__keyboard))) .positioner[data-anchor-hidden] {
   visibility: hidden;
 }
 
