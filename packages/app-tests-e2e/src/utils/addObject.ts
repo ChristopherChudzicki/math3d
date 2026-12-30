@@ -9,10 +9,11 @@ const addObject = async (
   label: string,
   button = "Add Object",
 ): Promise<void> => {
-  // Adding fails until the scene has loaded.
-  await expect(page.getByRole("form").first()).toBeVisible();
+  const opener = page.getByRole("button", { name: button, exact: true });
+  // Until the scene has loaded, it isn't, and `press` doesn't wait for that.
+  await expect(opener).toBeEnabled();
   // From the keyboard, which is the only way to reach some of them.
-  await page.getByRole("button", { name: button, exact: true }).press("Enter");
+  await opener.press("Enter");
   await page.getByRole("menuitem", { name: label, exact: true }).click();
 };
 

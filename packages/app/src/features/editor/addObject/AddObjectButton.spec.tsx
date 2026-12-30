@@ -1,7 +1,11 @@
 import { Profiler } from "react";
 import { render } from "@testing-library/react";
 import { Provider } from "react-redux";
+import { http } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { assert, expect, test, vi } from "vitest";
+import { makeItem, seedDb, urls } from "@math3d/mock-api";
+import { server } from "@math3d/mock-api/node";
 import { addableTypes, MathItemType as MIT } from "@math3d/mathitem-configs";
 import { act, renderTestApp, screen, user, waitFor, within } from "@/test_util";
 import { addItem, setupItemTest } from "@/test_util/mathItems";
@@ -87,6 +91,21 @@ test("Piecewise Function adds a Variable holding a two-piece cases", async () =>
       },
     },
   });
+});
+
+test("Add Object opens nothing until the scene has loaded", async () => {
+  const { key } = await seedDb.withSceneFromItems([makeItem(MIT.Point)]);
+  server.use(http.get(urls.scenes.detail, () => delay("infinite")));
+  await renderTestApp(`/${key}`);
+  const button = await screen.findByRole("button", { name: "Add Object" });
+
+  await user.click(button);
+  act(() => button.focus());
+  await user.keyboard("{Enter}");
+
+  expect(screen.queryByRole("menu")).toBeNull();
+  // Going to another scene must not drop focus to the page.
+  expect(button).toHaveFocus();
 });
 
 test("Escape returns to Add Object, even after an earlier add", async () => {

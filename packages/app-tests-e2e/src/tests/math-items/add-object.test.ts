@@ -246,6 +246,37 @@ test("Holding a color dot at the end of the list opens it as the math keyboard c
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+test("The list stays put when two scroll events come before a render", async ({
+  page,
+  prepareScene,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto(`/${await prepareScene(manyPoints(12).json())}`);
+  await keyboardToggle(page).click();
+  const { root } = await settingsOf(page, "A11");
+  await root.getByLabel("Description").click();
+  await root.hover({ position: BLANK_PART });
+  await page.mouse.wheel(0, 5000);
+  await page.waitForTimeout(500);
+  await keyboardToggle(page).click();
+  await expect(mathKeyboard(page)).not.toBeInViewport();
+  const { y } = await box(root);
+
+  await page
+    .getByRole("tabpanel", { name: "Main" })
+    .locator('[class*="scrollable"]')
+    .evaluate(async (list) => {
+      list.scrollBy(0, -100);
+      list.dispatchEvent(new Event("scroll"));
+      list.dispatchEvent(new Event("scroll"));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 200);
+      });
+    });
+
+  expect((await box(root)).y).toBeCloseTo(y + 100, 0);
+});
+
 test.describe("On a phone held sideways", () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
 

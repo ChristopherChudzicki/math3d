@@ -10,9 +10,11 @@ import styles from "./AddObjectButton.module.css";
 
 type Props = {
   className?: string;
+  /** Whether the scene is still loading, so there is no list to add to yet. */
+  loading?: boolean;
 };
 
-const AddObjectButton: React.FC<Props> = (props) => {
+const AddObjectButton: React.FC<Props> = ({ className, loading }) => {
   const anchor = useRef<HTMLDivElement>(null);
   const setIsOpen = useSetIsAddMenuOpen();
   // The text, not the item, which changes on every frame as its slider plays.
@@ -21,12 +23,16 @@ const AddObjectButton: React.FC<Props> = (props) => {
   );
   const placeId = useId();
   return (
-    <div ref={anchor} className={props.className}>
+    <div ref={anchor} className={className}>
       <AddObjectMenu
         anchor={anchor}
         onOpenChange={setIsOpen}
         trigger={
-          <Button className={styles.trigger} aria-describedby={placeId}>
+          <Button
+            className={styles.trigger}
+            aria-describedby={placeId}
+            loading={loading}
+          >
             Add Object
           </Button>
         }

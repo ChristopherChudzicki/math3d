@@ -30,7 +30,10 @@ const ScrollingYOverflowX: React.FC<Props> = ({
     // The heights are rounded, so at the end this can be up to 1. Trimming that
     // scrolls the list in Firefox, which trims again, and the list drifts.
     if (below <= 1) return;
-    setPaddingBottom((padding) => Math.max(bottomInset, padding - below));
+    // From the page, as `below` is, not from the state: two scrolls can come
+    // before a render, and each would trim the same padding.
+    const padding = parseFloat(el.style.paddingBottom);
+    setPaddingBottom(Math.max(bottomInset, padding - below));
   }, [bottomInset]);
   useLayoutEffect(trimPadding, [trimPadding]);
   return (

@@ -22,7 +22,10 @@ const SceneControls: React.FC<Props> = ({ loading }) => {
       <ControlTabs
         loading={loading}
         tabBarExtraContent={
-          <AddObjectButton className={styles.AddObjectButton} />
+          <AddObjectButton
+            className={styles.AddObjectButton}
+            loading={loading}
+          />
         }
         mainContent={
           <>
