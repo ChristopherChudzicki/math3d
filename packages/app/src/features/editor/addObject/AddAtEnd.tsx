@@ -1,4 +1,6 @@
 import React from "react";
+import { Icon } from "@iconify/react/offline";
+import plus from "@iconify-icons/lucide/plus";
 import Button from "@/ui/Button";
 import { useAppSelector } from "@/store/hooks";
 import * as select from "@/store/scene/state/selectors";
@@ -21,7 +23,7 @@ const AddAtEnd: React.FC = () => {
             className={styles.button}
             aria-label={`Add object ${placeLabel()}`}
           >
-            + Add object
+            <Icon icon={plus} fontSize="1.25rem" aria-hidden="true" />
           </Button>
         }
       />
