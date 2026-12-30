@@ -3,8 +3,12 @@
   outline: 0;
 }
 
-/* The anchor scrolled out of view, e.g. within the sidebar. */
-.positioner[data-anchor-hidden] {
+/*
+ * The anchor scrolled out of view, e.g. within the sidebar. Not with a math
+ * field focused: hiding takes its focus, and typing in one that the math
+ * keyboard covers scrolls the page, which can take the anchor out of view.
+ */
+.positioner[data-anchor-hidden]:not(:has(math-field:focus-within)) {
   visibility: hidden;
 }
 
