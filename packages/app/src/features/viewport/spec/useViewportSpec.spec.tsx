@@ -44,6 +44,20 @@ test("lists drawable graphics, including one that becomes visible later", () => 
   expect(points()).toEqual(["r", "q", "p"]);
 });
 
+test("draws nothing from a hidden folder, and what was on once it is shown", () => {
+  const scene = new SceneBuilder();
+  const folder = scene.folder({ visible: false }, "f");
+  folder.point({}, "p");
+  folder.point({ visible: false }, "q");
+  const { store, latest } = renderViewportSpec(scene);
+  expect(ids(latest.spec, ["p", "q"])).toEqual([]);
+
+  act(() => {
+    store.dispatch(actions.toggleFolderVisibility({ id: "f" }));
+  });
+  expect(ids(latest.spec, ["p", "q"])).toEqual(["p"]);
+});
+
 test("lists graphics in MathBox's draw order: more opaque first, then up the tree", async () => {
   const scene = new SceneBuilder();
   const folder = scene.folder();

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
+import type { MathItem } from "@math3d/mathitem-configs";
 import { makeItem, makeSceneFromItems, SceneBuilder } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
 import { actions, reducer } from "./scene.slice";
@@ -279,4 +280,57 @@ describe("calculated visibility", () => {
       useCalculatedVisibility: false,
     });
   });
+});
+
+describe("folder visibility", () => {
+  const loadFolder = (
+    shown: boolean,
+    points: Partial<MathItem<MIT.Point>["properties"]>[],
+  ) => {
+    const scene = new SceneBuilder();
+    const folder = scene.folder({ visible: shown }, "f");
+    points.forEach((properties, i) => folder.point(properties, `p${i}`));
+    return load(scene.json());
+  };
+  const shown = (state: SceneState, ids: string[]) =>
+    ids.map((id) => {
+      const { properties } = state.items[id];
+      return "visible" in properties && properties.visible;
+    });
+
+  test("showing a folder whose graphics are all off turns them on", () => {
+    const next = reducer(
+      loadFolder(false, [{ visible: false }, { visible: false }]),
+      actions.toggleFolderVisibility({ id: "f" }),
+    );
+
+    expect(shown(next, ["f", "p0", "p1"])).toEqual([true, true, true]);
+  });
+
+  test("showing a folder leaves its graphics off when one has a Calculated Visibility", () => {
+    const next = reducer(
+      loadFolder(false, [
+        { visible: false },
+        { visible: false, calculatedVisibility: "a" },
+      ]),
+      actions.toggleFolderVisibility({ id: "f" }),
+    );
+
+    expect(shown(next, ["f", "p0", "p1"])).toEqual([true, false, false]);
+  });
+
+  test.each([
+    { type: MIT.Point, showsFolder: true },
+    { type: MIT.Variable, showsFolder: false },
+  ] as const)(
+    "adding a $type to a hidden folder shows it: $showsFolder; its other items stay off",
+    ({ type, showsFolder }) => {
+      const next = reducer(
+        loadFolder(false, [{ visible: false }]),
+        actions.addNewItem({ type }),
+      );
+
+      expect(shown(next, ["f", "p0"])).toEqual([showsFolder, false]);
+    },
+  );
 });

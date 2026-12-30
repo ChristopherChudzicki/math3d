@@ -1,4 +1,8 @@
-import type { MathGraphic } from "@math3d/mathitem-configs";
+import type {
+  MathGraphic,
+  MathItem,
+  MathItemType,
+} from "@math3d/mathitem-configs";
 import { assertNotNil } from "@/util/predicates";
 import { SceneState } from "./interfaces";
 
@@ -21,6 +25,14 @@ const visibilityMode = (
   if (!hasCalculatedVisibility(properties)) return "none";
   return properties.useCalculatedVisibility ? "following" : "manual";
 };
+
+/**
+ * Whether a folder is shown. `visible` is missing when a backend from before
+ * the field serves the scene: the frontend and backend deploy in parallel.
+ */
+const isFolderShown = (
+  properties: Partial<MathItem<MathItemType.Folder>["properties"]>,
+): boolean => properties.visible ?? true;
 
 const MAIN_FOLDER = "main";
 const SETTINGS_FOLDER = "setup";
@@ -66,6 +78,7 @@ export {
   hasCalculatedVisibility,
   insertAfterId,
   isDescendantOf,
+  isFolderShown,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
   visibilityMode,

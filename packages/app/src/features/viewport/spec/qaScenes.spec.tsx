@@ -2,10 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isMathGraphic, MathItemType } from "@math3d/mathitem-configs";
 import type { MathItem } from "@math3d/mathitem-configs";
-import {
-  finalVisibility,
-  mathScopeId,
-} from "@/store/scene/evaluation/mathScope";
+import { ownVisibility, mathScopeId } from "@/store/scene/evaluation/mathScope";
 import { collectGraphicSpecs } from "@/test_util/renderGraphicSpec";
 import { storeWithScene } from "@/test_util/storeWithScene";
 import type { SceneInput } from "@/test_util/storeWithScene";
@@ -40,7 +37,7 @@ test.each(qaScenes.map((scene) => ({ key: scene.key, scene })))(
       const id = mathScopeId(item.id, "calculatedVisibility");
       return (
         isMathGraphic(item) &&
-        finalVisibility(item, scope.results.get(id), scope.errors.get(id))
+        ownVisibility(item, scope.results.get(id), scope.errors.get(id))
       );
     };
     const visible = scene.items.filter(isVisible).map((item) => item.id);

@@ -26,8 +26,10 @@ import {
   getParent,
   hasCalculatedVisibility,
   insertAfterId,
+  isFolderShown,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
+  visibilityMode,
 } from "./util";
 
 /** A new item's type, and properties that override that type's defaults. */
@@ -198,6 +200,7 @@ const slice = createSlice({
       if (folder) {
         invariant(folder.type === MathItemType.Folder, "expected folder");
         folder.properties.isCollapsed = "false";
+        if (isMathGraphic(state.items[id])) folder.properties.visible = true;
       }
       state.activeItemId = id;
       state.activeTabId = MAIN_FOLDER;
@@ -236,6 +239,33 @@ const slice = createSlice({
         );
       }
     }),
+    /**
+     * Shows or hides a folder, for its own button. When every graphic in it is
+     * off by hand, showing it turns them all on; otherwise nothing would appear.
+     */
+    toggleFolderVisibility: withClean(false)<{ id: string }>(
+      (state, action) => {
+        const { id } = action.payload;
+        const folder = state.items[id];
+        invariant(folder.type === MathItemType.Folder, "expected folder");
+        const shown = !isFolderShown(folder.properties);
+        folder.properties.visible = shown;
+        if (!shown) return;
+        const graphics = state.order[id]
+          .map((itemId) => state.items[itemId])
+          .filter(isMathGraphic);
+        const allOff = graphics.every(
+          ({ properties }) =>
+            !properties.visible && visibilityMode(properties) === "none",
+        );
+        if (allOff) {
+          graphics.forEach((graphic) => {
+            const { properties } = graphic;
+            properties.visible = true;
+          });
+        }
+      },
+    ),
     /** Hands visibility back to each item's Calculated Visibility, if it has one. */
     followCalculatedVisibility: withClean(false)<{ ids: string[] }>(
       (state, action) => {

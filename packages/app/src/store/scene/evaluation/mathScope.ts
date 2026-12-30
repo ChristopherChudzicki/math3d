@@ -13,6 +13,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { OnChangeListener } from "@math3d/mathscope";
 import { AppMathScope, AppParseable } from "@/store/scene/state/interfaces";
 import { visibilityMode } from "@/store/scene/state/util";
+import { useAppSelector } from "@/store/hooks";
+import { hiddenFolderOf } from "@/store/scene/state/selectors";
 
 type EvaluationResultsSlice<K extends string> = Partial<Record<K, unknown>>;
 type EvaluationErrorsSlice<K extends string> = Partial<Record<K, Error>>;
@@ -116,12 +118,13 @@ const useMathItemResults = <
 };
 
 /**
- * Whether `item` is drawn. Unless it follows its `calculatedVisibility` (a
- * blank one counts as not following; see `visibilityMode`), `visible` decides.
+ * Whether `item` itself is on; its folder can still hide it. Unless it follows
+ * its `calculatedVisibility` (a blank one counts as not following; see
+ * `visibilityMode`), `visible` decides.
  * An expression that errors shows the item, even over a stale result:
  * `useMathResults` keeps the last good value.
  */
-export const finalVisibility = (
+export const ownVisibility = (
   item: MathGraphic,
   calculatedVisibility: unknown,
   calculatedVisibilityError: Error | undefined,
@@ -167,18 +170,22 @@ const useMathErrors = <K extends string>(
 };
 
 const CALCULATED_VIS = ["calculatedVisibility"] as const;
-const useFinalVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
+/** `ownVisibility`, kept up to date. */
+const useOwnVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
   const { calculatedVisibility } = useMathItemResults(
     mathScope,
     item,
     CALCULATED_VIS,
   );
   const errors = useMathErrors(mathScope, item.id, CALCULATED_VIS);
-  return finalVisibility(
-    item,
-    calculatedVisibility,
-    errors.calculatedVisibility,
-  );
+  return ownVisibility(item, calculatedVisibility, errors.calculatedVisibility);
+};
+
+/** Whether `item` is drawn: it is on, and its folder is shown. */
+const useFinalVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
+  const isOn = useOwnVisibility(mathScope, item);
+  const inHiddenFolder = useAppSelector(hiddenFolderOf(item.id)) !== undefined;
+  return isOn && !inHiddenFolder;
 };
 
 const MATH_WIDGETS = new Set([
@@ -198,4 +205,5 @@ export {
   useMathResults,
   useMathItemResults,
   useFinalVisibility,
+  useOwnVisibility,
 };

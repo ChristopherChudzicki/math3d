@@ -1,7 +1,11 @@
 import { createSelector } from "@reduxjs/toolkit";
 import type { SelectorReturn, RootState } from "@/store/store";
 import type { MathGraphic, MathItem } from "@math3d/mathitem-configs";
-import { isMathGraphic, isSurface } from "@math3d/mathitem-configs";
+import {
+  isMathGraphic,
+  isSurface,
+  MathItemType,
+} from "@math3d/mathitem-configs";
 import invariant from "tiny-invariant";
 import { shallowEqual } from "react-redux";
 import type { SceneState, Subtree } from "./interfaces";
@@ -156,6 +160,36 @@ const itemNumber =
   (state: RootState) =>
     itemNumbers(state)[id];
 
+/** The folder each item is in, by the item's id. */
+const folderIds: SelectorReturn<Partial<Record<string, string>>> =
+  createSelector([itemOrder], (order) =>
+    Object.fromEntries(
+      Object.entries(order).flatMap(([folderId, ids]) =>
+        ids.map((id) => [id, folderId]),
+      ),
+    ),
+  );
+
+/** The id of the folder that `id` is in, if that folder is hidden. */
+const hiddenFolderOf =
+  (id: string): SelectorReturn<string | undefined> =>
+  (state: RootState) => {
+    const folderId = folderIds(state)[id];
+    if (folderId === undefined) return undefined;
+    const folder = state.scene.items[folderId];
+    return folder?.type === MathItemType.Folder &&
+      !utils.isFolderShown(folder.properties)
+      ? folderId
+      : undefined;
+  };
+
+const hasGraphics =
+  (folderId: string): SelectorReturn<boolean> =>
+  (state: RootState) => {
+    const { items, order } = state.scene;
+    return (order[folderId] ?? []).some((id) => isMathGraphic(items[id]));
+  };
+
 const isLegacy = (state: RootState) => state.scene.isLegacy;
 
 const graphicTreeOrder: SelectorReturn<Record<string, number>> = createSelector(
@@ -229,6 +263,8 @@ export {
   itemNumbers,
   isLegacy,
   hasChildren,
+  hasGraphics,
+  hiddenFolderOf,
   focusAfterRemoving,
   dirty,
   key,
