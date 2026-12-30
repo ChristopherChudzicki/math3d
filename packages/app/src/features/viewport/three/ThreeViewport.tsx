@@ -77,7 +77,7 @@ const ThreeViewportContent: React.FC<ContentProps> = ({
 type Props = {
   className?: string;
   label?: string;
-  /** Show the loading knot until the scene is drawn. */
+  /** Show the loading knot until the scene is fetched and drawn. */
   loader?: boolean;
 };
 

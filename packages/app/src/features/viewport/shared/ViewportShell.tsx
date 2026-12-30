@@ -22,7 +22,10 @@ type Props = {
   label?: string;
   /** The renderer, usually behind a `React.lazy`. */
   children: React.ReactNode;
-  /** Drawn over the renderer, outside its `Suspense`, while there's no failure. */
+  /**
+   * Drawn over the renderer while there's no failure, starting before the first
+   * scene arrives. Each later scene load remounts it.
+   */
   overlay?: React.ReactNode;
 };
 
@@ -40,11 +43,14 @@ const ViewportShell: React.FC<Props> = ({
 }) => {
   const hasRequired = useHasViewportItems();
   const loadCount = useAppSelector(select.loadCount);
+  const loaded = useAppSelector((state) => state.scene.loaded);
   const [errored, setErrored] = useLoadFlag();
-  const show = !is3dDisabled() && hasRequired;
+  const enabled = !is3dDisabled();
+  const show = enabled && hasRequired;
   let failure: "unsupported" | "error" | undefined;
   if (unsupported) failure = "unsupported";
   else if (errored) failure = "error";
+  const showOverlay = enabled && (hasRequired || !loaded) && !failure;
   return (
     <div
       data-testid="scene"
@@ -86,8 +92,14 @@ const ViewportShell: React.FC<Props> = ({
               </Suspense>
             </div>
           )}
-          {failure ? null : overlay}
         </Sentry.ErrorBoundary>
+      ) : null}
+      {showOverlay ? (
+        // Waiting for the first scene (load 0) and drawing it (load 1) share a
+        // key, so the overlay carries on when the scene arrives.
+        <React.Fragment key={`overlay-${Math.max(loadCount, 1)}`}>
+          {overlay}
+        </React.Fragment>
       ) : null}
     </div>
   );

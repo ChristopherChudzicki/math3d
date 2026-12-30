@@ -1,0 +1,14 @@
+/*
+ * For loading placeholders: something that loads sooner never shows one, rather
+ * than flashing it. A CSS animation, because it runs on time while rendering a
+ * scene blocks the main thread; a JS timer waits for that to finish.
+ */
+.delayedFadeIn {
+  animation: delayed-fade-in 150ms 250ms both;
+}
+
+@keyframes delayed-fade-in {
+  from {
+    opacity: 0;
+  }
+}

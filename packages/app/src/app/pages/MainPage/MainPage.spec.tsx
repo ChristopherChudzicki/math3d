@@ -2,7 +2,8 @@ import { describe, test, expect, vi } from "vitest";
 import { HttpResponse, http } from "msw/http";
 import { onlineManager } from "@tanstack/react-query";
 import { server } from "@math3d/mock-api/node";
-import { SceneBuilder, seedDb, urls } from "@math3d/mock-api";
+import { MathItemType } from "@math3d/mathitem-configs";
+import { SceneBuilder, makeItem, seedDb, urls } from "@math3d/mock-api";
 import {
   act,
   renderTestApp,
@@ -146,6 +147,37 @@ test("the 3D view of a scene with no title is called Untitled", async () => {
   expect(
     await screen.findByRole("img", { name: /^3D view of Untitled\./ }),
   ).toBeInTheDocument();
+});
+
+test("the sidebar holds placeholder rows until the first scene arrives, then each scene until the next", async () => {
+  const item = makeItem(MathItemType.Point);
+  const nextItem = makeItem(MathItemType.Vector);
+  const scene = await seedDb.withSceneFromItems([item]);
+  const nextScene = await seedDb.withSceneFromItems([nextItem]);
+  const held: (() => void)[] = [];
+  server.use(
+    http.get(urls.scenes.detail, async () => {
+      await new Promise<void>((resolve) => {
+        held.push(resolve);
+      });
+      // Returning nothing falls through to the default handler.
+    }),
+  );
+  const { router } = await renderTestApp(`/${scene.key}`);
+  expect(screen.getByTestId("items-placeholder")).toBeInTheDocument();
+
+  await waitFor(() => expect(held).toHaveLength(1));
+  held[0]();
+  await screen.findByText(item.properties.description);
+  expect(screen.queryByTestId("items-placeholder")).toBeNull();
+
+  await navigateTo(router, `/${nextScene.key}`);
+  await waitFor(() => expect(held).toHaveLength(2));
+  expect(screen.getByText(item.properties.description)).toBeInTheDocument();
+
+  held[1]();
+  await screen.findByText(nextItem.properties.description);
+  expect(screen.queryByText(item.properties.description)).toBeNull();
 });
 
 const sceneControls = () =>

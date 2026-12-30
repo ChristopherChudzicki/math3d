@@ -1,9 +1,8 @@
 import { useEffect } from "react";
-import { test, expect, onTestFinished, vi } from "vitest";
+import { test, expect, vi } from "vitest";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { SceneBuilder, makeItem, seedDb } from "@math3d/mock-api";
 import {
-  act,
   renderTestApp,
   screen,
   SECOND_RENDERER,
@@ -50,10 +49,6 @@ test("renders the scene with its data loaded and no editor UI", async () => {
 });
 
 test("draws no loading knot, which would show in a capture", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
   stubKnotLoaderSupport();
   const scene = new SceneBuilder();
   await seedDb.withScene(scene.json());
@@ -63,9 +58,6 @@ test("draws no loading knot, which would show in a capture", async () => {
   await waitFor(() =>
     expect(select.hasItems(REQUIRED_ITEMS)(store.getState())).toBe(true),
   );
-  // Past the knot's show delay.
-  await act(() => vi.advanceTimersByTimeAsync(1000));
-
   expect(screen.queryByRole("progressbar")).toBeNull();
 });
 
