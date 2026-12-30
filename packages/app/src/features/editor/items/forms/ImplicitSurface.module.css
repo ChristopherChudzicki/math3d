@@ -2,7 +2,6 @@
 .row {
   display: grid;
   grid-template-columns: minmax(0, auto) auto minmax(0, auto);
-  justify-content: start;
   /* max-content, so the row's full width still widens a focused item. */
   width: max-content;
   max-width: 100%;
