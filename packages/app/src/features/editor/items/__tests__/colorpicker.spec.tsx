@@ -59,6 +59,31 @@ test("short clicks on indicator toggle visibility", async () => {
   expect(getItem().properties.visible).toBe(true);
 });
 
+test("the indicator has an icon only while the graphic is drawn", async () => {
+  const { findButton, user } = await setup(MIT.Point);
+  const button = await findButton();
+  expect(button).not.toBeEmptyDOMElement();
+  await user.click(button);
+  expect(button).toBeEmptyDOMElement();
+});
+
+test("the indicator's tooltip says what a click and a long press do", async () => {
+  const { findButton, user } = await setup(MIT.Point);
+  const button = await findButton();
+  const expectTooltip = (text: string) =>
+    waitFor(() => expect(button).toHaveAccessibleDescription(text), {
+      timeout: 3000, // The tooltip opens after 800 ms.
+    });
+
+  await user.hover(button);
+  await expectTooltip("Click to hide. Press and hold to change color.");
+
+  await user.click(button);
+  await user.unhover(button);
+  await user.hover(button);
+  await expectTooltip("Click to show. Press and hold to change color.");
+});
+
 test("long press opens color picker dialog", async () => {
   const { findButton, getItem, getAllSwatches, user } = await setup(MIT.Point);
   const timedEvents = getTimedEvents(user);

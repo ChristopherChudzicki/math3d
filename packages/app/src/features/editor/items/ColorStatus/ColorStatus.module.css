@@ -13,6 +13,9 @@
   border: none;
   background: var(--indicator-color);
   cursor: pointer;
+  /* High contrast mode would drop the item's color, leaving nothing of a hidden
+     graphic's ring. */
+  forced-color-adjust: none;
 }
 
 .circle::before {
@@ -28,4 +31,36 @@
 }
 .empty.circle::before {
   background: var(--color-background);
+}
+
+/* White would look filled on a dark high contrast theme. */
+@media (forced-colors: active) {
+  .empty.circle::before {
+    background: Canvas;
+  }
+}
+
+.icon {
+  font-size: 18px;
+  color: var(--color-background);
+}
+
+/* A press whose target unmounts never clicks, and an expression can hide the
+   graphic mid-press. The selector must beat ScrollingOverflow's
+   `.scrollable *`, which matches the icon and each shape in it. */
+.circle .icon,
+.circle .icon * {
+  pointer-events: none;
+}
+
+.dark {
+  color: var(--color-text-primary);
+}
+
+/* No one color contrasts with a whole gradient. Only surfaces have gradients,
+   so this only has to suit their icon. */
+.onGradient path {
+  stroke: var(--color-text-primary);
+  stroke-width: 2.75;
+  paint-order: stroke;
 }

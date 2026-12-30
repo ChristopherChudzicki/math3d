@@ -79,7 +79,8 @@
   display: inline-flex;
   flex-shrink: 0;
   font-size: 1.125rem;
-  color: color-mix(in srgb, var(--item-color) 75%, transparent);
+  /* Opaque: a translucent color shows where an icon's shapes overlap. */
+  color: color-mix(in srgb, var(--item-color) 75%, var(--color-background));
 }
 
 .label {

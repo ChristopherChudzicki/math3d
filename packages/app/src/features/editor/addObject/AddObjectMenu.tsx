@@ -1,4 +1,6 @@
 import React, { useId, useRef } from "react";
+import { Icon } from "@iconify/react/offline";
+import type { IconifyIcon } from "@iconify/react/offline";
 import { Menu } from "@/ui/Menu";
 import { useAppDispatch, useAppStore } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
@@ -9,6 +11,9 @@ import { folder, groups } from "./entries";
 import type { Entry } from "./entries";
 import styles from "./AddObjectMenu.module.css";
 
+/** Keeps an icon's space, so that labels line up. */
+const BLANK: IconifyIcon = { body: "", width: 24, height: 24 };
+
 type EntryItemProps = {
   entry: Entry;
   onChoose: (item: NewItem) => void;
@@ -16,12 +21,13 @@ type EntryItemProps = {
 
 /** A type's label and equation. The equation describes it, and isn't its name. */
 const EntryItem: React.FC<EntryItemProps> = ({ entry, onChoose }) => {
-  const { label, payload, equation } = entry;
+  const { label, payload, equation, icon } = entry;
   const labelId = useId();
   const equationId = useId();
   return (
     <Menu.Item
       className={styles.item}
+      icon={<Icon icon={icon ?? BLANK} />}
       aria-labelledby={labelId}
       aria-describedby={equation && equationId}
       onClick={() => onChoose(payload)}

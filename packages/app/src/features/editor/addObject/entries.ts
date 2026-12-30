@@ -1,12 +1,15 @@
 import { mathItemConfigs, MathItemType as MIT } from "@math3d/mathitem-configs";
+import type { IconifyIcon } from "@iconify/react/offline";
 import type { NewItem } from "@/store/scene/state/scene.slice";
 import { CASES_TEMPLATE } from "@/ui/MathLive/options";
+import itemIcons from "@/features/editor/items/itemIcons";
 
 type Entry = {
   label: string;
   payload: NewItem;
   /** LaTeX for the form its math takes. */
   equation?: string;
+  icon?: IconifyIcon;
 };
 
 type Group = { heading: string; entries: Entry[] };
@@ -15,6 +18,7 @@ const ofType = (type: MIT, equation?: string): Entry => ({
   label: mathItemConfigs[type].label,
   payload: { type },
   equation,
+  icon: itemIcons[type],
 });
 
 const PIECEWISE = "Piecewise Function";
