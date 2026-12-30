@@ -307,5 +307,6 @@
   },
   "example": {
     "position": 90
-  }
+  },
+  "indexable": true
 }

@@ -166,6 +166,8 @@ INSTALLED_APPS = [
     # allauth reads the current Site only to filter SocialApp rows (it checks
     # SITES_ENABLED). Removing the app would rewrite applied migrations.
     "django.contrib.sites",
+    # For its sitemap.xml template.
+    "django.contrib.sitemaps",
     # Django 6.0 requires this app be installed to use GinIndex (see scenes.Scene).
     "django.contrib.postgres",
     "authentication",  # custom app

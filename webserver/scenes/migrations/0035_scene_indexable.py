@@ -1,0 +1,27 @@
+from django.db import migrations, models
+
+
+def mark_examples(apps, schema_editor):
+    Scene = apps.get_model("scenes", "Scene")
+    Scene.objects.filter(example__isnull=False).update(indexable=True)
+
+
+class Migration(migrations.Migration):
+    dependencies = [("scenes", "0034_drop_z_order")]
+
+    operations = [
+        migrations.AddField(
+            model_name="scene",
+            name="indexable",
+            field=models.BooleanField(db_default=False, default=False),
+        ),
+        migrations.AddIndex(
+            model_name="scene",
+            index=models.Index(
+                condition=models.Q(indexable=True),
+                fields=["id"],
+                name="scene_indexable_index",
+            ),
+        ),
+        migrations.RunPython(mark_examples, migrations.RunPython.noop),
+    ]

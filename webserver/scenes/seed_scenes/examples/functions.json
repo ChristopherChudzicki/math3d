@@ -266,5 +266,6 @@
   },
   "example": {
     "position": 60
-  }
+  },
+  "indexable": true
 }

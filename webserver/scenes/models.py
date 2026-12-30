@@ -126,10 +126,19 @@ class TimestampedModel(models.Model):
         return super().save(**kwargs)
 
 
+class SceneQuerySet(models.QuerySet):
+    def indexable(self) -> SceneQuerySet:
+        """The scenes search engines may index: the scene sitemap lists them,
+        and their pages carry no noindex."""
+        return self.filter(indexable=True)
+
+
 class Scene(TimestampedModel):
     """
     A Scene.
     """
+
+    objects = SceneQuerySet.as_manager()
 
     key = models.CharField(
         max_length=80,
@@ -165,6 +174,10 @@ class Scene(TimestampedModel):
     # item_order). db_default serves old dynos' inserts during release.
     content_modified_date = models.DateTimeField(default=timezone.now, db_default=Now())
 
+    # Read through SceneQuerySet.indexable(). db_default serves old dynos'
+    # inserts during release.
+    indexable = models.BooleanField(default=False, db_default=False)
+
     @property
     def screenshot_version(self) -> str:
         """The render's version tag and the image URL's ``v``. Canonical UTC, so
@@ -189,7 +202,13 @@ class Scene(TimestampedModel):
                 name="title_gin_trgm_index",
                 fields=["title"],
                 opclasses=["gin_trgm_ops"],
-            )
+            ),
+            # The scene sitemap's query; few scenes are indexable.
+            models.Index(
+                fields=["id"],
+                condition=models.Q(indexable=True),
+                name="scene_indexable_index",
+            ),
         ]
         ordering = ["id"]
 

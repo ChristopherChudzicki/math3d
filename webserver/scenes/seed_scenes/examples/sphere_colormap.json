@@ -273,5 +273,6 @@
   },
   "example": {
     "position": 160
-  }
+  },
+  "indexable": true
 }

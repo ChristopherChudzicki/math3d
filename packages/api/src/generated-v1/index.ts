@@ -135,8 +135,9 @@ export interface paths {
     };
     /**
      * Get Scene Meta
-     * @description Title lookup for the edge OG Worker. Unlike ``get_scene``, it never
-     *     increments ``times_accessed`` or migrates a legacy key.
+     * @description Title and indexability lookup for the app's edge Worker. Unlike
+     *     ``get_scene``, it never increments ``times_accessed`` or migrates a legacy
+     *     key.
      *
      *     200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
      *     scene ``get_scene`` can't serve (its migration fails: 500; its math is
@@ -775,9 +776,11 @@ export interface components {
     };
     /**
      * SceneMetaSchema
-     * @description Title-only shape for the read-only meta endpoint the edge OG Worker calls.
+     * @description The read-only meta endpoint's shape, for the app's edge Worker.
      */
     SceneMetaSchema: {
+      /** Indexable */
+      indexable: boolean;
       /** Title */
       title?: string | null;
     };

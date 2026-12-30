@@ -114,6 +114,26 @@ it("rewrites the title tags on a titled scene", async () => {
   expect(t.defaultTitle).toBe(DEFAULT_TITLE);
 });
 
+it("marks a scene the API says isn't indexable noindex, keeping its canonical link", async () => {
+  stubMeta({ status: 200 }, { title: "My Torus", indexable: false });
+  const res = await call("/abc123", makeEnv());
+  expect(res.headers.get("x-robots-tag")).toBe("noindex");
+  const t = await tags(res);
+  expect(t.canonical).toBe("https://og.math3d.test/abc123");
+  expect(t.ogUrl).toBe("https://og.math3d.test/abc123");
+});
+
+it.each([
+  ["indexable", { title: "My Torus", indexable: true }],
+  // An API that predates the field.
+  ["unmarked", { title: "My Torus" }],
+])("leaves a %s scene indexable", async (_, body) => {
+  stubMeta({ status: 200 }, body);
+  const res = await call("/abc123", makeEnv());
+  expect(res.headers.get("x-robots-tag")).toBeNull();
+  expect((await tags(res)).title).toBe("My Torus | Math3d");
+});
+
 it("overrides Cache-Control so intermediaries don't cache per-scene HTML", async () => {
   stubMeta({ status: 200 }, { title: "My Torus" });
   const res = await call("/abc123", makeEnv());
@@ -296,6 +316,7 @@ it("fails open AND marks the response private when the /meta/ fetch rejects", as
   // A transient backend failure must not let a titleless generic shell be
   // cached by a shared intermediary under this scene's URL.
   expect(res.headers.get("cache-control")).toContain("private");
+  expect(res.headers.get("x-robots-tag")).toBeNull();
   expect((await tags(res)).title).toBe(DEFAULT_TITLE);
 });
 
@@ -394,3 +415,81 @@ it.each([
     expect(res.headers.get("content-security-policy")).toBe(SHELL_CSP);
   },
 );
+
+it("names both sitemaps on the site's origin in robots.txt", async () => {
+  // A trailing slash on SITE_ORIGIN must not double the sitemaps' slashes.
+  const env = { ...makeEnv(), SITE_ORIGIN: "https://og.math3d.test/" };
+  const res = await call("/robots.txt", env);
+  expect(res.headers.get("content-type")).toContain("text/plain");
+  const text = await res.text();
+  expect(text).toContain("User-agent: *\nDisallow:\n");
+  expect(text.match(/^Sitemap: .*$/gm)).toEqual([
+    "Sitemap: https://og.math3d.test/sitemap-pages.xml",
+    "Sitemap: https://og.math3d.test/sitemap-scenes.xml",
+  ]);
+});
+
+it("lists the indexable pages, and not the noindex ones, in the pages sitemap", async () => {
+  const res = await call("/sitemap-pages.xml", makeEnv());
+  expect(res.headers.get("content-type")).toContain("application/xml");
+  const locs = [...(await res.text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(
+    (m) => m[1],
+  );
+  expect(locs).toEqual([
+    "https://og.math3d.test/",
+    "https://og.math3d.test/app/help/reference",
+    "https://og.math3d.test/app/privacy",
+  ]);
+});
+
+it.each([
+  ["index", "/sitemap-scenes.xml", "<sitemapindex></sitemapindex>"],
+  ["part", "/sitemap-scenes-part.xml?p=2", "<urlset></urlset>"],
+])(
+  "passes the API's scene sitemap %s through, fetched by bare URL",
+  async (_, path, xml) => {
+    const spy = vi.fn(
+      async () =>
+        new Response(xml, {
+          headers: {
+            "content-type": "application/xml",
+            "last-modified": "Thu, 02 Jan 2020 00:00:00 GMT",
+            "set-cookie": "csrftoken=x",
+          },
+        }),
+    );
+    vi.stubGlobal("fetch", spy);
+    const res = await call(path, makeEnv());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/xml");
+    expect(res.headers.get("last-modified")).toBe(
+      "Thu, 02 Jan 2020 00:00:00 GMT",
+    );
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(await res.text()).toBe(xml);
+    const [input, init] = spy.mock.calls[0] as unknown as [
+      string,
+      RequestInit?,
+    ];
+    expect(input).toBe(`https://api.example.test${path}`);
+    expect(init?.headers).toBeUndefined();
+  },
+);
+
+it.each([
+  [
+    "can't be fetched",
+    async () => {
+      throw new Error("network down");
+    },
+  ],
+  ["answers an error", async () => new Response("<html>", { status: 404 })],
+])("answers 503 when the API's scene sitemap %s", async (_, api) => {
+  vi.stubGlobal("fetch", vi.fn(api));
+  const res = await call("/sitemap-scenes.xml", makeEnv());
+  expect(res.status).toBe(503);
+  expect(res.headers.get("retry-after")).not.toBeNull();
+  // Not cacheable, so an intermediary can't keep serving the outage.
+  expect(res.headers.get("cache-control")).toBe("no-store");
+});

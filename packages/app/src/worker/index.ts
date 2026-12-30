@@ -1,5 +1,5 @@
 /**
- * OG metadata Worker (pass 1: per-scene text; pass 2: per-scene image).
+ * The app's edge Worker: crawler-facing metadata and the SPA fallback.
  *
  * Runs for requests that match no static asset. For a single-segment scene-key
  * navigation it looks up the scene title via the read-only
@@ -12,11 +12,16 @@
  * shell's static default card is left untouched. It is also the SPA
  * fallback: any other path gets the shell, with status 404 where the SPA
  * renders not-found (no route matches, an invalid key, or a key the API
- * doesn't know), and /assets/ misses get a plain 404. The SPA
- * never reads anything this injects — it's crawler-facing metadata only
- * (abandonability invariant). Dropping the Worker means setting
- * `not_found_handling` back to "single-page-application" and removing the
- * shell's canonical link, which would otherwise name home on every page.
+ * doesn't know), and /assets/ misses get a plain 404. It answers /robots.txt
+ * and the two sitemaps it names: the indexable pages (home and FIXED_PAGES'
+ * named ones), which it writes, and the API's index of indexable scenes and
+ * its parts, which it passes through so every sitemap is on the site's own
+ * host. A scene the API says isn't indexable gets noindex. The SPA never
+ * reads anything this injects — it's crawler-facing metadata only
+ * (abandonability invariant).
+ * Dropping the Worker means setting `not_found_handling` back to
+ * "single-page-application", removing the shell's canonical link, which would
+ * otherwise name home on every page, and restoring a static robots.txt.
  *
  * Design: docs/superpowers/specs/2026-07-11-og-metadata-worker-design.md
  */
@@ -35,6 +40,7 @@ interface Env {
 }
 
 const META_TIMEOUT_MS = 800;
+const SITEMAP_TIMEOUT_MS = 5000;
 
 /** django-ninja's JSON 404, which the meta endpoint sends for an unknown key.
  * Any other 404 (e.g. a wrong API_BASE) says nothing about the scene. */
@@ -49,11 +55,13 @@ const isNinjaNotFound = async (res: Response): Promise<boolean> => {
 };
 
 /**
- * Read-only title lookup: the status a scene URL answers with, and the title to
- * rewrite the shell with, if any (possibly ""). 404 only when the endpoint says
+ * Read-only title lookup: the status a scene URL answers with, the title to
+ * rewrite the shell with, if any (possibly ""), and whether to send noindex:
+ * only when the body says `indexable: false`. 404 only when the endpoint says
  * the scene doesn't exist; any other failure — another status, a malformed
- * body, a timeout, a network error — is 200 with no title: the page must never
- * block, error or 404 on a lookup failure.
+ * body, a timeout, a network error — is 200 with no title and no noindex: a
+ * lookup failure must never block, error or 404 the page, nor drop an
+ * indexable scene from search indexes.
  *
  * Uses a bare URL string (not the incoming request), so no cookies or headers
  * are forwarded to the public endpoint. API_BASE is the bare API origin; the
@@ -62,23 +70,22 @@ const isNinjaNotFound = async (res: Response): Promise<boolean> => {
 const lookUp = async (
   env: Env,
   key: string,
-): Promise<{ status: 200 | 404; title: string | null }> => {
-  const failed = { status: 200, title: null } as const;
+): Promise<{ status: 200 | 404; title: string | null; noindex: boolean }> => {
+  const failed = { status: 200, title: null, noindex: false } as const;
   try {
     const res = await fetch(`${env.API_BASE}/v1/scenes/${key}/meta/`, {
       signal: AbortSignal.timeout(META_TIMEOUT_MS),
     });
-    if (await isNinjaNotFound(res)) return { status: 404, title: null };
+    if (await isNinjaNotFound(res)) return { ...failed, status: 404 };
     if (!res.ok) return failed;
     const body: unknown = await res.json();
-    if (
-      typeof body === "object" &&
-      body !== null &&
-      typeof (body as { title?: unknown }).title === "string"
-    ) {
-      return { status: 200, title: (body as { title: string }).title };
-    }
-    return failed;
+    if (typeof body !== "object" || body === null) return failed;
+    const { title, indexable } = body as {
+      title?: unknown;
+      indexable?: unknown;
+    };
+    if (typeof title !== "string") return failed;
+    return { status: 200, title, noindex: indexable === false };
   } catch {
     return failed;
   }
@@ -212,37 +219,124 @@ const asPrivate = (res: Response, status: number): Response => {
 
 type FixedPath = Exclude<RouteMatch["path"], "/{-$sceneKey}">;
 
-/** Every route but a scene's. A new route fails typecheck here until it is
- * given a page, so a public one can't fall into noindex by default. */
+/** Every route but a scene's: the page's name, or null for a page that must
+ * not be indexed. A new route fails typecheck here until it is given an entry,
+ * so a public one can't fall into noindex by default. A route with a param
+ * must be null: /sitemap-pages.xml lists named pages by their route path. */
+const FIXED_PAGES: {
+  [P in FixedPath]: P extends `${string}$${string}` ? null : string | null;
+} = {
+  "/app/help/reference": HELP_REFERENCE_NAME,
+  "/app/privacy": PRIVACY_NAME,
+  "/app/frame/$sceneKey": null,
+  "/app/sign-in-error": null,
+};
+
+/** The pages besides scenes that search engines may index. */
+const INDEXED_PATHS = [
+  "/",
+  ...Object.entries(FIXED_PAGES)
+    .filter(([, name]) => name !== null)
+    .map(([path]) => path),
+];
+
 const fixedPage = (path: FixedPath, shell: Response, env: Env): Response => {
-  const publicPage = (name: string) =>
-    withoutEtag(
-      named(
-        atUrl(new HTMLRewriter(), `${env.SITE_ORIGIN}${path}`),
-        name,
-      ).transform(shell),
-    );
-  switch (path) {
-    case "/app/help/reference":
-      return publicPage(HELP_REFERENCE_NAME);
-    case "/app/privacy":
-      return publicPage(PRIVACY_NAME);
-    case "/app/frame/$sceneKey":
-    case "/app/sign-in-error": {
-      const page = withoutEtag(withoutUrl(shell));
-      page.headers.set("X-Robots-Tag", "noindex");
-      return page;
-    }
-    default:
-      path satisfies never;
-      throw new Error(`No page for ${String(path)}`);
+  const name = FIXED_PAGES[path];
+  if (name === null) {
+    const page = withoutEtag(withoutUrl(shell));
+    page.headers.set("X-Robots-Tag", "noindex");
+    return page;
   }
+  return withoutEtag(
+    named(
+      atUrl(new HTMLRewriter(), `${env.SITE_ORIGIN}${path}`),
+      name,
+    ).transform(shell),
+  );
+};
+
+/** Crawler files change only on deploy. noindex keeps the sitemaps themselves
+ * out of search results. */
+const crawlerFile = (body: string, contentType: string): Response =>
+  new Response(body, {
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=3600",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+
+const robotsTxt = (env: Env): Response =>
+  crawlerFile(
+    [
+      "User-agent: *",
+      "Disallow:",
+      "",
+      `Sitemap: ${env.SITE_ORIGIN}/sitemap-pages.xml`,
+      `Sitemap: ${env.SITE_ORIGIN}/sitemap-scenes.xml`,
+      "",
+    ].join("\n"),
+    "text/plain; charset=utf-8",
+  );
+
+const pagesSitemap = (env: Env): Response =>
+  crawlerFile(
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...INDEXED_PATHS.map(
+        (path) => `  <url><loc>${env.SITE_ORIGIN}${path}</loc></url>`,
+      ),
+      "</urlset>",
+      "",
+    ].join("\n"),
+    "application/xml; charset=utf-8",
+  );
+
+/** The API's sitemap index of indexable scenes, or one of its parts, at the
+ * same path; the API builds their URLs on the app's origin. Any failure is a
+ * 503, never an error page or an empty sitemap, which a crawler would read as
+ * the scenes being gone. */
+const sceneSitemap = async (env: Env, url: URL): Promise<Response> => {
+  const unavailable = new Response("Sitemap unavailable", {
+    status: 503,
+    headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+  });
+  try {
+    // A part's query string carries its number, ?p=.
+    const res = await fetch(`${env.API_BASE}${url.pathname}${url.search}`, {
+      signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
+    });
+    if (!res.ok) return unavailable;
+    const headers = new Headers({ "X-Robots-Tag": "noindex" });
+    ["Content-Type", "Last-Modified"].forEach((name) => {
+      const value = res.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    });
+    return new Response(res.body, { headers });
+  } catch {
+    return unavailable;
+  }
+};
+
+type Handler = (env: Env, url: URL) => Response | Promise<Response>;
+
+const CRAWLER_FILES: Partial<Record<string, Handler>> = {
+  "/robots.txt": robotsTxt,
+  "/sitemap-pages.xml": pagesSitemap,
+  "/sitemap-scenes.xml": sceneSitemap,
+  "/sitemap-scenes-part.xml": sceneSitemap,
 };
 
 export default {
   // Static Assets invokes the Worker only for requests that match no asset
   // (wrangler.jsonc), so every request here is a miss.
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, deployedEnv: Env): Promise<Response> {
+    // A hand-typed var; a trailing slash would double every URL built on it.
+    const env = {
+      ...deployedEnv,
+      SITE_ORIGIN: deployedEnv.SITE_ORIGIN.replace(/\/+$/, ""),
+    };
     const url = new URL(request.url);
     // A missing chunk must 404 uncacheably: the shell breaks the import, and
     // ASSETS's own 404 would get _headers' immutable /assets/* rule.
@@ -269,6 +363,10 @@ export default {
 
     const notFound = async () => asPrivate(withoutUrl(await freshShell()), 404);
 
+    // Before matchRoute, which reads each as a scene key and 404s it.
+    const serveCrawlerFile = CRAWLER_FILES[url.pathname];
+    if (serveCrawlerFile) return serveCrawlerFile(env, url);
+
     const route = matchRoute(url.pathname);
     if (route === null) return notFound();
     if (route.path !== "/{-$sceneKey}") {
@@ -285,13 +383,15 @@ export default {
 
     // Fetch the shell and the title in parallel so the lookup never adds its
     // full latency on top of the shell fetch.
-    const [page, { status, title }] = await Promise.all([
+    const [page, { status, title, noindex }] = await Promise.all([
       freshShell(),
       lookUp(env, key),
     ]);
-    return asPrivate(
+    const res = asPrivate(
       status === 404 ? withoutUrl(page) : rewriteShell(page, title, key, env),
       status,
     );
+    if (noindex) res.headers.set("X-Robots-Tag", "noindex");
+    return res;
   },
 };

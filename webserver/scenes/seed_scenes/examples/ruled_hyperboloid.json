@@ -408,5 +408,6 @@
   },
   "example": {
     "position": 130
-  }
+  },
+  "indexable": true
 }

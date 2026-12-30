@@ -40,6 +40,7 @@ class SeedScene(Schema):
     items: list[MathItem]
     item_order: dict[str, list[str]] = Field(alias="itemOrder")
     example: ExampleRef | None = None
+    indexable: bool = False
 
     @field_validator("key")
     @classmethod
@@ -81,10 +82,10 @@ def dump_seed_scene(scene: Scene) -> dict:
         items=scene.items,
         itemOrder=scene.item_order,
         example=None if position is None else ExampleRef(position=position),
+        indexable=scene.indexable,
     )
-    return seed.model_dump(
-        mode="json", by_alias=True, exclude={"example"} if position is None else None
-    )
+    # Files omit a null `example` and a false `indexable`.
+    return seed.model_dump(mode="json", by_alias=True, exclude_defaults=True)
 
 
 def load_seed_scenes(seeds: list[SeedScene]) -> list[tuple[Scene, LoadStatus]]:
@@ -134,6 +135,7 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
             title=seed.title,
             items=items,
             item_order=seed.item_order,
+            indexable=seed.indexable,
         )
         scene.save()
         return scene, "created"
@@ -147,10 +149,12 @@ def _load_scene(seed: SeedScene) -> tuple[Scene, LoadStatus]:
         not content_changed
         and not scene.is_legacy
         and scene.title == seed.title
+        and scene.indexable == seed.indexable
         and _example_position(scene) == position
     ):
         return scene, "unchanged"
     scene.title = seed.title
+    scene.indexable = seed.indexable
     scene.items = items
     scene.item_order = seed.item_order
     scene.is_legacy = False
