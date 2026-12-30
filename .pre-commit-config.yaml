@@ -34,7 +34,7 @@ repos:
         # every msw release. Skip them.
         exclude: ^(packages/api/src/generated|packages/app/public/mockServiceWorker\.js$)
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: "v0.17.6"
+    rev: "v0.17.8"
     hooks:
       - id: ruff-format
       - id: ruff
@@ -53,9 +53,9 @@ repos:
         language: python
         # actionlint lints `run:` blocks only if shellcheck is on PATH, and
         # otherwise skips them silently.
-        additional_dependencies: [shellcheck-py==0.11.0.1]
+        additional_dependencies: [shellcheck-py==0.12.0.1]
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.32.0
+    rev: v1.34.0
     hooks:
       - id: zizmor
         # Online audits run in .github/workflows/zizmor.yml. --offline keeps this hook
