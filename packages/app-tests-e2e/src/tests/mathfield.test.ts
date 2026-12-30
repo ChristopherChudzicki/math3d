@@ -392,7 +392,10 @@ test("The math keyboard turned on from a focused math field has its edit keys", 
   page,
 }) => {
   await page.goto(`/`);
-  await page.locator("math-field").first().click();
+  const mf = page.locator("math-field").first();
+  await mf.click();
+  // MathLive focuses a clicked field a moment after the click.
+  await expect(mf).toBeFocused();
 
   await page.getByRole("button", { name: "Enable math keyboard" }).click();
 
