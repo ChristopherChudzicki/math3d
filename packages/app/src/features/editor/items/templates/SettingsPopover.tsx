@@ -108,26 +108,24 @@ const SettingsForm = <T extends MathItemType>({
 
   return (
     <div className={styles["settings-form"]}>
-      {fields.map(({ field, value }) => {
-        return (
-          <React.Fragment key={field.name}>
-            <SettingsField
-              itemId={item.id}
-              field={field}
-              value={value}
-              error={errors[field.name]}
-              onWidgetChange={onWidgetChange}
-            />
-            {field.name === "calculatedVisibility" && isMathGraphic(item) ? (
-              <>
-                <FollowSwitch item={item} />
-                {/* The help-icon column */}
-                <span />
-              </>
-            ) : null}
-          </React.Fragment>
-        );
-      })}
+      {fields.map(({ field, value }) => (
+        <React.Fragment key={field.name}>
+          <SettingsField
+            itemId={item.id}
+            field={field}
+            value={value}
+            error={errors[field.name]}
+            onWidgetChange={onWidgetChange}
+          />
+          {field.name === "calculatedVisibility" && isMathGraphic(item) ? (
+            <>
+              <FollowSwitch item={item} />
+              {/* The help-icon column */}
+              <span />
+            </>
+          ) : null}
+        </React.Fragment>
+      ))}
     </div>
   );
 };

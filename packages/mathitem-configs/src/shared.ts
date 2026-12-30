@@ -250,10 +250,9 @@ const zIndex: PropertyConfig<"zIndex", number> = {
 };
 
 /**
- * Stored values still order the drawing, but no item lists this in
- * `settingsProperties`: translucent items blend the same in any order (except
- * in browsers that can't blend them so), and `zBias` can also put one of two
- * coincident items on top.
+ * Stored values still order the drawing, but no item offers this as a setting:
+ * order-independent blending ignores it, and `zBias` also decides which of two
+ * coincident items, though not their labels, is on top.
  */
 const zOrder: PropertyConfig<"zOrder", number | undefined> = {
   name: "zOrder",

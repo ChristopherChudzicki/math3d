@@ -42,6 +42,15 @@ describe("orderByOpacity", () => {
 });
 
 describe("useZOrders", () => {
+  const renderZOrders = (scene: SceneBuilder) => {
+    const store = getStore();
+    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
+    const { result } = renderHook(() => useZOrders(), {
+      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+    });
+    return { result, store };
+  };
+
   const setup = () => {
     const scene = new SceneBuilder();
     scene
@@ -50,11 +59,7 @@ describe("useZOrders", () => {
       // Above "translucent", so tree order alone would draw it later.
       .explicitSurface({ opacity: "a" }, "varying")
       .explicitSurface({}, "translucent");
-    const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-    const { result } = renderHook(() => useZOrders(), {
-      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
-    });
+    const { result, store } = renderZOrders(scene);
     const set = (id: string, type: MathItemType, properties: object) =>
       act(() => {
         store.dispatch(actions.setProperties({ id, type, properties }));
@@ -96,11 +101,7 @@ describe("useZOrders", () => {
   test("gives a graphic its own zOrder, rounded as MathBox's is", async () => {
     const scene = new SceneBuilder();
     scene.folder().point({ zOrder: "7.5" }, "own");
-    const store = getStore();
-    store.dispatch(actions.setScene({ ...scene, order: scene.itemOrder }));
-    const { result } = renderHook(() => useZOrders(), {
-      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
-    });
+    const { result } = renderZOrders(scene);
     await waitFor(() => expect(result.current.own).toBe(8));
   });
 });
