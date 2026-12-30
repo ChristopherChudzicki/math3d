@@ -593,6 +593,22 @@ test.describe("Editing a piecewise function", () => {
       .toBe(String.raw`\begin{cases}a & b\\ 1c & \text{otherwise}\end{cases}`);
   });
 
+  test("letters typed after a Tab don't finish a shortcut begun before it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await mf.pressSequentially("w");
+    await mf.press("Tab");
+    await mf.pressSequentially("hat");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}w & hat\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      );
+  });
+
   test("Tab from inside a fraction goes to the condition", async ({
     page,
     prepareScene,
@@ -902,6 +918,70 @@ test.describe("The piece toolbar", () => {
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`);
+  });
+
+  // The menu opens below the pointer, so from the first row its first item
+  // lies over the field.
+  test("right-click runs a command whose menu item covers the field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "c");
+    await rightClickAtom(page, mf, "a");
+    const item = page.getByRole("menuitem", { name: "Add piece above" });
+    const [field, target] = [await mf.boundingBox(), await item.boundingBox()];
+    if (!field || !target) throw new Error("No field or no menu item");
+    // The click lands on the item's center.
+    const x = target.x + target.width / 2;
+    const y = target.y + target.height / 2;
+    expect(x).toBeGreaterThan(field.x);
+    expect(x).toBeLessThan(field.x + field.width);
+    expect(y).toBeGreaterThan(field.y);
+    expect(y).toBeLessThan(field.y + field.height);
+    await item.click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ a & b\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Enter in the right-click menu runs the highlighted command", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "c");
+    await rightClickAtom(page, mf, "a");
+    const item = page.getByRole("menuitem", { name: "Add piece above" });
+    await expect(item).toBeVisible();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ a & b\\ c & \text{otherwise}\end{cases}`,
+      );
+    await expect(item).toBeHidden();
+  });
+
+  test("a click on the field closes the right-click menu", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    await rightClickAtom(page, mf, "a");
+    const item = page.getByRole("menuitem", { name: "Add piece below" });
+    await expect(item).toBeVisible();
+    // Right of the menu.
+    const box = await mf.boundingBox();
+    if (!box) throw new Error("No field");
+    await mf.click({ position: { x: box.width - 15, y: box.height / 2 } });
+    await expect(item).toBeHidden();
+    // The click was not on a menu item.
+    expect(await mf.evaluate(getLatex)).toBe(TWO_ROWS);
   });
 });
 

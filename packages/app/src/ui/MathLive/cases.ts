@@ -5,9 +5,12 @@ import { depthAt, enclosing, latexAt, setCaret } from "./atoms";
 /*
  * MathLive's API can't say which environment or cell holds the caret, so this
  * module reads it from the field's atoms (atoms.ts). Beside the ordering
- * noted there, it relies on one more thing MathLive (0.111) doesn't document:
- * each cell of an environment starts with an atom whose LaTeX is empty. The
- * E2E tests in mathfield.test.ts catch a change to either.
+ * noted there, it relies on three more things MathLive (0.112) doesn't
+ * document:
+ * - each cell of an environment starts with an atom whose LaTeX is empty;
+ * - a trusted keydown whose default is prevented clears the shortcut buffer;
+ * - the context menu is drawn inside the field, with `role="menu"`.
+ * The E2E tests in mathfield.test.ts catch a change to any of them.
  */
 
 const ENVIRONMENT = /^\\begin\{([a-zA-Z*]+)\}/;
@@ -153,6 +156,13 @@ const isModEnter = (event: KeyboardEvent) =>
   event.key === "Enter" && (event.ctrlKey || event.metaKey || event.altKey);
 
 /**
+ * Whether the field's context menu has focus. Its keys reach the field's
+ * listeners, because MathLive draws the menu inside the field.
+ */
+const menuHasFocus = (mf: MathfieldElement) =>
+  !!mf.shadowRoot?.activeElement?.closest('[role="menu"]');
+
+/**
  * Tab and shift+Tab move between a `cases`'s cells, and out of it from the
  * last or first. Enter and Ctrl/Cmd/Alt+Enter add a piece (shift+Alt+Enter
  * above). Register it in the capture phase, so it runs before MathLive's
@@ -163,11 +173,16 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
     event.preventDefault();
     event.stopPropagation();
   };
+  // Enter in the open context menu runs the menu's highlighted command.
+  if (event.key === "Enter" && menuHasFocus(mf)) return;
   if (event.key === "Tab" && !event.ctrlKey && !event.metaKey) {
     if (!casesPosition(mf)) return;
     const direction = event.shiftKey ? -1 : 1;
     if (!moveToCell(mf, direction)) leaveCases(mf, direction);
-    consume();
+    // Prevented but not stopped: MathLive takes a trusted, prevented keydown as
+    // handled and clears its shortcut buffer, so `w`, Tab, `hat` can't make
+    // `\hat{w}`.
+    event.preventDefault();
     return;
   }
   if (isModEnter(event)) {
