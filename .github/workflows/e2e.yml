@@ -17,7 +17,7 @@ jobs:
   e2e-tests:
     name: e2e-tests (${{ matrix.name }})
     timeout-minutes: 60
-    # A Playwright project named in neither leg never runs in CI.
+    # A Playwright project named in no leg never runs in CI.
     strategy:
       fail-fast: false
       matrix:
@@ -26,14 +26,17 @@ jobs:
           - name: chromium
             browsers: install
             projects: --project=unit --project=chromium --project=chromium-3d
-          # WebKit needs system libraries the runner lacks, so its browsers run
+          # WebKit needs system libraries the runner lacks, so it and Firefox run
           # in Playwright's image. `playwright install --with-deps` looks simpler,
           # but it uses apt, which never leaves a slow mirror: about 1 run in 30
           # takes over 5 minutes to install (2 of 60, December 2026).
           # https://github.com/actions/runner-images/issues/14823
-          - name: firefox, webkit
+          - name: firefox
             browsers: image
-            projects: --project=firefox --project=webkit
+            projects: --project=firefox
+          - name: webkit
+            browsers: image
+            projects: --project=webkit
     runs-on: ubuntu-26.04
     environment: "ci"
     env:
