@@ -145,6 +145,52 @@ test("A switch with a long name stays in view, and toggles in the widened item",
   await expect(toggle).toHaveAttribute("aria-checked", "false");
 });
 
+test("An implicit surface's sides share a narrow item, and it still widens", async ({
+  page,
+  prepareScene,
+}) => {
+  const sum = Array(30).fill("x").join("+");
+  const side = (rhs: string) => ({
+    type: "function" as const,
+    params: ["x", "y", "z"],
+    rhs,
+  });
+  const scene = new SceneBuilder();
+  const folder = scene.folder();
+  folder.implicitSurface({ lhs: side(sum) }, "long-left");
+  folder.implicitSurface({ lhs: side(sum), rhs: side(sum) }, "long-both");
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  const longLeft = await app.getUniqueItemSettings({ id: "long-left" });
+  const longBoth = await app.getUniqueItemSettings({ id: "long-both" });
+  // Until MathLive lays out the long sides, nothing overflows.
+  await Promise.all(
+    [
+      longLeft.field("Left-hand side"),
+      longBoth.field("Left-hand side"),
+      longBoth.field("Right-hand side"),
+    ].map((field) =>
+      expect
+        .poll(() =>
+          field.locator(".ML__content").evaluate((el) => el.scrollWidth),
+        )
+        .toBeGreaterThan(200),
+    ),
+  );
+
+  // The ratio counts what the item clips.
+  await expect(longLeft.field("Right-hand side")).toBeInViewport({ ratio: 1 });
+  const left = await longLeft.field("Left-hand side").boundingBox();
+  const item = await longLeft.root.boundingBox();
+  invariant(left && item);
+  expect(left.width).toBeGreaterThan(item.width / 2);
+
+  await expect(longBoth.field("Left-hand side")).toBeInViewport({ ratio: 1 });
+  await expect(longBoth.field("Right-hand side")).toBeInViewport({ ratio: 1 });
+  await widens(longBoth, () => longBoth.field("Right-hand side").click());
+});
+
 test("A long range field fits a narrow slider item, and the slider stays usable when it widens", async ({
   page,
   prepareScene,
