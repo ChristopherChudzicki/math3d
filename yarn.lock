@@ -8420,6 +8420,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"redirects@workspace:packages/redirects":
+  version: 0.0.0-use.local
+  resolution: "redirects@workspace:packages/redirects"
+  dependencies:
+    "@cloudflare/workers-types": "npm:^5.20261223.1"
+    "@math3d/eslint-config": "workspace:^"
+    "@math3d/tsconfig": "workspace:*"
+    eslint: "npm:^10.17.0"
+    typescript: "npm:^6.0.3"
+    vitest: "npm:^5.1.2"
+    wrangler: "npm:4.177.0"
+  languageName: unknown
+  linkType: soft
+
 "redux-thunk@npm:^3.1.0":
   version: 3.1.0
   resolution: "redux-thunk@npm:3.1.0"

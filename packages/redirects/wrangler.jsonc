@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "math3d-redirects",
+  "main": "./src/index.ts",
+  "compatibility_date": "2026-07-04",
+  // Name each host exactly: a wildcard would also catch www, which would then
+  // redirect to itself.
+  "routes": [
+    { "pattern": "math3d.org/*", "zone_name": "math3d.org" },
+    { "pattern": "next.math3d.org/*", "zone_name": "math3d.org" },
+  ],
+  "observability": { "enabled": true },
+}

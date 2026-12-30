@@ -31,28 +31,35 @@ Moving to `math3d.org` would mean reversing a redirect that browsers have cached
 
 ### The redirect Worker
 
-One Worker, in this repo with its own `wrangler.jsonc`, answers every request to `math3d.org` and `next.math3d.org`. A Cloudflare redirect rule cannot set `Cache-Control`, which is why this is a Worker.
+One Worker, `packages/redirects`, answers every request to `math3d.org` and `next.math3d.org`. A Cloudflare redirect rule sends no `Cache-Control`. A second rule could add it, but if that one were ever turned off, the `301`s would go out without a lifetime; the Worker keeps the two together.
 
 - `301` to the same path and query on `www.math3d.org`; `308` for anything but `GET` and `HEAD`, so a request keeps its method.
-- `Cache-Control: max-age=2592000` (30 days) on every redirect. The `301` tells search engines the move is permanent; the lifetime means every browser asks again within a month, so the direction can still be changed on the server.
-- The `next` redirect starts at `max-age=3600` and moves to 30 days once the cutover has settled, so rolling the cutover back does not leave browsers redirected for a month.
+- `Cache-Control: max-age=3600` on every redirect. The `301` tells search engines the move is permanent; the lifetime means every browser asks again within an hour, so the cutover can be rolled back, or the direction changed later.
 - It copies the path and query onto the constant host `www.math3d.org`; resolving the path as a URL instead would send `math3d.org//evil.example` off the site.
-- Its routes name the two hosts exactly. A wildcard would catch the API's host.
-- Each host is its own route, so the two redirects start and stop separately.
+- Its routes name the two hosts exactly. A wildcard would catch `www`, which would then redirect to itself.
+- Deploying it starts the `next` redirect. `math3d.org` switches to it when today's `302` rule, which runs first, is disabled.
 
 ### Cutover order
 
 1. Ahead of time:
    - ship the `rel="canonical"` links;
-   - add `https://www.math3d.org` to the API's `CORS_ALLOWED_ORIGINS`;
-   - deploy the redirect Worker and give it `math3d.org` in place of today's `302`. The direction does not change, so this needs no coordination.
+   - add `https://www.math3d.org` to the API's `CORS_ALLOWED_ORIGINS`.
 2. Together, within minutes of each other:
-   - first, point `www.math3d.org` at the app in place of the legacy site (the release's deploy job requests that origin);
-   - deploy the app with `VITE_SITE_ORIGIN=https://www.math3d.org` and `VITE_LEGACY_APP_BASE_URL=https://old.math3d.org`;
-   - set the API's `APP_BASE_URL` to `https://www.math3d.org`;
-   - start the `next` redirect.
+   1. release the app with `VITE_SITE_ORIGIN=https://www.math3d.org` and `VITE_LEGACY_APP_BASE_URL=https://old.math3d.org`;
+   2. set the API's `APP_BASE_URL` to `https://www.math3d.org`;
+   3. point `www.math3d.org` at the app in place of the legacy site;
+   4. deploy the redirect Worker, then disable today's `302` rule for `math3d.org`.
 
-The second group cannot be atomic: `APP_BASE_URL` is a Heroku setting, and the rest is a deploy. Until both land, every API call, loading a scene included, fails on whichever host `APP_BASE_URL` does not name, because the API accepts credentialed requests only from that origin.
+The app's API calls, loading a scene included, work only on the host `APP_BASE_URL` names, because the API accepts credentialed requests only from that origin. In this order `www` never serves a broken page: the legacy site sends no credentials, so it works until step 3. `next` is broken from step 2 until step 4 redirects it.
+
+The live site checks that follow the release request `www`, so they fail if they run before step 3; run them again after it.
+
+To roll back, undo it in reverse, leaving `math3d.org` alone, since it goes to `www` either way:
+
+1. stop the `next` redirect (see the README of `packages/redirects`);
+2. point `www.math3d.org` back at the legacy site;
+3. set `APP_BASE_URL` back to `https://next.math3d.org`;
+4. set `VITE_SITE_ORIGIN` back and release, so canonical links name `next` again and scene thumbnails render from it.
 
 ## Why not `math3d.org`
 
@@ -73,7 +80,7 @@ _Opinion (owner's):_ complicated, potentially dangerous, hard to monitor, and mo
 - No indexed legacy URL changes host, and a browser holding the cached `301` keeps working.
 - **Unsaved drafts made on `next.math3d.org` are lost.** They are in `localStorage`, which is per host, and `next` becomes a redirect. The renderer preference and dismissed banners reset the same way. Nothing in this decision carries them over.
 - Sessions survive the move: the session cookie belongs to the API host, which shares a registrable domain with `www.math3d.org`, and the CSRF cookie is set for `.math3d.org`.
-- The legacy cached `301` remains in Chrome until the cache evicts it, so a later move to `math3d.org` meets the same problem in whatever browsers still hold it. The Worker's redirects add no entry that outlives 30 days.
+- The legacy cached `301` remains in Chrome until the cache evicts it, so a later move to `math3d.org` meets the same problem in whatever browsers still hold it. The Worker's redirects add no entry that outlives an hour.
 
 ## Alternatives considered
 

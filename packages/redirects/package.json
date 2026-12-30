@@ -1,0 +1,22 @@
+{
+  "name": "redirects",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest --run",
+    "test-watch": "vitest",
+    "lint": "eslint --max-warnings 0 \"src/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@math3d/eslint-config": "workspace:^",
+    "@math3d/tsconfig": "workspace:*",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "4.177.0"
+  }
+}
