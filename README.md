@@ -2,7 +2,7 @@
 
 [Math3d](https://www.math3d.org) is a 3D graphing calculator for the web. Use it to create, animate, and share three-dimensional mathematical scenes. It's free, and you don't need an account.
 
-This repository is its source code. The previous version, [math3d-react](https://github.com/ChristopherChudzicki/math3d-react), is no longer maintained.
+This repository is its source code.
 
 ## Development
 
