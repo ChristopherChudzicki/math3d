@@ -496,11 +496,9 @@ def test_closed_registration_returns_signup_closed_to_the_spa():
 
 @pytest.mark.django_db
 @GOOGLE_REDIRECT_SETTINGS
-def test_a_failed_code_exchange_is_logged_with_its_cause(caplog, monkeypatch):
+def test_a_failed_code_exchange_is_logged_with_its_cause(caplog):
     """The SPA only sees `unknown`; a wrong client secret must be diagnosable
     from the server's error log (and so from Sentry)."""
-    # LOGGING stops `authentication` at its own handler; caplog listens at root.
-    monkeypatch.setattr(logging.getLogger("authentication"), "propagate", True)
     client = Client()
     authorize = _start_google_sign_in(client)
 
@@ -573,10 +571,8 @@ def test_a_rejected_redirect_request_lands_on_the_sign_in_error_page():
 
 @pytest.mark.django_db
 @GOOGLE_REDIRECT_SETTINGS
-def test_a_rejected_redirect_request_is_logged_as_a_warning(caplog, monkeypatch):
+def test_a_rejected_redirect_request_is_logged_as_a_warning(caplog):
     """Anyone can send provider/redirect bad input; it must not page anyone."""
-    monkeypatch.setattr(logging.getLogger("authentication"), "propagate", True)
-
     with caplog.at_level(logging.INFO, logger="authentication.adapter"):
         Client().post(REDIRECT_URL, {"provider": "google\nforged line"})
 
