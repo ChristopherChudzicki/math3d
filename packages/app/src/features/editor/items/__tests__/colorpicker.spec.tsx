@@ -7,6 +7,7 @@ import { act, renderTestApp, screen, waitFor, within } from "@/test_util";
 import { seedDb, makeItem } from "@math3d/mock-api";
 import userEvent from "@testing-library/user-event";
 import { getTimedEvents } from "@math3d/test-utils";
+import colorStatusStyles from "@/features/editor/items/ColorStatus/ColorStatus.module.css";
 
 /**
  * Add an item to mathItems store and return some helpers for finding relevant
@@ -59,28 +60,40 @@ test("short clicks on indicator toggle visibility", async () => {
   expect(getItem().properties.visible).toBe(true);
 });
 
-test("the indicator has an icon only while the graphic is drawn", async () => {
-  const { findButton, user } = await setup(MIT.Point);
-  const button = await findButton();
-  expect(button).not.toBeEmptyDOMElement();
-  await user.click(button);
-  expect(button).toBeEmptyDOMElement();
-});
+test.each([
+  { type: MIT.Point, color: "#3090ff", dark: false, onGradient: false },
+  { type: MIT.Point, color: "#f1c40f", dark: true, onGradient: false },
+  {
+    type: MIT.ExplicitSurface,
+    color: "rainbow",
+    dark: false,
+    onGradient: true,
+  },
+])(
+  "the icon on a $color indicator suits its color",
+  async ({ type, color, dark, onGradient }) => {
+    const { findButton } = await setup(type, { color });
+    const { classList } = within(await findButton()).getByRole("img", {
+      hidden: true,
+    });
+    expect(classList.contains(colorStatusStyles.dark)).toBe(dark);
+    expect(classList.contains(colorStatusStyles.onGradient)).toBe(onGradient);
+  },
+);
 
 test("the indicator's tooltip says what a click and a long press do", async () => {
   const { findButton, user } = await setup(MIT.Point);
   const button = await findButton();
-  const expectTooltip = (text: string) =>
-    waitFor(() => expect(button).toHaveAccessibleDescription(text), {
-      timeout: 3000, // The tooltip opens after 800 ms.
-    });
+  // Focus opens it at once; hovering waits 800 ms.
+  const expectTooltip = async (text: string) => {
+    act(() => button.focus());
+    await waitFor(() => expect(button).toHaveAccessibleDescription(text));
+  };
 
-  await user.hover(button);
   await expectTooltip("Click to hide. Press and hold to change color.");
 
   await user.click(button);
-  await user.unhover(button);
-  await user.hover(button);
+  act(() => button.blur());
   await expectTooltip("Click to show. Press and hold to change color.");
 });
 

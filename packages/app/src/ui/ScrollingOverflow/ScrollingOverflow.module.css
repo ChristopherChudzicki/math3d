@@ -16,7 +16,7 @@
   display: none;
 }
 
-.scrollable * {
+.scrollable > * {
   pointer-events: auto;
 }
 .scrollable.events {

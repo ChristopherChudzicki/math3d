@@ -33,8 +33,12 @@
   background: var(--color-background);
 }
 
-/* White would look filled on a dark high contrast theme. */
 @media (forced-colors: active) {
+  /* The item's color can be too close to the theme's background to see. */
+  .circle {
+    box-shadow: 0 0 0 1px CanvasText;
+  }
+  /* White would look filled on a dark theme. */
   .empty.circle::before {
     background: Canvas;
   }
@@ -43,13 +47,8 @@
 .icon {
   font-size: 18px;
   color: var(--color-background);
-}
-
-/* A press whose target unmounts never clicks, and an expression can hide the
-   graphic mid-press. The selector must beat ScrollingOverflow's
-   `.scrollable *`, which matches the icon and each shape in it. */
-.circle .icon,
-.circle .icon * {
+  /* A press whose target unmounts never clicks, and an expression can hide the
+     graphic mid-press. */
   pointer-events: none;
 }
 
@@ -57,8 +56,8 @@
   color: var(--color-text-primary);
 }
 
-/* No one color contrasts with a whole gradient. Only surfaces have gradients,
-   so this only has to suit their icon. */
+/* No one color contrasts with a whole gradient. The color picker offers
+   gradients only for surfaces, so this only has to suit their icon. */
 .onGradient path {
   stroke: var(--color-text-primary);
   stroke-width: 2.75;

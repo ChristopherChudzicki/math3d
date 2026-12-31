@@ -127,7 +127,7 @@ const ColorStatus: React.FC<Props> = (props) => {
 
   return (
     <span className={classNames(styles.dot, positioning["absolute-centered"])}>
-      <Tooltip.Root>
+      <Tooltip.Root disabled={dialogVisible}>
         <Tooltip.Trigger
           delay={TOOLTIP_DELAY}
           render={

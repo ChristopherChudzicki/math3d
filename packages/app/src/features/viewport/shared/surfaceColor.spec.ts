@@ -11,3 +11,7 @@ test.each([
 ])("a %s surface's gridlines are %s, as in math3d-react", (color, line) => {
   expect(gridlineColor(color)).toBe(line);
 });
+
+test("a surface whose color can't be read has the default blue's gridlines", () => {
+  expect(gridlineColor("blurple")).toBe(gridlineColor("#3090ff"));
+});

@@ -82,6 +82,8 @@ describe("Visible and calculatedVisibility", () => {
         "aria-pressed",
         String(expectedVisible),
       );
+      const icons = within(showPoint).queryAllByRole("img", { hidden: true });
+      expect(icons).toHaveLength(expectedVisible ? 1 : 0);
     },
   );
 

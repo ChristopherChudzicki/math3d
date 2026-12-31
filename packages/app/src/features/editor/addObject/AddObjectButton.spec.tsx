@@ -72,6 +72,24 @@ test("Every addable type is in the menu", () => {
   expect(addableTypes.filter((type) => !types.includes(type))).toEqual([]);
 });
 
+test("Each graphic's menu item has the icon its dot has", async () => {
+  const items = [makeItem(MIT.Point), makeItem(MIT.Vector)];
+  const { key } = await seedDb.withSceneFromItems(items);
+  await renderTestApp(`/${key}`);
+  const iconIn = (el: HTMLElement) =>
+    within(el).getByRole("img", { hidden: true }).innerHTML;
+  const dots = await screen.findAllByRole("button", { name: "Show Graphic" });
+  const [point, vector] = dots.map(iconIn);
+  expect(point).not.toBe(vector);
+
+  await user.click(screen.getByRole("button", { name: "Add Object" }));
+  const menu = await screen.findByRole("menu", { name: "Add Object" });
+  const menuItem = (name: string) =>
+    within(menu).getByRole("menuitem", { name });
+  expect(iconIn(menuItem("Point"))).toBe(point);
+  expect(iconIn(menuItem("Vector"))).toBe(vector);
+});
+
 test("Piecewise Function adds a Variable holding a two-piece cases", async () => {
   const { store } = await renderTestApp("/");
   await user.click(await screen.findByRole("button", { name: "Add Object" }));
