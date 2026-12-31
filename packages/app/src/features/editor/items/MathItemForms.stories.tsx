@@ -257,7 +257,7 @@ export const AxisSettings = settingsStory(MIT.Axis, {
   ticksVisible: "1>",
 });
 
-/** The smallest popover: Duration is its only setting. */
+/** A small popover, with a dropdown. */
 export const SliderSettings = settingsStory(MIT.VariableSlider);
 
 /** The color popup's Color Map tab, with an invalid color expression. */

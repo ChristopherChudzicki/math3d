@@ -119,7 +119,7 @@ const config: IMathItemConfig<
       ],
     },
   },
-  settingsProperties: ["duration"],
+  settingsProperties: ["duration", "playback"],
   make,
 };
 
