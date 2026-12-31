@@ -10,12 +10,17 @@ describe("getColorConfig", () => {
   });
 
   test.each([
-    { text: "#2c3e5080", note: "ignores alpha, as the scene does" },
-    { text: "hsv(210, 45%, 31.4%)", note: "reads formats CSS can't" },
-  ])("previews $text as an opaque hex color: $note", ({ text }) => {
+    { text: "#2c3e5080", hex: "#2c3e50", note: "ignores alpha" },
+    {
+      text: "hsv(210, 45%, 31.4%)",
+      hex: "#2c3e50",
+      note: "reads formats CSS can't",
+    },
+    { text: "blurple", hex: "#3090ff", note: "not a color, so default blue" },
+  ])("previews $text as $hex: $note", ({ text, hex }) => {
     expect(getColorConfig(text)).toMatchObject({
       value: text,
-      backgroundPreview: "#2c3e50",
+      backgroundPreview: hex,
     });
   });
 

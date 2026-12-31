@@ -1,4 +1,5 @@
 import tinycolor from "tinycolor2";
+import { opaqueHex } from "@math3d/mathitem-configs";
 import type { RGBA } from "@math3d/viewport-spec";
 
 /** An item label's text when it should be drawn, else `null`. */
@@ -7,14 +8,9 @@ export const visibleLabel = (
   visible: boolean | undefined,
 ): string | null => (visible && text ? text : null);
 
-const DEFAULT_COLOR = "#3090ff";
-
-/** Any color tinycolor parses, to RGBA in [0, 1]; anything else (e.g. a gradient name) falls back to the default blue. */
+/** `opaqueHex(text)` with `opacity`, as RGBA in [0, 1]. */
 export const parseColor = (text: string, opacity: number): RGBA => {
-  const parsed = tinycolor(text);
-  const { r, g, b } = (
-    parsed.isValid() ? parsed : tinycolor(DEFAULT_COLOR)
-  ).toRgb();
+  const { r, g, b } = tinycolor(opaqueHex(text)).toRgb();
   const alpha = Number.isFinite(opacity)
     ? Math.min(Math.max(opacity, 0), 1)
     : 1;

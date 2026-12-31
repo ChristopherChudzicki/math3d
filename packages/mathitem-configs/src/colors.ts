@@ -109,15 +109,23 @@ const isGradientName = (name: string): name is keyof typeof gradients => {
 
 const colorsAndGradients = [...colors, ...[rainbow, bluered, temperature]];
 
+const DEFAULT_COLOR = "#3090ff";
+
 /**
- * A color someone typed. Its preview is opaque, as the scene draws it: opacity
- * is a separate property. Hex, since CSS can't read all that tinycolor does,
- * such as `hsv(210, 81%, 100%)`.
+ * The color the scene draws for `text`, as opaque hex: opacity is a separate
+ * property. Text that isn't a color, such as a gradient's name, is the default
+ * blue.
  */
+const opaqueHex = (text: string): string => {
+  const parsed = tinycolor(text);
+  return parsed.isValid() ? parsed.toHexString() : DEFAULT_COLOR;
+};
+
 const customColor = (text: string): ColorConfig => ({
   type: "color",
   value: text,
-  backgroundPreview: tinycolor(text).toHexString(),
+  // CSS can't read every format tinycolor can, such as `hsv(210, 81%, 100%)`.
+  backgroundPreview: opaqueHex(text),
   label: "",
 });
 
@@ -142,4 +150,5 @@ export {
   gradients,
   isGradientName,
   makeColorConfig,
+  opaqueHex,
 };

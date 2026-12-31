@@ -4,8 +4,9 @@ import tinycolor from "tinycolor2";
 const MIN_CONTRAST = 3;
 
 /**
- * Whether an icon on `color`, which is opaque, should be dark, not white. Any color too light
- * for white has more than 3:1 contrast with `--color-text-primary`.
+ * Whether an icon on `color`, which is opaque, should be dark, not white. Any
+ * color too light for white has more than 3:1 contrast with
+ * `--color-text-primary`.
  */
 const needsDarkIcon = (color: string): boolean =>
   tinycolor.readability("white", color) < MIN_CONTRAST;
