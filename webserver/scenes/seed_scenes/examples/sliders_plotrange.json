@@ -223,7 +223,8 @@
         "duration": "4",
         "description": "Variable Slider\nSlider endpoints can be expressions like 2π, and can even use other variables.",
         "isAnimating": "true",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     }
   ],

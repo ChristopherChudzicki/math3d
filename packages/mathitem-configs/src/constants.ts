@@ -66,6 +66,7 @@ export enum WidgetType {
   AutosizeText = "autosize-text",
   Text = "text",
   Custom = "custom",
+  Select = "select",
   // Math widgets
   // Properties that use a math widget will be added to MathScope
   MathBoolean = "math-boolean",

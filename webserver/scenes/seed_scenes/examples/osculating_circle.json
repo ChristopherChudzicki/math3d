@@ -318,7 +318,8 @@
         "duration": "4",
         "description": "Point of Tangency",
         "isAnimating": "true",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     },
     {

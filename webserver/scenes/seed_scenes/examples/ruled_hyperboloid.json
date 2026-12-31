@@ -393,7 +393,8 @@
         "duration": "4",
         "description": "Ruling Position",
         "isAnimating": "true",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     }
   ],

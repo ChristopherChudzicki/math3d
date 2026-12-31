@@ -528,6 +528,8 @@ def _variable_slider(item: dict, ctx: Context) -> list[Expectation]:
         )
     out.add("duration", duration, "render", "speedMultiplier")
     out.add("speedMultiplier", speed_value, "render", "speedMultiplier")
+    # math3d-react always wraps to the minimum.
+    out.add("playback", "loop", "render", "constant")
     return out.items
 
 

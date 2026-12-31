@@ -301,7 +301,8 @@
         "duration": "4",
         "description": "Point on Curve",
         "isAnimating": "true",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     }
   ],

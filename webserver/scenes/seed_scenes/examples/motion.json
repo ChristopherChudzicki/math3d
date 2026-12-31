@@ -350,7 +350,8 @@
         "duration": "4",
         "description": "Time",
         "isAnimating": "true",
-        "speedMultiplier": "1/8"
+        "speedMultiplier": "1/8",
+        "playback": "loop"
       }
     },
     {
