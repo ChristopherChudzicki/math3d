@@ -68,6 +68,28 @@ const trueMod = (x: number, modulus: number) => {
 const wrap = (x: number, min: number, max: number) =>
   min + trueMod(x - min, max - min);
 
+type Direction = 1 | -1;
+
+/**
+ * Moves `value` by `distance`, turning around at each end of the range. The
+ * trip out and back is one loop of twice the range, so a distance longer than
+ * the range still lands inside it.
+ */
+const bounce = (
+  value: number,
+  distance: number,
+  direction: Direction,
+  min: number,
+  max: number,
+): { value: number; direction: Direction } => {
+  const span = max - min;
+  const start = direction === 1 ? value - min : 2 * span - (value - min);
+  const phase = trueMod(start + distance, 2 * span);
+  return phase < span
+    ? { value: min + phase, direction: 1 }
+    : { value: max - (phase - span), direction: -1 };
+};
+
 /**
  * The value change per frame at speed 1: one `duration` covers the range.
  */
@@ -124,8 +146,9 @@ export {
   adjacentSpeed,
   sliderNumbers,
   wrap,
+  bounce,
   sliderStep,
   stepValue,
   valueAssignment,
 };
-export type { SpeedOption };
+export type { Direction, SpeedOption };

@@ -16,6 +16,7 @@ import type { ResolvePromise } from "@math3d/utils";
 import { ParseableObjs } from "@math3d/parser";
 import { findItemByDescription, findBtn } from "@/test_util/mathItems";
 import { mathScopeId } from "@/store/scene/evaluation/mathScope";
+import { actions } from "@/store/scene/state/scene.slice";
 
 const valueObj = (v: string): ParseableObjs["assignment"] => {
   const [lhs, rhs] = v.split("=");
@@ -598,5 +599,133 @@ describe("Variable Slider", () => {
 
     expect(el.slider.min).toBe("5");
     expect(el.slider.max).toBe("15");
+  });
+
+  describe("Playback", () => {
+    const props = {
+      duration: "0.48",
+      fps: "12.5",
+      range: range("-10", "11"),
+      value: valueObj("X=6"),
+      speedMultiplier: "1",
+    };
+
+    test.each([
+      {
+        speedMultiplier: "1",
+        expectedValues: [9.5, 9, 5.5, 2, -1.5, -5, -8.5, -8, -4.5, -1],
+      },
+      // Each tick is longer than a whole pass.
+      { speedMultiplier: "8", expectedValues: [-8, 2, 6] },
+    ])(
+      "Back and forth turns around at both ends at $speedMultiplier x",
+      async ({ speedMultiplier, expectedValues }) => {
+        const { el, valueUpdates } = await setupTest({
+          ...props,
+          speedMultiplier,
+          playback: "bounce",
+        });
+        await user.click(el.btnToggle);
+        await userWaits(expectedValues.length * 80, { useFake: true });
+        expectSliderArraysEqual(valueUpdates, expectedValues);
+      },
+    );
+
+    test("Back and forth keeps its direction through a pause", async () => {
+      const { el, valueUpdates } = await setupTest({
+        ...props,
+        playback: "bounce",
+      });
+      await user.click(el.btnToggle);
+      await userWaits(240, { useFake: true });
+      await user.click(el.btnToggle);
+      const paused = valueUpdates[valueUpdates.length - 1];
+      await user.click(el.btnToggle);
+      await userWaits(100, { useFake: true });
+      expect(valueUpdates[valueUpdates.length - 1]).toBeLessThan(paused);
+    });
+
+    test("Once stops at the maximum and shows Play", async () => {
+      const { el, valueUpdates } = await setupTest({
+        ...props,
+        playback: "once",
+      });
+      await user.click(el.btnToggle);
+      await userWaits(480, { useFake: true });
+      expectSliderArraysEqual(valueUpdates, [9.5, 11], 0);
+      expect(el.btnToggle).toHaveAccessibleName(btnLabels.play);
+    });
+
+    test.each(["11", "15"])(
+      "Play in Once restarts from the minimum when the value is %s",
+      async (value) => {
+        const { el, valueUpdates } = await setupTest({
+          ...props,
+          value: valueObj(`X=${value}`),
+          playback: "once",
+        });
+        await user.click(el.btnToggle);
+        await userWaits(160, { useFake: true });
+        expectSliderArraysEqual(valueUpdates, [-10, -6.5, -3]);
+      },
+    );
+
+    test("Play in Once keeps invalid text in the value field", async () => {
+      const { el } = await setupTest({
+        ...props,
+        value: valueObj("X=11"),
+        playback: "once",
+      });
+      await user.click(el.inputRhs);
+      await user.clear(el.inputRhs);
+      await user.paste("1+");
+      await user.click(el.btnToggle);
+      expect(el.inputRhs.value).toBe("1+");
+    });
+
+    test("Reaching the end in Once isn't an edit", async () => {
+      const { el, item, store, getValueResult } = await setupTest({
+        ...props,
+        playback: "once",
+      });
+      // As a scene saved while playing starts: Play itself is an edit.
+      act(() => {
+        store.dispatch(
+          actions.setProperties(
+            {
+              id: item.id,
+              type: item.type,
+              properties: { isAnimating: "true" },
+            },
+            /* clean */ true,
+          ),
+        );
+      });
+      await userWaits(480, { useFake: true });
+      expect(getValueResult()).toBe(11);
+      expect(el.btnToggle).toHaveAccessibleName(btnLabels.play);
+      expect(store.getState().scene.dirty).toBe(false);
+    });
+
+    test("Changing to Once on the way back goes forward to the maximum", async () => {
+      const { el, item, store, getValueResult } = await setupTest({
+        ...props,
+        playback: "bounce",
+      });
+      await user.click(el.btnToggle);
+      await userWaits(240, { useFake: true });
+      act(() => {
+        store.dispatch(
+          actions.setProperties({
+            id: item.id,
+            type: item.type,
+            properties: { playback: "once" },
+          }),
+        );
+      });
+      await userWaits(480, { useFake: true });
+      expect(getValueResult()).toBe(11);
+      expect(el.btnToggle).toHaveAccessibleName(btnLabels.play);
+    });
   });
 });

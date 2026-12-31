@@ -59,17 +59,22 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
   const isAnimating = !!results.isAnimating;
   const { fps, min, max, value, duration } = sliderNumbers(results);
 
-  const onAnimationChange = useCallback(
-    (animating: boolean) => {
-      onWidgetChange({ name: "isAnimating", value: `${animating}` });
-    },
-    [onWidgetChange],
-  );
   const onValueChange = useCallback(
     (v: number) => {
       onWidgetChange({ name: "value", value: valueAssignment(lhs, v) });
     },
     [onWidgetChange, lhs],
+  );
+  // `value` is the last valid one while the field's text is invalid; restarting
+  // then would overwrite the text.
+  const restartsOnPlay =
+    item.properties.playback === "once" && value >= max && !errors.value;
+  const onAnimationChange = useCallback(
+    (animating: boolean) => {
+      if (animating && restartsOnPlay) onValueChange(min);
+      onWidgetChange({ name: "isAnimating", value: `${animating}` });
+    },
+    [onWidgetChange, onValueChange, restartsOnPlay, min],
   );
   const onManualChange: OnWidgetChange<ParseableObjs["assignment"]> =
     useCallback(

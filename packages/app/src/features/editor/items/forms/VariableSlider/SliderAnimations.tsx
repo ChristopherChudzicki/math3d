@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { shallowEqual } from "react-redux";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import type { MathItem } from "@math3d/mathitem-configs";
@@ -14,12 +14,14 @@ import {
 } from "@/store/scene/evaluation/mathScope";
 import { useFrameTicks } from "@/util/hooks/useFrameTicks";
 import {
+  bounce,
   findSpeed,
   sliderNumbers,
   sliderStep,
   valueAssignment,
   wrap,
 } from "./sliderMath";
+import type { Direction } from "./sliderMath";
 
 const resultNames = ["duration", "range", "fps", "isAnimating"] as const;
 
@@ -37,6 +39,10 @@ const useSliderAnimation = (id: string) => {
   const speedValue = useAppSelector(
     (s) => sliderItem(s, id)?.properties.speedMultiplier,
   );
+  const playback = useAppSelector(
+    (s) => sliderItem(s, id)?.properties.playback,
+  );
+  const directionRef = useRef<Direction>(1);
   const mathScope = useMathScope();
   const results = useMathResults(mathScope, id, resultNames);
   const { fps, min, max, duration } = sliderNumbers(results);
@@ -51,13 +57,27 @@ const useSliderAnimation = (id: string) => {
       // while the value expression is invalid, which pauses playback.
       const value = mathScope.results.get(mathScopeId(id, "value"));
       if (typeof value !== "number" || lhs === undefined) return;
-      const next = wrap(value + elapsed * increment, min, max);
+      const distance = elapsed * increment;
+      let next: number;
+      if (playback === "bounce") {
+        const moved = bounce(value, distance, directionRef.current, min, max);
+        directionRef.current = moved.direction;
+        next = moved.value;
+      } else if (playback === "once") {
+        next = Math.min(Math.max(value + distance, min), max);
+      } else {
+        next = wrap(value + distance, min, max);
+      }
+      const isDone = playback === "once" && next === max;
       dispatch(
         actions.setProperties(
           {
             id,
             type: MIT.VariableSlider,
-            properties: { value: valueAssignment(lhs, next) },
+            properties: {
+              value: valueAssignment(lhs, next),
+              ...(isDone && { isAnimating: "false" }),
+            },
           },
           /* clean */ true,
         ),
