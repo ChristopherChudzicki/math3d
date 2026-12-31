@@ -65,10 +65,14 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
     },
     [onWidgetChange, lhs],
   );
-  // `value` is the last valid one while the field's text is invalid; restarting
-  // then would overwrite the text.
+  const step = sliderStep(min, max, fps, duration);
+  // Dragging and stepping round to whole steps, so the end can be slightly less
+  // than `max`. With an error, `value` is the last valid one, and restarting
+  // would overwrite the invalid text.
   const restartsOnPlay =
-    item.properties.playback === "once" && value >= max && !errors.value;
+    item.properties.playback === "once" &&
+    value >= max - step / 2 &&
+    !errors.value;
   const onAnimationChange = useCallback(
     (animating: boolean) => {
       if (animating && restartsOnPlay) onValueChange(min);
@@ -92,7 +96,6 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
     },
     [onWidgetChange],
   );
-  const step = sliderStep(min, max, fps, duration);
   const onStep: SliderControlsProps["onStep"] = useCallback(
     (n) => onValueChange(stepValue(value, n, min, step)),
     [value, min, step, onValueChange],

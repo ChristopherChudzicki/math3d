@@ -11,7 +11,7 @@ const items = [
 const PlaybackSelect: React.FC = () => (
   <Select.Root items={items} defaultValue="bounce" defaultOpen>
     <Select.Trigger aria-label="Playback" />
-    <Select.Popup>
+    <Select.Popup aria-label="Playback">
       {items.map(({ value, label }) => (
         <Select.Item key={value} value={value}>
           {label}

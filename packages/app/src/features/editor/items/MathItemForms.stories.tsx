@@ -250,7 +250,7 @@ const settingsStory = <T extends Exclude<MIT, MIT.Folder>>(
   };
 };
 
-/** Every settings widget kind (color, text, boolean, math), with errors. */
+/** Settings widgets for color, text, booleans and math, with errors. */
 export const AxisSettings = settingsStory(MIT.Axis, {
   calculatedVisibility: "1+",
   useCalculatedVisibility: true,

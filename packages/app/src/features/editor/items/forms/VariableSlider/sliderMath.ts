@@ -68,12 +68,14 @@ const trueMod = (x: number, modulus: number) => {
 const wrap = (x: number, min: number, max: number) =>
   min + trueMod(x - min, max - min);
 
+const clamp = (x: number, min: number, max: number) =>
+  Math.min(Math.max(x, min), max);
+
 type Direction = 1 | -1;
 
 /**
- * Moves `value` by `distance`, turning around at each end of the range. The
- * trip out and back is one loop of twice the range, so a distance longer than
- * the range still lands inside it.
+ * Moves `value` by `distance`, turning around at each end of the range. A
+ * `value` outside the range starts from the nearer end.
  */
 const bounce = (
   value: number,
@@ -83,8 +85,12 @@ const bounce = (
   max: number,
 ): { value: number; direction: Direction } => {
   const span = max - min;
-  const start = direction === 1 ? value - min : 2 * span - (value - min);
-  const phase = trueMod(start + distance, 2 * span);
+  // How far along the trip out and back, a loop of twice the range. On the way
+  // back `direction` makes it negative, which trueMod puts in the second half.
+  const phase = trueMod(
+    direction * (clamp(value, min, max) - min) + distance,
+    2 * span,
+  );
   return phase < span
     ? { value: min + phase, direction: 1 }
     : { value: max - (phase - span), direction: -1 };
@@ -146,6 +152,7 @@ export {
   adjacentSpeed,
   sliderNumbers,
   wrap,
+  clamp,
   bounce,
   sliderStep,
   stepValue,

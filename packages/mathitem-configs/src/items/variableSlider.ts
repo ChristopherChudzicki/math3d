@@ -9,9 +9,6 @@ import type {
 } from "../interfaces";
 import { description } from "../shared";
 
-/** What playing does at an end of the range. */
-type SliderPlayback = "loop" | "bounce" | "once";
-
 interface VariableSliderProperties {
   value: ParseableObjs["assignment"];
   fps: string;
@@ -20,7 +17,8 @@ interface VariableSliderProperties {
   description: string;
   isAnimating: string;
   speedMultiplier: string;
-  playback: SliderPlayback;
+  /** What playing does at an end of the range. */
+  playback: "loop" | "bounce" | "once";
 }
 
 const defaultValues: VariableSliderProperties = {
@@ -129,7 +127,6 @@ type VariableSlider = IMathItem<
 >;
 
 export type {
-  SliderPlayback,
   VariableSliderProperties as Properties,
   VariableSlider,
   EvaluatedProperties,

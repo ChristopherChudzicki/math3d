@@ -30,8 +30,11 @@ type PopupProps = Omit<BaseSelect.Popup.Props, "className"> & {
   className?: string;
 };
 
-/** The list of items, with its portal and positioner. */
-const Popup: React.FC<PopupProps> = ({ className, children, ...others }) => (
+/**
+ * The list of items, with its portal and positioner. Name it like its trigger,
+ * with `aria-label` or `aria-labelledby`.
+ */
+const Popup: React.FC<PopupProps> = ({ className, ...others }) => (
   // React passes presses on the list to a sortable item around the trigger,
   // which would drag it.
   <BaseSelect.Portal data-dndkit-no-drag>
@@ -44,9 +47,7 @@ const Popup: React.FC<PopupProps> = ({ className, children, ...others }) => (
       <BaseSelect.Popup
         {...others}
         className={classNames(styles.popup, className)}
-      >
-        <BaseSelect.List>{children}</BaseSelect.List>
-      </BaseSelect.Popup>
+      />
     </BaseSelect.Positioner>
   </BaseSelect.Portal>
 );

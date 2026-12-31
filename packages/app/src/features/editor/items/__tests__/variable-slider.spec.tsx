@@ -631,6 +631,46 @@ describe("Variable Slider", () => {
       },
     );
 
+    test("Back and forth starts from the maximum when the value is past it", async () => {
+      const { el, valueUpdates } = await setupTest({
+        ...props,
+        value: valueObj("X=15"),
+        playback: "bounce",
+      });
+      await user.click(el.btnToggle);
+      await userWaits(160, { useFake: true });
+      expectSliderArraysEqual(valueUpdates, [7.5, 4]);
+    });
+
+    test("Back and forth starts forward after another mode", async () => {
+      // A tick moves by 0.4375.
+      const { el, item, store, valueUpdates } = await setupTest({
+        ...props,
+        speedMultiplier: "1/8",
+        value: valueObj("X=10.9"),
+        playback: "bounce",
+      });
+      const setProperties = (
+        properties: Partial<MathItem<MIT.VariableSlider>["properties"]>,
+      ) =>
+        act(() => {
+          store.dispatch(
+            actions.setProperties({ id: item.id, type: item.type, properties }),
+          );
+        });
+      await user.click(el.btnToggle);
+      await userWaits(160, { useFake: true });
+      expect(valueUpdates[1]).toBeLessThan(valueUpdates[0]);
+
+      setProperties({ playback: "loop", value: valueObj("X=0") });
+      await userWaits(80, { useFake: true });
+      setProperties({ playback: "bounce" });
+      const before = valueUpdates[valueUpdates.length - 1];
+      await userWaits(100, { useFake: true });
+
+      expect(valueUpdates[valueUpdates.length - 1]).toBeGreaterThan(before);
+    });
+
     test("Back and forth keeps its direction through a pause", async () => {
       const { el, valueUpdates } = await setupTest({
         ...props,
@@ -656,7 +696,8 @@ describe("Variable Slider", () => {
       expect(el.btnToggle).toHaveAccessibleName(btnLabels.play);
     });
 
-    test.each(["11", "15"])(
+    // Dragging to the end can leave the value a rounding error short of it.
+    test.each(["11", "15", "10.999999999999998"])(
       "Play in Once restarts from the minimum when the value is %s",
       async (value) => {
         const { el, valueUpdates } = await setupTest({
@@ -688,7 +729,7 @@ describe("Variable Slider", () => {
         ...props,
         playback: "once",
       });
-      // As a scene saved while playing starts: Play itself is an edit.
+      // Start playback without an edit; pressing Play is one.
       act(() => {
         store.dispatch(
           actions.setProperties(

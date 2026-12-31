@@ -356,8 +356,8 @@ class VariableSliderProperties(_Strict):
     @model_validator(mode="before")
     @classmethod
     def _loops_unless_set(cls, data: Any) -> Any:
-        """Sliders stored before `playback` existed loop. Not a field default,
-        which would make `playback` optional in the generated client."""
+        """A slider stored without `playback` loops. Not a field default, which
+        would make `playback` optional in the generated client."""
         return {"playback": "loop", **data} if isinstance(data, dict) else data
 
 

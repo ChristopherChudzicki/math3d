@@ -15,6 +15,7 @@ import {
 import { useFrameTicks } from "@/util/hooks/useFrameTicks";
 import {
   bounce,
+  clamp,
   findSpeed,
   sliderNumbers,
   sliderStep,
@@ -59,15 +60,21 @@ const useSliderAnimation = (id: string) => {
       if (typeof value !== "number" || lhs === undefined) return;
       const distance = elapsed * increment;
       let next: number;
+      let direction: Direction = 1;
       if (playback === "bounce") {
-        const moved = bounce(value, distance, directionRef.current, min, max);
-        directionRef.current = moved.direction;
-        next = moved.value;
+        ({ value: next, direction } = bounce(
+          value,
+          distance,
+          directionRef.current,
+          min,
+          max,
+        ));
       } else if (playback === "once") {
-        next = Math.min(Math.max(value + distance, min), max);
+        next = clamp(value + distance, min, max);
       } else {
         next = wrap(value + distance, min, max);
       }
+      directionRef.current = direction;
       const isDone = playback === "once" && next === max;
       dispatch(
         actions.setProperties(

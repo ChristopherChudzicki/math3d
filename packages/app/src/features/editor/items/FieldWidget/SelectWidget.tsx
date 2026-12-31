@@ -5,18 +5,7 @@ import type { IWidgetProps } from "./types";
 
 const SelectWidget: React.FC<
   IWidgetProps & { options: readonly SelectOption[] }
-> = ({
-  options,
-  name,
-  label,
-  value,
-  onChange,
-  className,
-  style,
-  "aria-labelledby": labelledBy,
-  "aria-describedby": describedBy,
-  "aria-invalid": invalid,
-}) => (
+> = ({ options, name, label, value, onChange, error, itemId, ...others }) => (
   <Select.Root
     items={options}
     value={value}
@@ -24,15 +13,11 @@ const SelectWidget: React.FC<
       if (next !== null) onChange({ name, value: next });
     }}
   >
-    <Select.Trigger
+    <Select.Trigger aria-label={label} {...others} />
+    <Select.Popup
       aria-label={label}
-      aria-labelledby={labelledBy}
-      aria-describedby={describedBy}
-      aria-invalid={invalid}
-      className={className}
-      style={style}
-    />
-    <Select.Popup>
+      aria-labelledby={others["aria-labelledby"]}
+    >
       {options.map((option) => (
         <Select.Item key={option.value} value={option.value}>
           {option.label}
