@@ -121,8 +121,8 @@ const useMathItemResults = <
  * Whether `item` itself is on; its folder can still hide it. Unless it follows
  * its `calculatedVisibility` (a blank one counts as not following; see
  * `visibilityMode`), `visible` decides.
- * One that follows an expression with an error is on, even over a stale result:
- * `useMathResults` keeps the last good value.
+ * An item that follows an expression with an error is on, even over a stale
+ * result: `useMathResults` keeps the last good value.
  */
 export const ownVisibility = (
   item: MathGraphic,
@@ -186,8 +186,12 @@ const useVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
     calculatedVisibility,
     errors.calculatedVisibility,
   );
-  const hiddenFolder = useAppSelector(hiddenFolderOf(item.id));
-  return { isOn, hiddenFolder, isDrawn: isOn && hiddenFolder === undefined };
+  const hiddenFolderId = useAppSelector(hiddenFolderOf(item.id));
+  return {
+    isOn,
+    hiddenFolderId,
+    isDrawn: isOn && hiddenFolderId === undefined,
+  };
 };
 
 /** Whether `item` is drawn. */

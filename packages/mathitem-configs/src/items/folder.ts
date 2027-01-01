@@ -10,7 +10,7 @@ import { description, visible } from "../shared";
 interface FolderProperties {
   description: string;
   isCollapsed: string; // eval to boolean;
-  /** Whether its graphics can be drawn. Each must also be on itself. */
+  /** Whether its graphics are drawn. A graphic must also be on itself. */
   visible: boolean;
 }
 

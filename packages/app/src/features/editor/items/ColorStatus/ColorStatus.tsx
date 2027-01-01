@@ -49,7 +49,7 @@ const ColorStatus: React.FC<Props> = (props) => {
   const [buttonEl, setButtonEl] = useState<HTMLElement | null>(null);
   const { color } = item.properties;
   const mathScope = useMathScope();
-  const { isOn, hiddenFolder, isDrawn } = useVisibility(mathScope, item);
+  const { isOn, hiddenFolderId, isDrawn } = useVisibility(mathScope, item);
   const mode = visibilityMode(item.properties);
   const dispatch = useAppDispatch();
   const loadCount = useAppSelector((state) => state.scene.loadCount);
@@ -76,8 +76,8 @@ const ColorStatus: React.FC<Props> = (props) => {
       return;
     }
     closeNotice.current?.();
-    if (hiddenFolder !== undefined) {
-      dispatch(setFolderVisible(hiddenFolder, true));
+    if (hiddenFolderId !== undefined) {
+      dispatch(setFolderVisible(hiddenFolderId, true));
       if (isOn) return;
     }
     // Flip `isOn`, not `visible`, which the expression may be overriding.
@@ -105,8 +105,8 @@ const ColorStatus: React.FC<Props> = (props) => {
               properties: { visible, useCalculatedVisibility: true },
             }),
           );
-          if (hiddenFolder !== undefined) {
-            dispatch(setFolderVisible(hiddenFolder, false));
+          if (hiddenFolderId !== undefined) {
+            dispatch(setFolderVisible(hiddenFolderId, false));
           }
         },
       },
@@ -117,7 +117,7 @@ const ColorStatus: React.FC<Props> = (props) => {
     dispatch,
     item,
     isOn,
-    hiddenFolder,
+    hiddenFolderId,
     mode,
     buttonEl,
   ]);
@@ -148,7 +148,7 @@ const ColorStatus: React.FC<Props> = (props) => {
         <Tooltip.Trigger
           delay={TOOLTIP_DELAY}
           closedDescription={
-            hiddenFolder === undefined ? undefined : HIDDEN_FOLDER_NOTE
+            hiddenFolderId === undefined ? undefined : HIDDEN_FOLDER_NOTE
           }
           render={
             <button
@@ -182,7 +182,7 @@ const ColorStatus: React.FC<Props> = (props) => {
           }
         />
         <Tooltip.Popup>
-          {hiddenFolder === undefined
+          {hiddenFolderId === undefined
             ? `Click to ${isDrawn ? "hide" : "show"}.`
             : HIDDEN_FOLDER_NOTE}{" "}
           <br />

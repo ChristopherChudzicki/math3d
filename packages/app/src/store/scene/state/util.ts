@@ -69,6 +69,7 @@ const insertAfterId = ({
     : activeItemId;
 
 export {
+  findParent,
   getParent,
   graphicsIn,
   hasCalculatedVisibility,

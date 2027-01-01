@@ -29,8 +29,8 @@ type DraftRecord = {
  * Stored with each draft. Raise it for a change to stored items that
  * `reconcile` can't make up for: a renamed property, a value written
  * differently, or a new property whose default is wrong for existing scenes.
- * Drafts of an older format are then dropped; a build older than a draft's
- * format ignores it.
+ * A build drops drafts of an older format than its own, and leaves those of a
+ * newer one alone.
  */
 const DRAFT_FORMAT = 1;
 
