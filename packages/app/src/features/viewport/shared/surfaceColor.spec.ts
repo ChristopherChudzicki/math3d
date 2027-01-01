@@ -8,6 +8,8 @@ test("an explicit surface's color function reads only the coordinates", () => {
 test.each([
   ["#3090ff", "#0062d3"],
   ["#f1c40f", "#987b09"],
+  ["#000000", "#000000"],
+  ["#ffffff", "#ffffff"],
 ])("a %s surface's gridlines are %s, as in math3d-react", (color, line) => {
   expect(gridlineColor(color)).toBe(line);
 });

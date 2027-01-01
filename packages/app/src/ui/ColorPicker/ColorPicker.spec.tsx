@@ -69,9 +69,7 @@ describe("ColorPicker", () => {
     await user.paste("not-a-color");
     expect(onChange).not.toHaveBeenCalled();
     expect(textInput).toBeInvalid();
-    expect(textInput).toHaveAccessibleDescription(
-      "not-a-color is not a valid color",
-    );
+    expect(textInput).toHaveAccessibleDescription(/^Not a color. Try #3090ff/);
 
     // missing '#'
     await user.clear(textInput);
@@ -84,5 +82,30 @@ describe("ColorPicker", () => {
     await user.paste("#abc123");
     expect(onChange).toHaveBeenCalledTimes(1);
     await user.clear(textInput);
+  });
+
+  test("A color typed with spaces is picked once it is complete", async () => {
+    const onChange = vi.fn();
+    render(
+      <ColorPicker onChange={onChange} colors={colorsWithStyles} value="red" />,
+    );
+    const textInput = screen.getByRole("textbox", { name: "Custom Color" });
+    await user.clear(textInput);
+
+    await user.type(textInput, "rgb(1, 2, 3)");
+
+    expect(onChange.mock.calls).toEqual([[{ value: "rgb(1, 2, 3)" }]]);
+  });
+
+  test("Spaces around a pasted color are left out of the picked color", async () => {
+    const onChange = vi.fn();
+    render(
+      <ColorPicker onChange={onChange} colors={colorsWithStyles} value="red" />,
+    );
+    const textInput = screen.getByRole("textbox", { name: "Custom Color" });
+    await user.clear(textInput);
+    await user.paste(" #abc123 ");
+
+    expect(onChange.mock.calls).toEqual([[{ value: "#abc123" }]]);
   });
 });

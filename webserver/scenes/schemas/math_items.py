@@ -23,6 +23,7 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 
 from scenes.math_grammar import check_grammar
+from scenes.schemas.colors import Color, ColorOrMap
 
 NON_ASCII_MATH = "non_ascii_math"
 MATH_GRAMMAR = "math_grammar"
@@ -145,7 +146,7 @@ class StrArray(_Strict):
 
 class AxisProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -185,7 +186,7 @@ class CameraProperties(_Strict):
 
 class ExplicitSurfaceProperties(_Strict):
     description: str
-    color: str
+    color: ColorOrMap
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -209,7 +210,7 @@ class ExplicitSurfacePolarProperties(_Strict):
     # model (1:1 file-mirror invariant) so a future divergence in either is caught
     # by the assignability check. Do NOT alias to ExplicitSurfaceProperties.
     description: str
-    color: str
+    color: ColorOrMap
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -235,7 +236,7 @@ class FolderProperties(_Strict):
 
 class GridProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -250,7 +251,7 @@ class GridProperties(_Strict):
 
 class ImplicitSurfaceProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -266,7 +267,7 @@ class ImplicitSurfaceProperties(_Strict):
 
 class LineProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -284,7 +285,7 @@ class LineProperties(_Strict):
 
 class ParametricCurveProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -302,7 +303,7 @@ class ParametricCurveProperties(_Strict):
 
 class ParametricSurfaceProperties(_Strict):
     description: str
-    color: str
+    color: ColorOrMap
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -323,7 +324,7 @@ class ParametricSurfaceProperties(_Strict):
 
 class PointProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -353,7 +354,7 @@ class VariableSliderProperties(_Strict):
 
 class VectorProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool
@@ -372,7 +373,7 @@ class VectorProperties(_Strict):
 
 class VectorFieldProperties(_Strict):
     description: str
-    color: str
+    color: Color
     visible: bool
     calculatedVisibility: MathText
     useCalculatedVisibility: bool

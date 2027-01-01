@@ -9,7 +9,7 @@ import {
 import { actions } from "@/store/scene/state/scene.slice";
 import type { SurfaceSpec } from "@math3d/viewport-spec";
 import { gridlineColor } from "@/features/viewport/shared/surfaceColor";
-import { parseColor } from "./style";
+import { toRGBA } from "./style";
 
 /** The color a renderer draws at (U, V): `colorAt` of the point sampled there. */
 const colorAt = (spec: SurfaceSpec, U: number, V: number) =>
@@ -155,7 +155,7 @@ test("a solid-colored surface's gridlines take its gridline color and gridOpacit
   invariant(item?.type === MIT.ParametricSurface);
   const spec = renderGraphicSpec(scene, "s") as SurfaceSpec;
   expect(spec.grid.color).toEqual(
-    parseColor(gridlineColor(item.properties.color), 0.3),
+    toRGBA(gridlineColor(item.properties.color), 0.3),
   );
 });
 

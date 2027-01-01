@@ -1,4 +1,5 @@
-import tinycolor from "tinycolor2";
+import { hslToRgb, readColor } from "./readColor";
+import type { RGB } from "./readColor";
 
 interface ColorConfig {
   type: "color";
@@ -16,40 +17,23 @@ interface GradientConfig {
    * The color at `x`; `x` outside [0, 1] takes the nearer end's color, and
    * NaN is black.
    */
-  getRGB: (x: number) => [number, number, number];
+  getRGB: (x: number) => RGB;
 }
 
 type ColorOrGradientConfig = ColorConfig | GradientConfig;
 
-/**
- * RGB in [0, 1] at hue `h` (in turns, 0 to 1), full saturation, 50% lightness:
- * the "HSL to RGB alternative" formula in Wikipedia's "HSL and HSV".
- */
-const hueRgb = (h: number): [number, number, number] => {
-  const channel = (n: number) => {
-    const k = (n + 12 * h) % 12;
-    return 0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-  };
-  return [channel(0), channel(8), channel(4)];
-};
-
 const DEFAULT_COLOR = "#3090ff";
 
 /**
- * The color the scene draws for `text`, as opaque hex: opacity is a separate
- * property. Text that isn't a color, such as a gradient's name, is the default
- * blue.
+ * The color the scene draws for `text`, as `#rrggbb`. Text that isn't a color,
+ * such as a gradient's name, is the default blue.
  */
-const opaqueHex = (text: string): string => {
-  const parsed = tinycolor(text);
-  return parsed.isValid() ? parsed.toHexString() : DEFAULT_COLOR;
-};
+const hexOrDefault = (text: string): string => readColor(text) ?? DEFAULT_COLOR;
 
 const makeColorConfig = (text: string, label: string): ColorConfig => ({
   type: "color",
   value: text,
-  // CSS can't read every format tinycolor can, such as `hsv(210, 81%, 100%)`.
-  backgroundPreview: opaqueHex(text),
+  backgroundPreview: hexOrDefault(text),
   label,
 });
 
@@ -86,7 +70,7 @@ const rainbow: GradientConfig = {
     hsl(0, 100%, 50%)
   )
   `,
-  getRGB: clamped((frac) => hueRgb(1 - frac)),
+  getRGB: clamped((frac) => hslToRgb(1 - frac, 1, 0.5)),
 };
 const bluered: GradientConfig = {
   type: "gradient",
@@ -108,7 +92,7 @@ const temperature: GradientConfig = {
     hsl(60, 100%, 50%),
     hsl(0, 100%, 50%)
   )`,
-  getRGB: clamped((frac) => hueRgb(0.666 * (1 - frac))),
+  getRGB: clamped((frac) => hslToRgb(0.666 * (1 - frac), 1, 0.5)),
 };
 
 const gradients = {
@@ -141,6 +125,6 @@ export {
   colorsAndGradients,
   getColorConfig,
   gradients,
+  hexOrDefault,
   isGradientName,
-  opaqueHex,
 };

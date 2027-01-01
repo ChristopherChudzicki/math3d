@@ -3,6 +3,7 @@ from typing import Annotated, Literal, get_args, get_origin
 import pytest
 from pydantic import BaseModel, ValidationError
 
+from scenes.schemas.colors import COLOR_MAP_TYPES, Color, ColorOrMap
 from scenes.schemas.math_items import (
     MATH_ITEM_LIST_ADAPTER,
     NON_ASCII_MATH,
@@ -96,6 +97,20 @@ def test_every_string_field_is_math_text_except_the_text_fields():
     math = {name for _, name, kind in fields if kind == "math"}
     assert text == TEXT_FIELDS
     assert math.isdisjoint(TEXT_FIELDS)
+
+
+def test_exactly_the_types_with_a_color_expression_take_color_maps():
+    _, checks_color, *_ = get_args(Color)
+    _, checks_color_or_map, *_ = get_args(ColorOrMap)
+    for cls in _variant_classes():
+        fields = cls.model_fields["properties"].annotation.model_fields
+        if "color" not in fields:
+            continue
+        (item_type,) = get_args(cls.model_fields["type"].annotation)
+        takes_maps = "colorExpr" in fields
+        assert (item_type in COLOR_MAP_TYPES) == takes_maps
+        expected = checks_color_or_map if takes_maps else checks_color
+        assert expected in fields["color"].metadata, item_type
 
 
 def test_math_text_rejects_non_ascii_naming_each_character_once():
