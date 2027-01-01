@@ -1781,7 +1781,7 @@ __metadata:
     "@math3d/parser": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
     "@math3d/validators": "workspace:^"
-    "@playwright/test": "npm:^1.64.1"
+    "@playwright/test": "npm:^1.66.1"
     "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
     mathjs: "npm:^15.2.0"
@@ -2496,7 +2496,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:^1.64.1, @playwright/test@npm:^1.65.2":
+"@playwright/test@npm:^1.66.1":
   version: 1.66.1
   resolution: "@playwright/test@npm:1.66.1"
   dependencies:
@@ -4017,7 +4017,7 @@ __metadata:
     "@math3d/mathitem-configs": "workspace:^"
     "@math3d/mathlive": "npm:0.112.1-math3d.2"
     "@math3d/mock-api": "workspace:^"
-    "@playwright/test": "npm:^1.65.2"
+    "@playwright/test": "npm:^1.66.1"
     "@types/node": "npm:^26.6.12"
     envalid: "npm:^9.0.0"
     eslint: "npm:^10.17.0"
