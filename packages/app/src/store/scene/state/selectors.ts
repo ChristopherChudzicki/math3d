@@ -157,8 +157,8 @@ const itemNumber =
     itemNumbers(state)[id];
 
 /**
- * Whether any graphic in a folder is on, by its button's rule
- * (`isOnForFolder`); undefined if it has no graphics.
+ * Whether any graphic in a folder counts as on (`isOnForFolder`); undefined if
+ * it has no graphics.
  */
 const folderIsOn =
   (folderId: string): SelectorReturn<boolean | undefined> =>

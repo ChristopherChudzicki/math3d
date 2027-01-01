@@ -58,10 +58,6 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({
   );
 };
 
-/**
- * Turns the folder's graphics all off if any is on (`isOnForFolder`), and
- * otherwise all on. The icon is filled while any is on.
- */
 const VisibilityButton: React.FC<{ id: string; isOn: boolean }> = ({
   id,
   isOn,
@@ -78,7 +74,9 @@ const VisibilityButton: React.FC<{ id: string; isOn: boolean }> = ({
               positioning["absolute-centered"],
               styles.visibilityButton,
             )}
-            onClick={() => dispatch(actions.toggleFolderGraphics({ id }))}
+            onClick={() =>
+              dispatch(actions.setFolderGraphics({ id, on: !isOn }))
+            }
           >
             <Icon
               icon={isOn ? itemIcons[MIT.Folder] : folderOutline}
@@ -87,7 +85,11 @@ const VisibilityButton: React.FC<{ id: string; isOn: boolean }> = ({
           </IconButton>
         }
       />
-      <Tooltip.Popup>Show or hide this folder&apos;s graphics</Tooltip.Popup>
+      <Tooltip.Popup>
+        {isOn
+          ? "Click to hide this folder's graphics."
+          : "Click to show all of this folder's graphics."}
+      </Tooltip.Popup>
     </Tooltip.Root>
   );
 };

@@ -27,7 +27,6 @@ import {
   graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
-  isOnForFolder,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
 } from "./util";
@@ -239,20 +238,20 @@ const slice = createSlice({
       }
     }),
     /**
-     * For a folder's button: turns its graphics all off if any is on
-     * (`isOnForFolder`), and otherwise all on. Ones with a Calculated
-     * Visibility are then hidden by hand, or follow it again.
+     * Turns all of a folder's graphics on or off. Ones with a Calculated
+     * Visibility follow it when turned on, and are hidden by hand when off.
      */
-    toggleFolderGraphics: withClean(false)<{ id: string }>((state, action) => {
-      const graphics = graphicsIn(state, action.payload.id);
-      const on = !graphics.some(isOnForFolder);
-      graphics.forEach((graphic) => {
-        const { properties } = graphic;
-        properties.visible = on;
-        properties.useCalculatedVisibility =
-          on && hasCalculatedVisibility(properties);
-      });
-    }),
+    setFolderGraphics: withClean(false)<{ id: string; on: boolean }>(
+      (state, action) => {
+        const { id, on } = action.payload;
+        graphicsIn(state, id).forEach((graphic) => {
+          const { properties } = graphic;
+          properties.visible = on;
+          properties.useCalculatedVisibility =
+            on && hasCalculatedVisibility(properties);
+        });
+      },
+    ),
     /** Hands visibility back to each item's Calculated Visibility, if it has one. */
     followCalculatedVisibility: withClean(false)<{ ids: string[] }>(
       (state, action) => {

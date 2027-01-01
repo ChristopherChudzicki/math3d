@@ -282,50 +282,32 @@ describe("calculated visibility", () => {
   });
 });
 
-describe("toggleFolderGraphics", () => {
-  const loadFolder = (
-    ...points: Partial<MathItem<MIT.Point>["properties"]>[]
-  ) => {
+describe("setFolderGraphics", () => {
+  test("hides graphics by hand, and shows them following their Calculated Visibility", () => {
     const scene = new SceneBuilder();
-    const folder = scene.folder({}, "f");
-    points.forEach((properties, i) => folder.point(properties, `p${i}`));
-    return load(scene.json());
-  };
-  const toggle = (state: SceneState) =>
-    reducer(state, actions.toggleFolderGraphics({ id: "f" }));
-  const visibility = (state: SceneState) =>
-    state.order.f.map((id) => {
-      const { properties } = state.items[id] as MathItem<MIT.Point>;
-      const { visible, useCalculatedVisibility } = properties;
-      return { visible, useCalculatedVisibility };
-    });
-  const on = { visible: true, useCalculatedVisibility: false };
-  const off = { visible: false, useCalculatedVisibility: false };
+    scene
+      .folder({}, "f")
+      .point({ calculatedVisibility: "a", useCalculatedVisibility: true }, "p")
+      .point({}, "q");
+    const set = (state: SceneState, on: boolean) =>
+      reducer(state, actions.setFolderGraphics({ id: "f", on }));
+    const visibility = ({ items }: SceneState) =>
+      ["p", "q"].map((id) => {
+        const { properties } = items[id] as MathItem<MIT.Point>;
+        const { visible, useCalculatedVisibility } = properties;
+        return { visible, useCalculatedVisibility };
+      });
 
-  test("turns all graphics off if any is on, and otherwise all on", () => {
-    const hidden = toggle(loadFolder({ visible: false }, { visible: true }));
-    expect(visibility(hidden)).toEqual([off, off]);
+    const hidden = set(load(scene.json()), false);
+    expect(visibility(hidden)).toEqual([
+      { visible: false, useCalculatedVisibility: false },
+      { visible: false, useCalculatedVisibility: false },
+    ]);
     expect(hidden.dirty).toBe(true);
 
-    expect(visibility(toggle(hidden))).toEqual([on, on]);
-  });
-
-  test("a graphic that follows its Calculated Visibility counts as on, and follows it again once shown", () => {
-    const hidden = toggle(
-      loadFolder(
-        {
-          visible: false,
-          calculatedVisibility: "a",
-          useCalculatedVisibility: true,
-        },
-        { visible: false },
-      ),
-    );
-    expect(visibility(hidden)).toEqual([off, off]);
-
-    expect(visibility(toggle(hidden))).toEqual([
+    expect(visibility(set(hidden, true))).toEqual([
       { visible: true, useCalculatedVisibility: true },
-      on,
+      { visible: true, useCalculatedVisibility: false },
     ]);
   });
 });
