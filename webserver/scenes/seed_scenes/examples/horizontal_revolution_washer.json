@@ -154,8 +154,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Controls",
-        "isCollapsed": "false",
-        "visible": true
+        "isCollapsed": "false"
       }
     },
     {
@@ -163,8 +162,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Rotation Axis",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -172,8 +170,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Washer",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -181,8 +178,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Inner Surface",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -190,8 +186,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Outer Surface",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -199,8 +194,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Side Caps",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -208,8 +202,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Helper Functions",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -217,8 +210,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Front Cap",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -226,8 +218,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Axes and Grids",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -235,8 +226,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Camera Controls",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {

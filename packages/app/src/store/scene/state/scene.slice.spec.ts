@@ -282,74 +282,50 @@ describe("calculated visibility", () => {
   });
 });
 
-describe("folder visibility", () => {
+describe("toggleFolderGraphics", () => {
   const loadFolder = (
-    shown: boolean,
-    points: Partial<MathItem<MIT.Point>["properties"]>[],
+    ...points: Partial<MathItem<MIT.Point>["properties"]>[]
   ) => {
     const scene = new SceneBuilder();
-    const folder = scene.folder({ visible: shown }, "f");
+    const folder = scene.folder({}, "f");
     points.forEach((properties, i) => folder.point(properties, `p${i}`));
     return load(scene.json());
   };
-  const shown = (state: SceneState, ids: string[]) =>
-    ids.map((id) => {
-      const { properties } = state.items[id];
-      return "visible" in properties && properties.visible;
+  const toggle = (state: SceneState) =>
+    reducer(state, actions.toggleFolderGraphics({ id: "f" }));
+  const visibility = (state: SceneState) =>
+    state.order.f.map((id) => {
+      const { properties } = state.items[id] as MathItem<MIT.Point>;
+      const { visible, useCalculatedVisibility } = properties;
+      return { visible, useCalculatedVisibility };
     });
+  const on = { visible: true, useCalculatedVisibility: false };
+  const off = { visible: false, useCalculatedVisibility: false };
 
-  test("hiding a folder is an unsaved change", () => {
-    const loaded = loadFolder(true, []);
-    const hidden = reducer(loaded, actions.toggleFolderVisibility({ id: "f" }));
+  test("turns all graphics off if any is on, and otherwise all on", () => {
+    const hidden = toggle(loadFolder({ visible: false }, { visible: true }));
+    expect(visibility(hidden)).toEqual([off, off]);
+    expect(hidden.dirty).toBe(true);
 
-    expect([loaded.dirty, hidden.dirty]).toEqual([false, true]);
+    expect(visibility(toggle(hidden))).toEqual([on, on]);
   });
 
-  test("showing a folder whose graphics are all off turns them on", () => {
-    const next = reducer(
-      loadFolder(false, [{ visible: false }, { visible: false }]),
-      actions.toggleFolderVisibility({ id: "f" }),
-    );
-
-    expect(shown(next, ["f", "p0", "p1"])).toEqual([true, true, true]);
-  });
-
-  test("showing a folder leaves its graphics off when one has a Calculated Visibility", () => {
-    const next = reducer(
-      loadFolder(false, [
+  test("a graphic that follows its Calculated Visibility counts as on, and follows it again once shown", () => {
+    const hidden = toggle(
+      loadFolder(
+        {
+          visible: false,
+          calculatedVisibility: "a",
+          useCalculatedVisibility: true,
+        },
         { visible: false },
-        { visible: false, calculatedVisibility: "a" },
-      ]),
-      actions.toggleFolderVisibility({ id: "f" }),
+      ),
     );
+    expect(visibility(hidden)).toEqual([off, off]);
 
-    expect(shown(next, ["f", "p0", "p1"])).toEqual([true, false, false]);
-  });
-
-  test.each([
-    { type: MIT.Point, showsFolder: true },
-    { type: MIT.Variable, showsFolder: false },
-  ] as const)(
-    "adding a $type to a hidden folder shows the folder: $showsFolder; its other items stay off",
-    ({ type, showsFolder }) => {
-      const next = reducer(
-        loadFolder(false, [{ visible: false }]),
-        actions.addNewItem({ type }),
-      );
-
-      expect(shown(next, ["f", "p0"])).toEqual([showsFolder, false]);
-    },
-  );
-
-  test("moving a graphic into a hidden folder leaves the folder hidden", () => {
-    const scene = new SceneBuilder();
-    scene.folder({ visible: false }, "f");
-    scene.folder().point({}, "p");
-    const next = reducer(
-      load(scene.json()),
-      actions.move({ id: "p", newParent: "f", newIndex: 0 }),
-    );
-
-    expect(shown(next, ["f", "p"])).toEqual([false, true]);
+    expect(visibility(toggle(hidden))).toEqual([
+      { visible: true, useCalculatedVisibility: true },
+      on,
+    ]);
   });
 });

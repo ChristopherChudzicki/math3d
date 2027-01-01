@@ -47,7 +47,6 @@ describe("sceneFingerprint", () => {
     ],
     ["expression", surface, { expr: { ...surface.properties.expr, rhs: "x" } }],
     ["camera setting", camera, { isOrthographic: "true" }],
-    ["folder visibility", folder, { visible: false }],
   ])("sees a change to the %s", (_label, item, properties) => {
     expect(
       sceneFingerprint({ ...base, items: withProperties(item, properties) }),

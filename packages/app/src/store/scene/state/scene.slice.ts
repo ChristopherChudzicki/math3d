@@ -27,6 +27,7 @@ import {
   graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
+  isOnForFolder,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
 } from "./util";
@@ -199,7 +200,6 @@ const slice = createSlice({
       if (folder) {
         invariant(folder.type === MathItemType.Folder, "expected folder");
         folder.properties.isCollapsed = "false";
-        if (isMathGraphic(state.items[id])) folder.properties.visible = true;
       }
       state.activeItemId = id;
       state.activeTabId = MAIN_FOLDER;
@@ -239,31 +239,20 @@ const slice = createSlice({
       }
     }),
     /**
-     * Shows or hides a folder, for its own button. When every graphic in it is
-     * off and none has a Calculated Visibility, showing it turns them all on;
-     * otherwise nothing would appear.
+     * For a folder's button: turns its graphics all off if any is on
+     * (`isOnForFolder`), and otherwise all on. Ones with a Calculated
+     * Visibility are then hidden by hand, or follow it again.
      */
-    toggleFolderVisibility: withClean(false)<{ id: string }>(
-      (state, action) => {
-        const { id } = action.payload;
-        const folder = state.items[id];
-        invariant(folder.type === MathItemType.Folder, "expected folder");
-        const shown = !folder.properties.visible;
-        folder.properties.visible = shown;
-        if (!shown) return;
-        const graphics = graphicsIn(state, id);
-        const allOff = graphics.every(
-          ({ properties }) =>
-            !properties.visible && !hasCalculatedVisibility(properties),
-        );
-        if (allOff) {
-          graphics.forEach((graphic) => {
-            const { properties } = graphic;
-            properties.visible = true;
-          });
-        }
-      },
-    ),
+    toggleFolderGraphics: withClean(false)<{ id: string }>((state, action) => {
+      const graphics = graphicsIn(state, action.payload.id);
+      const on = !graphics.some(isOnForFolder);
+      graphics.forEach((graphic) => {
+        const { properties } = graphic;
+        properties.visible = on;
+        properties.useCalculatedVisibility =
+          on && hasCalculatedVisibility(properties);
+      });
+    }),
     /** Hands visibility back to each item's Calculated Visibility, if it has one. */
     followCalculatedVisibility: withClean(false)<{ ids: string[] }>(
       (state, action) => {

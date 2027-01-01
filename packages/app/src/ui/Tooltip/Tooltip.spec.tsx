@@ -27,20 +27,18 @@ test("describes its trigger while open", async () => {
 test("a closed description describes the trigger until the tooltip opens", async () => {
   render(
     <Tooltip.Root>
-      <Tooltip.Trigger closedDescription="Folder is hidden.">
-        Show Graphic
-      </Tooltip.Trigger>
-      <Tooltip.Popup>Folder is hidden. Click to show it.</Tooltip.Popup>
+      <Tooltip.Trigger closedDescription="Computed.">Visible</Tooltip.Trigger>
+      <Tooltip.Popup>Computed from its expression.</Tooltip.Popup>
     </Tooltip.Root>,
   );
-  const trigger = screen.getByRole("button", { name: "Show Graphic" });
-  expect(trigger).toHaveAccessibleDescription("Folder is hidden.");
+  const trigger = screen.getByRole("button", { name: "Visible" });
+  expect(trigger).toHaveAccessibleDescription("Computed.");
 
   await user.hover(trigger);
 
   await waitFor(() =>
     expect(trigger).toHaveAccessibleDescription(
-      "Folder is hidden. Click to show it.",
+      "Computed from its expression.",
     ),
   );
 });

@@ -6,7 +6,6 @@ import {
   mathItemConfigs as configs,
   MathItemType as MIT,
 } from "@math3d/mathitem-configs";
-import type { MathItem } from "@math3d/mathitem-configs";
 import React, { useCallback } from "react";
 
 import IconButton from "@/ui/IconButton";
@@ -21,7 +20,7 @@ import { WidgetChangeEvent } from "@/features/editor/items/FieldWidget/types";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
-import { hasGraphics } from "@/store/scene/state/selectors";
+import { folderIsOn } from "@/store/scene/state/selectors";
 import styles from "./Folder.module.css";
 import { MathItemForm } from "./interfaces";
 
@@ -59,29 +58,30 @@ const CollapseButton: React.FC<CollapseButtonProps> = ({
   );
 };
 
-/** Shows or hides the folder's graphics; the icon is filled while shown. */
-const VisibilityButton: React.FC<{ item: MathItem<MIT.Folder> }> = ({
-  item,
+/**
+ * Turns the folder's graphics all off if any is on (`isOnForFolder`), and
+ * otherwise all on. The icon is filled while any is on.
+ */
+const VisibilityButton: React.FC<{ id: string; isOn: boolean }> = ({
+  id,
+  isOn,
 }) => {
   const dispatch = useAppDispatch();
-  const shown = item.properties.visible;
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
         render={
           <IconButton
             label="Show folder graphics"
-            aria-pressed={shown}
+            aria-pressed={isOn}
             className={classNames(
               positioning["absolute-centered"],
               styles.visibilityButton,
             )}
-            onClick={() =>
-              dispatch(actions.toggleFolderVisibility({ id: item.id }))
-            }
+            onClick={() => dispatch(actions.toggleFolderGraphics({ id }))}
           >
             <Icon
-              icon={shown ? itemIcons[MIT.Folder] : folderOutline}
+              icon={isOn ? itemIcons[MIT.Folder] : folderOutline}
               aria-hidden="true"
             />
           </IconButton>
@@ -99,7 +99,7 @@ const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
   const evaluated = useMathResults(mathScope, item.id, EVALUATED_PROPS);
   const isCollapsed = !!evaluated.isCollapsed;
   const onWidgetChange = useOnWidgetChange(item);
-  const folderHasGraphics = useAppSelector(hasGraphics(item.id));
+  const isOn = useAppSelector(folderIsOn(item.id));
   const onClick = useCallback(() => {
     const value = String(!isCollapsed);
     const event: WidgetChangeEvent = {
@@ -114,7 +114,9 @@ const Folder: MathItemForm<MIT.Folder> = ({ item }) => {
       childItem={false}
       config={configs[MIT.Folder]}
       showAlignmentBar={false}
-      sideContent={folderHasGraphics && <VisibilityButton item={item} />}
+      sideContent={
+        isOn !== undefined && <VisibilityButton id={item.id} isOn={isOn} />
+      }
       titleStart={
         <CollapseButton onClick={onClick} isCollapsed={isCollapsed} />
       }

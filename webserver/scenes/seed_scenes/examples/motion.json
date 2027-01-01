@@ -154,8 +154,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Position",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -163,8 +162,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Velocity",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -172,8 +170,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Acceleration",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -181,8 +178,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Scale Factors",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -190,8 +186,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Controls",
-        "isCollapsed": "false",
-        "visible": true
+        "isCollapsed": "false"
       }
     },
     {
@@ -199,8 +194,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Camera Controls",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -208,8 +202,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Axes and Grids",
-        "isCollapsed": "false",
-        "visible": true
+        "isCollapsed": "false"
       }
     },
     {

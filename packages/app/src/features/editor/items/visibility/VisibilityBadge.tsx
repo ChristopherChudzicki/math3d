@@ -32,7 +32,7 @@ const BADGES: Record<"following" | "manual" | "error", Badge> = {
   error: {
     icon: circleAlert,
     label: "Calculated Visibility: error",
-    text: "Shown, unless its folder is hidden, because of an error in its Calculated Visibility:",
+    text: "Shown because its Calculated Visibility has an error:",
   },
 };
 
