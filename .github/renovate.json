@@ -10,6 +10,17 @@
   },
   "packageRules": [
     {
+      "description": "Yarn refuses npm versions newer than this (npmMinimalAgeGate in .yarnrc.yml), so offering them sooner would only fail.",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Our own packages don't wait, as in .yarnrc.yml.",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["@math3d/**"],
+      "minimumReleaseAge": null
+    },
+    {
       "matchDepTypes": ["devDependencies"],
       "automerge": true,
       "automergeType": "branch"
