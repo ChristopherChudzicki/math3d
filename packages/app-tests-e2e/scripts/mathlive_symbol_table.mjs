@@ -49,8 +49,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent("<math-field id=mf></math-field>");
 // By file path: from 0.112 MathLive's `exports` block Node, so
-// `require.resolve("mathlive")` throws. `fonts.css` is still exported.
-const packageDir = path.dirname(require.resolve("mathlive/fonts.css"));
+// `require.resolve("@math3d/math-live")` throws. `fonts.css` is still exported.
+const packageDir = path.dirname(require.resolve("@math3d/math-live/fonts.css"));
 await page.addScriptTag({ path: path.join(packageDir, "mathlive.min.js") });
 await page.waitForFunction(() => document.getElementById("mf").setValue);
 

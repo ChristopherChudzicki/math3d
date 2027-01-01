@@ -1,4 +1,4 @@
-import type { MathfieldElement, Selection } from "mathlive";
+import type { MathfieldElement, Selection } from "@math3d/math-live";
 import { checkGrammar } from "@math3d/math-grammar";
 import type { GrammarCheck } from "@math3d/math-grammar";
 import { replaceExtraBraces } from "./extraBraces";

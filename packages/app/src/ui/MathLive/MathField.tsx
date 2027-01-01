@@ -1,6 +1,6 @@
 import "./mathlive";
 
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/math-live";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import composeRefs from "@/util/composeRefs";

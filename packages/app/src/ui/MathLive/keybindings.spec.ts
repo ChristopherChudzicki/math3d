@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "vitest";
-import type { MathfieldElement, Selector } from "mathlive";
+import type { MathfieldElement, Selector } from "@math3d/math-live";
 import { checkGrammar } from "@math3d/math-grammar";
 import mountRealMathfield from "@/test_util/realMathfield";
 import { grammarKeybindings } from "./keybindings";

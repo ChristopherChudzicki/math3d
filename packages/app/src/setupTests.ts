@@ -21,7 +21,7 @@ failOnConsole();
  */
 vitest.mock("@/ui/MathLive/MathField");
 
-vitest.mock("mathlive", () => vi.importActual("@/__mocks__/mathlive"));
+vitest.mock("@math3d/math-live", () => vi.importActual("@/__mocks__/mathlive"));
 
 /**
  * Sentry isn't initialized in tests, so capturing is a no-op either way; these

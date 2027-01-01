@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/math-live";
 import { countGrammarBreach } from "./countGrammarBreach";
 import MathField from "./MathField";
 
 vi.unmock("@/ui/MathLive/MathField");
 vi.mock("./countGrammarBreach");
-vi.mock("mathlive", async () => {
+vi.mock("@math3d/math-live", async () => {
   const mount = (await import("@/test_util/realMathfield")).default;
   return { MathfieldElement: mount().constructor };
 });

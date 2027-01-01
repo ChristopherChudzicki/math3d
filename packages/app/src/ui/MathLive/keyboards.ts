@@ -1,4 +1,4 @@
-import type { VirtualKeyboardLayout } from "mathlive";
+import type { VirtualKeyboardLayout } from "@math3d/math-live";
 import { checkGrammar } from "@math3d/math-grammar";
 // Loading mathlive defines window.mathVirtualKeyboard.
 import "./mathlive";
