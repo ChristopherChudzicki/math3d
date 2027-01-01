@@ -19,7 +19,7 @@
     "pass4": "node src/pass4/roundtrip.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.6.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@math3d/custom-mathjs": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
     "@math3d/mathscope": "workspace:^",

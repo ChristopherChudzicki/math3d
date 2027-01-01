@@ -12,7 +12,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@anthropic-ai/sdk@npm:^1.6.0":
+"@anthropic-ai/sdk@npm:^1.25.0":
   version: 1.25.0
   resolution: "@anthropic-ai/sdk@npm:1.25.0"
   dependencies:
@@ -1773,7 +1773,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@math3d/legacy-audit@workspace:packages/legacy-audit"
   dependencies:
-    "@anthropic-ai/sdk": "npm:^1.6.0"
+    "@anthropic-ai/sdk": "npm:^1.25.0"
     "@math3d/custom-mathjs": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/mathitem-configs": "workspace:^"
