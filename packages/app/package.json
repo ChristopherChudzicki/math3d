@@ -28,7 +28,7 @@
     "@math3d/math-grammar": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
     "@math3d/mathjs-utils": "workspace:*",
-    "@math3d/mathlive": "0.112.1-math3d.1",
+    "@math3d/mathlive": "0.112.1-math3d.2",
     "@math3d/mathscope": "workspace:^",
     "@math3d/parser": "workspace:^",
     "@math3d/renderer-three": "workspace:^",

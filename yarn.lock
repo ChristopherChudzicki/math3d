@@ -2050,7 +2050,7 @@ __metadata:
   resolution: "@math3d/math-grammar@workspace:packages/math-grammar"
   dependencies:
     "@math3d/eslint-config": "workspace:^"
-    "@math3d/mathlive": "npm:0.112.1-math3d.1"
+    "@math3d/mathlive": "npm:0.112.1-math3d.2"
     "@math3d/tsconfig": "workspace:^"
     "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
@@ -2097,10 +2097,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@math3d/mathlive@npm:0.112.1-math3d.1":
-  version: 0.112.1-math3d.1
-  resolution: "@math3d/mathlive@npm:0.112.1-math3d.1"
-  checksum: 10/de59c4c260fdd6905950d62d246ada78663d51dc1f0793631a6f3a142574f4c115114cc979755db0c1aac4e7a386be68f0ae60e801c559a96b14e475a3c4c292
+"@math3d/mathlive@npm:0.112.1-math3d.2":
+  version: 0.112.1-math3d.2
+  resolution: "@math3d/mathlive@npm:0.112.1-math3d.2"
+  checksum: 10/4641dfab744bd30b62de1ce0ed095574199d8e77c1c8563e6f3ce8fbfe941a7d2401a5d889fb8f51153d9fd4388711a9b020245a6155f61b71419e74914c0fd6
   languageName: node
   linkType: hard
 
@@ -4300,7 +4300,7 @@ __metadata:
     "@math3d/eslint-config": "workspace:^"
     "@math3d/math-grammar": "workspace:^"
     "@math3d/mathitem-configs": "workspace:^"
-    "@math3d/mathlive": "npm:0.112.1-math3d.1"
+    "@math3d/mathlive": "npm:0.112.1-math3d.2"
     "@math3d/mock-api": "workspace:^"
     "@playwright/test": "npm:^1.65.2"
     "@types/node": "npm:^26.6.12"
@@ -4332,7 +4332,7 @@ __metadata:
     "@math3d/math-grammar": "workspace:^"
     "@math3d/mathitem-configs": "workspace:^"
     "@math3d/mathjs-utils": "workspace:*"
-    "@math3d/mathlive": "npm:0.112.1-math3d.1"
+    "@math3d/mathlive": "npm:0.112.1-math3d.2"
     "@math3d/mathscope": "workspace:^"
     "@math3d/mock-api": "workspace:^"
     "@math3d/parser": "workspace:^"

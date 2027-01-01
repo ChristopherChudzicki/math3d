@@ -9,7 +9,7 @@
   "type": "module",
   "devDependencies": {
     "@math3d/eslint-config": "workspace:^",
-    "@math3d/mathlive": "0.112.1-math3d.1",
+    "@math3d/mathlive": "0.112.1-math3d.2",
     "@math3d/tsconfig": "workspace:^",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
