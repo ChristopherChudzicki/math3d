@@ -13,11 +13,11 @@ type LegacyDialogProps = {
 
 /**
  * For a scene made on an old version of Math3d: a corner button, and the
- * dialog it opens. Render with `key={sceneKey}`, so an open dialog closes when
- * the scene changes.
+ * dialog it opens.
  */
 const LegacyDialog: React.FC<LegacyDialogProps> = ({ sceneKey }) => (
-  <Dialog.Root>
+  // Keyed, so an open dialog closes when the scene changes.
+  <Dialog.Root key={sceneKey}>
     <Dialog.Trigger
       render={
         <Button size="sm" className={pill.pill}>

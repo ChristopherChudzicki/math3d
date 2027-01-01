@@ -122,9 +122,7 @@ const MainPage: React.FC = () => {
         {unavailable ? null : <ToggleKeyboardButton />}
         <div className={styles.corner}>
           {unavailable ? null : <RendererPill />}
-          {sceneKey && isLegacy ? (
-            <LegacyDialog key={sceneKey} sceneKey={sceneKey} />
-          ) : null}
+          {sceneKey && isLegacy ? <LegacyDialog sceneKey={sceneKey} /> : null}
         </div>
       </div>
     </BannersProvider>

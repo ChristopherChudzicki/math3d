@@ -4,7 +4,6 @@ import { navigateTo } from "@/test_util/routerTesting";
 import { makeItem, seedDb } from "@math3d/mock-api";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { findItemByTestId } from "@/test_util/mathItems";
-import { legacySceneUrl } from "@/config/legacySceneUrl";
 
 test.each([
   { isLegacy: true, case: "is" },
@@ -38,7 +37,10 @@ test("the old-version dialog links to the scene there, and closes", async () => 
     within(dialog).getByRole("link", {
       name: "compare it with the old version",
     }),
-  ).toHaveAttribute("href", legacySceneUrl(scene.key));
+  ).toHaveAttribute(
+    "href",
+    `${import.meta.env.VITE_LEGACY_APP_BASE_URL}/${scene.key}`,
+  );
 
   await user.click(within(dialog).getByRole("button", { name: "OK" }));
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -51,7 +53,11 @@ test("leaving the dialog open on one legacy scene does not pop it open on a diff
   const itemB = makeItem(MIT.Point);
   const sceneB = await seedDb.withSceneFromItems([itemB], { isLegacy: true });
 
-  const { router } = await renderTestApp(`/${sceneA.key}`);
+  // Cached, B shows at once; while it loads, the dialog isn't rendered at all.
+  const { router } = await renderTestApp(`/${sceneB.key}`);
+  await findItemByTestId(itemB.id);
+  await navigateTo(router, `/${sceneA.key}`);
+  await findItemByTestId(itemA.id);
   const legacyButton = await screen.findByRole("button", {
     name: "Older scene",
   });

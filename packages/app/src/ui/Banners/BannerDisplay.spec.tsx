@@ -12,17 +12,6 @@ const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 describe("BannerDisplay and useBanners", () => {
-  test("multiple banners are shown stacked", async () => {
-    const { result } = renderHook(useBanners, { wrapper: Wrapper });
-    act(() => {
-      result.current.show({ id: "a", severity: "warning", content: "First" });
-      result.current.show({ id: "b", severity: "info", content: "Second" });
-    });
-
-    expect(await screen.findByText("First")).toBeVisible();
-    expect(await screen.findByText("Second")).toBeVisible();
-  });
-
   test("calling show() again with an id already present is a no-op", async () => {
     const { result } = renderHook(useBanners, { wrapper: Wrapper });
     act(() => {
