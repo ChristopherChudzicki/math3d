@@ -13,3 +13,7 @@ MathfieldElement.scientificNotationTemplate = null;
 // decimal, which keeps "0.5(12)" plain. The stored-math grammar refuses that,
 // so the ")" could not be typed.
 MathfieldElement.repeatingDecimalParentheses = false;
+
+// MathLive mounts its keyboard on the body and reads the theme from an
+// ancestor. Unset, the keyboard turns dark in a browser that prefers dark.
+document.body.setAttribute("theme", "light");
