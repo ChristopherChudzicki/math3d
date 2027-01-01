@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/mathlive";
 import { expect } from "@playwright/test";
 import { checkGrammar } from "@math3d/math-grammar";
 import { test } from "@/fixtures/users";

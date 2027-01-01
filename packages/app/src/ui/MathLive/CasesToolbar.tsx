@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/mathlive";
 import Button from "@/ui/Button";
 import { Popover } from "@/ui/Popover";
 import {

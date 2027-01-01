@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "vitest";
-import type { VirtualKeyboardKeycap } from "mathlive";
+import type { VirtualKeyboardKeycap } from "@math3d/mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
 import mountRealMathfield from "@/test_util/realMathfield";
 import { inlineShortcuts } from "./options";
@@ -22,7 +22,7 @@ let keys: Key[];
 beforeAll(async () => {
   // Loads the mock, whose keyboard would keep the real MathLive from defining
   // its own.
-  await import("mathlive");
+  await import("@math3d/mathlive");
   Reflect.deleteProperty(window, "mathVirtualKeyboard");
   mountRealMathfield();
   // Only now: it builds its Greek page from the keyboard it finds.

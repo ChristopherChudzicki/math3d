@@ -16,12 +16,12 @@
     "@math3d/eslint-config": "workspace:^",
     "@math3d/math-grammar": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
+    "@math3d/mathlive": "0.112.1-math3d.2",
     "@math3d/mock-api": "workspace:^",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.12",
     "envalid": "^9.0.0",
     "eslint": "^10.17.0",
-    "mathlive": "npm:@math3d/math-live@0.112.1-math3d.1",
     "sharp": "^0.35.6",
     "tiny-invariant": "^1.3.3"
   }

@@ -1,5 +1,5 @@
 import type { Page, Locator } from "@playwright/test";
-import type { Mathfield } from "mathlive";
+import type { Mathfield } from "@math3d/mathlive";
 import invariant from "tiny-invariant";
 
 type GetItemFormOpts = {

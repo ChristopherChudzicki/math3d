@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/mathlive";
 import { SceneBuilder } from "@math3d/mock-api";
 import { test } from "@/fixtures/users";
 import {

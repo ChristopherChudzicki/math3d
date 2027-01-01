@@ -1,4 +1,4 @@
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/mathlive";
 import { isOtherwiseCondition } from "@math3d/parser";
 import { depthAt, enclosing, latexAt, setCaret } from "./atoms";
 

@@ -1,4 +1,4 @@
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "@math3d/mathlive";
 import { useEffect } from "react";
 import { spoken } from "./spoken";
 
