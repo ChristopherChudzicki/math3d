@@ -1,11 +1,7 @@
 import { createSelector } from "@reduxjs/toolkit";
 import type { SelectorReturn, RootState } from "@/store/store";
 import type { MathGraphic, MathItem } from "@math3d/mathitem-configs";
-import {
-  isMathGraphic,
-  isSurface,
-  MathItemType,
-} from "@math3d/mathitem-configs";
+import { isMathGraphic, isSurface } from "@math3d/mathitem-configs";
 import invariant from "tiny-invariant";
 import { shallowEqual } from "react-redux";
 import type { SceneState, Subtree } from "./interfaces";
@@ -160,22 +156,16 @@ const itemNumber =
   (state: RootState) =>
     itemNumbers(state)[id];
 
-/** The id of the folder that `id` is in, if that folder is hidden. */
-const hiddenFolderOf =
-  (id: string): SelectorReturn<string | undefined> =>
+/**
+ * Whether any graphic in a folder counts as on (`isOnForFolder`); undefined if
+ * it has no graphics.
+ */
+const folderIsOn =
+  (folderId: string): SelectorReturn<boolean | undefined> =>
   (state: RootState) => {
-    const folderId = utils.findParent(state.scene.order, id);
-    if (folderId === undefined) return undefined;
-    const folder = state.scene.items[folderId];
-    return folder?.type === MathItemType.Folder && !folder.properties.visible
-      ? folderId
-      : undefined;
+    const graphics = utils.graphicsIn(state.scene, folderId);
+    return graphics.length > 0 ? graphics.some(utils.isOnForFolder) : undefined;
   };
-
-const hasGraphics =
-  (folderId: string): SelectorReturn<boolean> =>
-  (state: RootState) =>
-    utils.graphicsIn(state.scene, folderId).length > 0;
 
 const isLegacy = (state: RootState) => state.scene.isLegacy;
 
@@ -250,8 +240,7 @@ export {
   itemNumbers,
   isLegacy,
   hasChildren,
-  hasGraphics,
-  hiddenFolderOf,
+  folderIsOn,
   focusAfterRemoving,
   dirty,
   key,

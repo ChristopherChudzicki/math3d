@@ -7,8 +7,7 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Camera Controls",
-        "visible": true
+        "description": "Camera Controls"
       }
     },
     {
@@ -31,8 +30,7 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Axes and Grids",
-        "visible": true
+        "description": "Axes and Grids"
       }
     },
     {
@@ -172,8 +170,7 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Translucent surfaces meeting: the shallow crossing and the tangent touch along x = 2.5 should each be a narrow line, not a wide band. Zoomed in, the shape drawn twice should mix its green and purple surfaces almost evenly; zoom in about 2× more and faint green and grey stripes along it are expected. In its twin across the plane, the green surface has a Z-Bias and should lie evenly in front at any zoom.",
-        "visible": true
+        "description": "Translucent surfaces meeting: the shallow crossing and the tangent touch along x = 2.5 should each be a narrow line, not a wide band. Zoomed in, the shape drawn twice should mix its green and purple surfaces almost evenly; zoom in about 2× more and faint green and grey stripes along it are expected. In its twin across the plane, the green surface has a Z-Bias and should lie evenly in front at any zoom."
       }
     },
     {

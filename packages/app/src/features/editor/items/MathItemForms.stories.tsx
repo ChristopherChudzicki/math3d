@@ -109,8 +109,8 @@ const buildAllItems = () => {
     .folder({ description: "Collapsed folder", isCollapsed: "true" })
     .item(MIT.Point);
   scene
-    .folder({ description: "Hidden folder", visible: false })
-    .item(MIT.Point);
+    .folder({ description: "Folder with its graphics off" })
+    .item(MIT.Point, { visible: false });
   scene.folder({ description: "Empty folder" });
   return scene;
 };

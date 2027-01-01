@@ -26,11 +26,11 @@ test("returns a well-formed draft as it is", () => {
 });
 
 test("a property the item config added takes a new item's default", () => {
-  const { visible, ...before } = folder.properties;
+  const { isCollapsed, ...before } = folder.properties;
   const old = { ...folder, properties: before };
   const fitted = reconcile(contentOf([old, point, camera], goodOrder));
 
-  // `folder` is a new item, so its `visible` is the default.
+  // `folder` is a new item, so its `isCollapsed` is the default.
   expect(fitted?.items[0]).toEqual(folder);
 });
 

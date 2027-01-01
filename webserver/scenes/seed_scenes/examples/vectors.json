@@ -154,8 +154,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Camera Controls",
-        "isCollapsed": "true",
-        "visible": true
+        "isCollapsed": "true"
       }
     },
     {
@@ -163,8 +162,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Axes and Grids",
-        "isCollapsed": "false",
-        "visible": true
+        "isCollapsed": "false"
       }
     },
     {
@@ -172,8 +170,7 @@
       "type": "FOLDER",
       "properties": {
         "description": "Vectors",
-        "isCollapsed": "false",
-        "visible": true
+        "isCollapsed": "false"
       }
     },
     {

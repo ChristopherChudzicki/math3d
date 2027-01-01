@@ -547,17 +547,6 @@ def test_get_returns_full_scene_with_typed_items():
 
 
 @pytest.mark.django_db
-def test_get_fills_in_visible_for_a_folder_stored_without_it():
-    properties = {"description": "A Folder", "isCollapsed": "false"}
-    scene = SceneFactory.create(
-        items=[{"id": "f", "type": "FOLDER", "properties": properties}],
-        item_order={"main": ["f"], "f": []},
-    )
-    out = Client().get(_detail(scene.key)).json()
-    assert out["items"][0]["properties"]["visible"] is True
-
-
-@pytest.mark.django_db
 def test_get_records_an_open():
     scene = SceneFactory.create(last_accessed=LONG_AGO)
     other = SceneFactory.create(last_accessed=LONG_AGO)

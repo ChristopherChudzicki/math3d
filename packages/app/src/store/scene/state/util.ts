@@ -12,9 +12,9 @@ const hasCalculatedVisibility = (properties: VisibilityProperties) =>
   properties.calculatedVisibility.trim() !== "";
 
 /**
- * What decides whether a graphic itself is on (its folder can still hide it):
- * its Calculated Visibility ("following"), or its `visible` toggle, because
- * the user set it by hand ("manual") or because there's no expression ("none").
+ * What decides whether a graphic is shown: its Calculated Visibility
+ * ("following"), or its `visible` toggle, because the user set it by hand
+ * ("manual") or because there's no expression ("none").
  */
 const visibilityMode = (
   properties: VisibilityProperties,
@@ -22,6 +22,14 @@ const visibilityMode = (
   if (!hasCalculatedVisibility(properties)) return "none";
   return properties.useCalculatedVisibility ? "following" : "manual";
 };
+
+/**
+ * Whether a graphic counts as on for its folder's button. One that follows its
+ * Calculated Visibility always counts, even while that hides it; otherwise the
+ * button would change as a slider moves.
+ */
+const isOnForFolder = ({ properties }: MathGraphic): boolean =>
+  properties.visible || visibilityMode(properties) === "following";
 
 const MAIN_FOLDER = "main";
 const SETTINGS_FOLDER = "setup";
@@ -69,12 +77,12 @@ const insertAfterId = ({
     : activeItemId;
 
 export {
-  findParent,
   getParent,
   graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
   isDescendantOf,
+  isOnForFolder,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
   visibilityMode,

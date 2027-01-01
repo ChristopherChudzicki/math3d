@@ -126,12 +126,12 @@ test("Deleting items removes them from mathScope", async () => {
 
   const item = await findItemByDescription(point.properties.description);
   const mathScope = store.mathScope.get();
-  expect(itemEntries(mathScope.results).size).toBeGreaterThan(1); // point + folder visibility
+  expect(itemEntries(mathScope.results).size).toBeGreaterThan(1); // point + folder's isCollapsed
   expect(itemEntries(mathScope.errors).size).toBeGreaterThan(0);
 
   const remove = within(item).getByLabelText("Remove Object");
   await user.click(remove);
-  expect(itemEntries(mathScope.results).size).toBe(1); // folder visibility
+  expect(itemEntries(mathScope.results).size).toBe(1); // folder's isCollapsed
   expect(itemEntries(mathScope.errors).size).toBe(0);
   expect(item).not.toBeInTheDocument();
 });

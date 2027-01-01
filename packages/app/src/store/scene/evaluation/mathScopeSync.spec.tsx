@@ -60,16 +60,3 @@ test("a store restored from JSON continues its own item ids", () => {
     `${preloadedState.scene.nextItemId}`,
   );
 });
-
-test("a variable in a hidden folder is evaluated, on load and after a toggle", () => {
-  const scene = new SceneBuilder();
-  scene.folder({ visible: false }, "f").variable({}, "v");
-  const store = getStore();
-  loadIntoStore(store, scene);
-  const isEvaluated = () => store.mathScope.get().results.has("v-value");
-  expect(isEvaluated()).toBe(true);
-
-  store.dispatch(actions.toggleFolderVisibility({ id: "f" }));
-  store.dispatch(actions.toggleFolderVisibility({ id: "f" }));
-  expect(isEvaluated()).toBe(true);
-});
