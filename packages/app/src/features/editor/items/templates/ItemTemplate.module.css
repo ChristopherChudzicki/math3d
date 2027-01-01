@@ -83,8 +83,9 @@
   display: flex;
   align-items: center;
 }
-/* Holds the description, which can't be a flex item itself: when the page
-   loads, Chromium sizes one 1/32px too narrow, and a short title wraps. */
+/* Holds the description, which can't be a flex item itself: some Chromium
+   builds then size it 1/32px narrower than its text, and every title takes a
+   second line. */
 .title {
   flex: 1;
   min-width: 0;

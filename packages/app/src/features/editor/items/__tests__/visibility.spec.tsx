@@ -328,11 +328,8 @@ describe("Visible and calculatedVisibility", () => {
     const scene = new SceneBuilder();
     scene
       .folder({ visible: false })
-      .booleanVariable({
-        value: { lhs: "foo", rhs: "true", type: "assignment" },
-      })
       .point(
-        { calculatedVisibility: "foo", useCalculatedVisibility: true },
+        { calculatedVisibility: "1>0", useCalculatedVisibility: true },
         "p",
       );
     const { key } = await seedDb.withScene(scene.json());

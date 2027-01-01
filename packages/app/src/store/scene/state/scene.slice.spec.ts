@@ -298,6 +298,13 @@ describe("folder visibility", () => {
       return "visible" in properties && properties.visible;
     });
 
+  test("hiding a folder is an unsaved change", () => {
+    const loaded = loadFolder(true, []);
+    const hidden = reducer(loaded, actions.toggleFolderVisibility({ id: "f" }));
+
+    expect([loaded.dirty, hidden.dirty]).toEqual([false, true]);
+  });
+
   test("showing a folder whose graphics are all off turns them on", () => {
     const next = reducer(
       loadFolder(false, [{ visible: false }, { visible: false }]),
@@ -323,7 +330,7 @@ describe("folder visibility", () => {
     { type: MIT.Point, showsFolder: true },
     { type: MIT.Variable, showsFolder: false },
   ] as const)(
-    "adding a $type to a hidden folder shows it: $showsFolder; its other items stay off",
+    "adding a $type to a hidden folder shows the folder: $showsFolder; its other items stay off",
     ({ type, showsFolder }) => {
       const next = reducer(
         loadFolder(false, [{ visible: false }]),
@@ -334,7 +341,7 @@ describe("folder visibility", () => {
     },
   );
 
-  test("moving a graphic into a hidden folder leaves it hidden", () => {
+  test("moving a graphic into a hidden folder leaves the folder hidden", () => {
     const scene = new SceneBuilder();
     scene.folder({ visible: false }, "f");
     scene.folder().point({}, "p");

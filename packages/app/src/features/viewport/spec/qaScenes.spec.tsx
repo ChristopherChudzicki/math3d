@@ -3,6 +3,7 @@ import path from "node:path";
 import { isMathGraphic, MathItemType } from "@math3d/mathitem-configs";
 import type { MathItem } from "@math3d/mathitem-configs";
 import { ownVisibility, mathScopeId } from "@/store/scene/evaluation/mathScope";
+import { hiddenFolderOf } from "@/store/scene/state/selectors";
 import { collectGraphicSpecs } from "@/test_util/renderGraphicSpec";
 import { storeWithScene } from "@/test_util/storeWithScene";
 import type { SceneInput } from "@/test_util/storeWithScene";
@@ -32,12 +33,14 @@ const qaScenes = seedScenes("qa");
 test.each(qaScenes.map((scene) => ({ key: scene.key, scene })))(
   "every visible graphic in QA scene $key produces a spec",
   ({ scene }) => {
-    const scope = storeWithScene(scene).mathScope.get();
+    const store = storeWithScene(scene);
+    const scope = store.mathScope.get();
     const isVisible = (item: MathItem) => {
       const id = mathScopeId(item.id, "calculatedVisibility");
       return (
         isMathGraphic(item) &&
-        ownVisibility(item, scope.results.get(id), scope.errors.get(id))
+        ownVisibility(item, scope.results.get(id), scope.errors.get(id)) &&
+        hiddenFolderOf(item.id)(store.getState()) === undefined
       );
     };
     const visible = scene.items.filter(isVisible).map((item) => item.id);

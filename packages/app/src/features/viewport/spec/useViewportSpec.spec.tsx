@@ -44,18 +44,28 @@ test("lists drawable graphics, including one that becomes visible later", () => 
   expect(points()).toEqual(["r", "q", "p"]);
 });
 
-test("draws nothing from a hidden folder, and what was on once it is shown", () => {
+test("a hidden folder draws nothing, and shown again draws only what was on", () => {
   const scene = new SceneBuilder();
-  const folder = scene.folder({ visible: false }, "f");
+  const folder = scene.folder({}, "f");
   folder.point({}, "p");
   folder.point({ visible: false }, "q");
+  folder.point(
+    { calculatedVisibility: "1>0", useCalculatedVisibility: true },
+    "r",
+  );
   const { store, latest } = renderViewportSpec(scene);
-  expect(ids(latest.spec, ["p", "q"])).toEqual([]);
+  const points = () => ids(latest.spec, ["p", "q", "r"]);
+  const toggle = () =>
+    act(() => {
+      store.dispatch(actions.toggleFolderVisibility({ id: "f" }));
+    });
+  expect(points()).toEqual(["r", "p"]);
 
-  act(() => {
-    store.dispatch(actions.toggleFolderVisibility({ id: "f" }));
-  });
-  expect(ids(latest.spec, ["p", "q"])).toEqual(["p"]);
+  toggle();
+  expect(points()).toEqual([]);
+
+  toggle();
+  expect(points()).toEqual(["r", "p"]);
 });
 
 test("lists graphics in MathBox's draw order: more opaque first, then up the tree", async () => {

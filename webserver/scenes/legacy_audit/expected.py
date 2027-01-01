@@ -353,7 +353,7 @@ def _visibility(out: _Out, item: dict, item_id: str) -> None:
     # (react:components/MathBox/MathBoxComponents.js:216-228).
     # next shows the item when the expression errors and defers to `visible`
     # when it is blank (next:app/src/store/scene/evaluation/mathScope.ts
-    # `finalVisibility`).
+    # `ownVisibility`).
     # Policy for a blank expression: draw what a fresh load of math3d-react
     # draws (shown, except initially hidden grids) and empty the expression
     # (owner decision, 2026-11-15).
