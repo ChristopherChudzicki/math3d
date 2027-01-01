@@ -1,5 +1,11 @@
 import { http, HttpResponse } from "msw/http";
-import type { MiniScene, PagedMiniSceneSchema, Scene, User } from "@math3d/api";
+import type {
+  MiniScene,
+  PagedMiniSceneSchema,
+  Scene,
+  SceneNotFound,
+  User,
+} from "@math3d/api";
 import db from "./db";
 import type { SceneRecord } from "./factories";
 
@@ -56,9 +62,6 @@ export const urls = {
     create: `${BASE_URL}/v1/scenes/`,
     meList: `${BASE_URL}/v1/me/scenes/`,
     examplesList: `${BASE_URL}/v1/examples/scenes/`,
-  },
-  legacyScenes: {
-    detail: `${BASE_URL}/v1/legacy_scenes/:key/`,
   },
   auth: {
     me: `${BASE_URL}/v1/me/`,
@@ -119,7 +122,7 @@ export const handlers = [
       });
     },
   ),
-  http.get<{ key: string }, null, ErrorResponseBody | Scene>(
+  http.get<{ key: string }, null, SceneNotFound | Scene>(
     urls.scenes.detail,
     ({ params }) => {
       const { key } = params;
@@ -128,16 +131,13 @@ export const handlers = [
       }
       const scene = db.scene.findFirst((q) => q.where({ key }));
       if (!scene) {
-        // Ninja's default Http404 body.
-        return HttpResponse.json({ detail: "Not Found" }, { status: 404 });
+        return HttpResponse.json(
+          { detail: "Not Found", legacyOnly: false },
+          { status: 404 },
+        );
       }
       return HttpResponse.json(toScene(scene));
     },
-  ),
-  // The mock db doesn't store old scenes' original data; a test that needs it
-  // overrides this.
-  http.get(urls.legacyScenes.detail, () =>
-    HttpResponse.json({ detail: "Not Found" }, { status: 404 }),
   ),
   http.post<NoParams, Scene, ErrorResponseBody | Scene>(
     urls.scenes.create,

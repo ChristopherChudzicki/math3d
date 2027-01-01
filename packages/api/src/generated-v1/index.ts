@@ -811,6 +811,13 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /** SceneNotFoundSchema */
+    SceneNotFoundSchema: {
+      /** Detail */
+      detail: string;
+      /** Legacyonly */
+      legacyOnly: boolean;
+    };
     /** ScenePatchSchema */
     ScenePatchSchema: {
       /** Archived */
@@ -1208,6 +1215,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SceneSchema"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SceneNotFoundSchema"];
         };
       };
     };

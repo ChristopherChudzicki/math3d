@@ -11,6 +11,7 @@ from scenes.schemas.scenes import (
     SceneCreateSchema,
     SceneFilterSchema,
     SceneMetaSchema,
+    SceneNotFoundSchema,
     ScenePatchSchema,
     SceneSchema,
 )
@@ -25,6 +26,7 @@ __all__ = [
     "SceneCreateSchema",
     "SceneFilterSchema",
     "SceneMetaSchema",
+    "SceneNotFoundSchema",
     "ScenePatchSchema",
     "SceneSchema",
     "validate_items",

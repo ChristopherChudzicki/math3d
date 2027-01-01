@@ -1,7 +1,7 @@
 import {
   classifyFailure,
   isApiError,
-  LegacyOnlyError,
+  isLegacyOnly,
   useScene,
 } from "@math3d/api";
 import { onlineManager } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ const { actions: itemActions } = sceneSlice;
  * - `"offline"`: the fetch is paused until the browser is back online, when
  *   React Query resumes it on its own.
  * - `"not-found"`: the scene doesn't exist (404).
- * - `"only-on-old-version"`: see `LegacyOnlyError`.
+ * - `"only-on-old-version"`: see `isLegacyOnly`.
  * - `"unreachable"`: the request got no response.
  * - `"failed"`: anything else, plausibly our bug.
  */
@@ -76,7 +76,7 @@ const useSceneLoader = (sceneKey?: string): SceneLoad => {
     // refetch, a scene just published, or a restored sign-in draft.
     if (sceneKey === undefined || data || holdsRouteScene) return "ready";
     if (failure) {
-      if (failure instanceof LegacyOnlyError) return "only-on-old-version";
+      if (isLegacyOnly(failure)) return "only-on-old-version";
       if (isApiError(failure, [404])) return "not-found";
       return classifyFailure(failure) === "unreachable"
         ? "unreachable"

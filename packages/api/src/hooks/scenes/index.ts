@@ -9,7 +9,6 @@ import {
 import invariant from "tiny-invariant";
 import type { components } from "../../generated-v1";
 import { unwrap, v1Client } from "../util";
-import { isApiError, LegacyOnlyError } from "../../util";
 import type { MutationHookOptions } from "../queryMeta";
 
 type Schemas = components["schemas"];
@@ -18,29 +17,15 @@ type ScenePatchSchema = Schemas["ScenePatchSchema"];
 
 const detailKey = (key?: string) => ["scenes", "detail", String(key)];
 
-const fetchScene = async (key: string) => {
-  const params = { path: { key } };
-  try {
-    return await unwrap(v1Client.GET("/v1/scenes/{key}/", { params }));
-  } catch (error) {
-    if (!isApiError(error, [404])) throw error;
-    // The old version of Math3d loads its scenes from this endpoint.
-    try {
-      await unwrap(v1Client.GET("/v1/legacy_scenes/{key}/", { params }));
-    } catch (legacyError) {
-      throw isApiError(legacyError, [404]) ? error : legacyError;
-    }
-    throw new LegacyOnlyError(error);
-  }
-};
-
 /** `useScene`'s query, for use outside a component (e.g. `queryClient.query`). */
 const sceneQueryOptions = (key?: string) =>
   queryOptions({
     queryKey: detailKey(key),
     queryFn: () => {
       invariant(key, "When useScene is enabled, key is required");
-      return fetchScene(key);
+      return unwrap(
+        v1Client.GET("/v1/scenes/{key}/", { params: { path: { key } } }),
+      );
     },
     // GET /v1/scenes/{key}/ is unauthenticated and serves every caller the
     // same body, so this cache survives a change of signed-in user. The key

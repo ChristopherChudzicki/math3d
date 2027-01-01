@@ -1181,6 +1181,19 @@ components:
       - indexable
       title: SceneMetaSchema
       type: object
+    SceneNotFoundSchema:
+      properties:
+        detail:
+          title: Detail
+          type: string
+        legacyOnly:
+          title: Legacyonly
+          type: boolean
+      required:
+      - detail
+      - legacyOnly
+      title: SceneNotFoundSchema
+      type: object
     ScenePatchSchema:
       properties:
         archived:
@@ -1778,6 +1791,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SceneSchema'
           description: OK
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneNotFoundSchema'
+          description: Not Found
       summary: Get Scene
       tags:
       - Scenes

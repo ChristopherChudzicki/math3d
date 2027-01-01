@@ -227,10 +227,13 @@ test("a 404 shows the not-found card at the same URL", async () => {
   expect(Sentry.captureException).not.toHaveBeenCalled();
 });
 
-test("a 404 for a scene the old version has links to it there", async () => {
+test("the 404 for a scene only the old version opens links to it there", async () => {
   server.use(
-    http.get(urls.legacyScenes.detail, ({ params }) =>
-      HttpResponse.json({ key: params.key, dehydrated: {} }),
+    http.get(urls.scenes.detail, () =>
+      HttpResponse.json(
+        { detail: "Not Found", legacyOnly: true },
+        { status: 404 },
+      ),
     ),
   );
   await renderTestApp("/old-scene-key");
@@ -244,20 +247,7 @@ test("a 404 for a scene the old version has links to it there", async () => {
     screen.getByRole("link", { name: "Open in old version" }),
   ).toHaveAttribute("href", legacySceneUrl("old-scene-key"));
   expect(document.title).toBe("Scene unavailable | Math3d");
-});
-
-test("when asking about an old scene fails, the card doesn't say it doesn't exist", async () => {
-  server.use(http.get(urls.legacyScenes.detail, answer(500), { once: true }));
-  await renderTestApp("/nonexistent-scene-key");
-
-  expect(
-    await screen.findByRole("heading", { name: "Couldn’t load this scene." }),
-  ).toBeVisible();
-
-  await user.click(screen.getByRole("button", { name: "Try again" }));
-  expect(
-    await screen.findByRole("heading", { name: "This scene doesn’t exist." }),
-  ).toBeVisible();
+  expect(Sentry.captureException).not.toHaveBeenCalled();
 });
 
 test("Try again keeps the card and focus, then focuses the title", async () => {

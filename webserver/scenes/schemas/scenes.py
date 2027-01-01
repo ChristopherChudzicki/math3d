@@ -62,6 +62,13 @@ class SceneSchema(_AuthoredSceneSchema):
     is_legacy: bool = Field(alias="isLegacy")
 
 
+class SceneNotFoundSchema(Schema):
+    detail: str
+    # A scene made on the old version of Math3d, which still opens it, that
+    # couldn't be translated.
+    legacy_only: bool = Field(alias="legacyOnly")
+
+
 class SceneCreateSchema(Schema):
     # populate_by_name + aliases so the endpoint accepts camelCase request bodies.
     model_config = ConfigDict(populate_by_name=True)
