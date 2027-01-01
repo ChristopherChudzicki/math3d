@@ -23,3 +23,24 @@ test("describes its trigger while open", async () => {
   await waitFor(() => expect(tooltip).not.toBeInTheDocument());
   expect(trigger).not.toHaveAttribute("aria-describedby");
 });
+
+test("a closed description describes the trigger until the tooltip opens", async () => {
+  render(
+    <Tooltip.Root>
+      <Tooltip.Trigger closedDescription="Folder is hidden.">
+        Show Graphic
+      </Tooltip.Trigger>
+      <Tooltip.Popup>Folder is hidden. Click to show it.</Tooltip.Popup>
+    </Tooltip.Root>,
+  );
+  const trigger = screen.getByRole("button", { name: "Show Graphic" });
+  expect(trigger).toHaveAccessibleDescription("Folder is hidden.");
+
+  await user.hover(trigger);
+
+  await waitFor(() =>
+    expect(trigger).toHaveAccessibleDescription(
+      "Folder is hidden. Click to show it.",
+    ),
+  );
+});

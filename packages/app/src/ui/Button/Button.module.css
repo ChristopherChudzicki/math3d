@@ -95,11 +95,16 @@
 
 /*
  * A pressed toggle (aria-pressed) keeps a tint while on, so its state does not
- * rest on the icon alone. Hover and press still darken it from there.
+ * rest on the icon alone. Hover and press still darken it from there. A toggle
+ * whose icon changes shape with its state can set --pressed-tint: 0%.
  */
 .outline[aria-pressed="true"],
 .ghost[aria-pressed="true"] {
-  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  background-color: color-mix(
+    in srgb,
+    currentColor var(--pressed-tint, 14%),
+    transparent
+  );
 }
 
 @media (hover: hover) {
@@ -114,8 +119,9 @@
   background-color: color-mix(in srgb, currentColor 24%, transparent);
 }
 
+/* A button whose ring would be cut off outside it can set --focus-offset. */
 .button:focus-visible {
-  outline-offset: 2px;
+  outline-offset: var(--focus-offset, 2px);
 }
 
 /*

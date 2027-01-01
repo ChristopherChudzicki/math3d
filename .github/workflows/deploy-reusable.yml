@@ -103,8 +103,25 @@ jobs:
         env:
           HD_APP_VERSION: ${{ inputs.version }}
 
+      # The push above succeeds even when the Procfile's `release` command
+      # fails, and Heroku then keeps the previous release running.
+      - name: Check that the Heroku release succeeded
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEROKU_APP_NAME: ${{ vars.HEROKU_APP_NAME }}
+        run: |
+          for _ in $(seq 60); do
+            status=$(heroku releases --num 1 --json --app "$HEROKU_APP_NAME" | jq -r '.[0].status')
+            [ "$status" = pending ] || break
+            sleep 5
+          done
+          echo "Newest Heroku release: $status"
+          [ "$status" = succeeded ]
+
   deploy-cloudflare:
-    needs: build
+    # After the backend: the frontend may send or read a field that only the
+    # new API has.
+    needs: [build, deploy-heroku]
     if: ${{ !inputs.dry_run && inputs.environment == 'production' }}
     runs-on: ubuntu-26.04
     environment: ${{ inputs.environment }}

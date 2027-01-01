@@ -154,7 +154,8 @@
       "type": "FOLDER",
       "properties": {
         "description": "Helper Functions",
-        "isCollapsed": "true"
+        "isCollapsed": "true",
+        "visible": true
       }
     },
     {
@@ -162,7 +163,8 @@
       "type": "FOLDER",
       "properties": {
         "description": "Graphics",
-        "isCollapsed": "true"
+        "isCollapsed": "true",
+        "visible": true
       }
     },
     {
@@ -170,7 +172,8 @@
       "type": "FOLDER",
       "properties": {
         "description": "Camera Controls",
-        "isCollapsed": "true"
+        "isCollapsed": "true",
+        "visible": true
       }
     },
     {
@@ -178,7 +181,8 @@
       "type": "FOLDER",
       "properties": {
         "description": "Axes and Grids",
-        "isCollapsed": "false"
+        "isCollapsed": "false",
+        "visible": true
       }
     },
     {
@@ -186,7 +190,8 @@
       "type": "FOLDER",
       "properties": {
         "description": "Controls",
-        "isCollapsed": "false"
+        "isCollapsed": "false",
+        "visible": true
       }
     },
     {

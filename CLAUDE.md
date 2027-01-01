@@ -71,6 +71,8 @@ Regenerate both with:
 
 This app is deployed as a true react SPA hosted on a CDN with APIs powered by Django hosted elsewhere. There is no server-side rendering of React/HTML.
 
+A release deploys the backend before the frontend (`.github/workflows/deploy-reusable.yml`), so the frontend can rely on an API field added in the same release. The reverse always happens: until the frontend deploys, and in tabs already open, the old frontend runs against the new API, so a release that removes or tightens something the old frontend uses breaks it.
+
 The production build writes the Content-Security-Policy header into `dist/_headers` (`packages/app/vite-plugins/csp/`), so a new origin the app loads from must be added there. Browsers report violations to Sentry, and any violation fails an E2E test in CI, which runs against the production build. The dev server has no policy, so local E2E runs against it don't check one.
 
 ### Monorepo Layout (Yarn Workspaces + Turbo)
@@ -109,6 +111,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 
 - **Rendering**: Vite dev/build, React 19, TypeScript (strict)
 - **State**: Redux Toolkit. Store: `packages/app/src/store/store.ts`. The scene model (slice, selectors, MathScope evaluation) is `packages/app/src/store/scene/`
+- **Drafts**: unsaved scenes are kept in `localStorage` (`packages/app/src/store/scene/drafts/`) and fitted to today's item configs when read, so they survive an added or removed property. The key prefix in `storage.ts` lists the changes to stored items that must rename it
 - **UI**: [Base UI](https://base-ui.com), wrapped by the generic components in `packages/app/src/ui/` ([ADR-0006](docs/adr/0006-base-ui-and-css-modules.md)). Color tokens: `packages/app/src/globals.css`. Icons: Iconify (Lucide)
 - **3D Visualization**: three.js (`features/viewport/three/` → `packages/renderer-three`; `?oit=0` draws translucency in MathBox's draw order instead of order-independently, and `?oit=blend` order-independently in one draw, without the default's exact nearest layer; `?gloss=0` lights shaded surfaces matte, as MathBox does). The app can have several renderers and has one: `services/renderer/renderers.ts` lists them, `?renderer=<key>` and the stored preference pick one, and the menu and corner pill offer a choice once a second is listed. [ADR-0015](docs/adr/0015-remove-mathbox.md#adding-a-renderer) says how to add one; [ADR-0009](docs/adr/0009-renderer-neutral-viewport-spec.md) records the renderer list, lazy boundaries and lint zones. "MathBox" in comments is [the library](https://github.com/unconed/mathbox) math3d-react draws with, whose look and sizes saved scenes were made for
 - **Math Input**: MathLive (LaTeX-style input fields), installed as `mathlive` from the fork [`@math3d/math-live`](https://github.com/ChristopherChudzicki/mathlive) (its `MATH3D.md` says how it is kept and published). After a version change, regenerate `mathlive_symbols.json` (`node scripts/mathlive_symbol_table.mjs` in `packages/app-tests-e2e`)

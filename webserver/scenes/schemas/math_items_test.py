@@ -40,6 +40,15 @@ def test_adapter_accepts_a_valid_folder():
     assert MATH_ITEM_LIST_ADAPTER.validate_python(items)[0].type == "FOLDER"
 
 
+@pytest.mark.parametrize("given, stored", [({}, True), ({"visible": False}, False)])
+def test_folder_is_shown_unless_visible_is_false(given, stored):
+    properties = {"description": "A Folder", "isCollapsed": "false", **given}
+    [folder] = MATH_ITEM_LIST_ADAPTER.validate_python(
+        [{"id": "f1", "type": "FOLDER", "properties": properties}]
+    )
+    assert folder.properties.model_dump()["visible"] is stored
+
+
 def test_adapter_rejects_extra_property():
     items = [
         {

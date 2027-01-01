@@ -43,6 +43,8 @@ const keepMathFocus: React.MouseEventHandler<HTMLFormElement> = (e) => {
 type Props<T extends MIT> = {
   showAlignmentBar?: boolean;
   sideContent?: React.ReactNode;
+  /** Goes before the description, on its line. */
+  titleStart?: React.ReactNode;
   item: MathItem<T>;
   config: MathItemConfig<T>;
   /** The object's fields. The first math field takes focus when it is added. */
@@ -55,6 +57,7 @@ const ItemTemplate = <T extends MIT>({
   config,
   children,
   sideContent,
+  titleStart,
   showAlignmentBar = true,
   childItem = true,
 }: Props<T>) => {
@@ -129,14 +132,17 @@ const ItemTemplate = <T extends MIT>({
           {isMathGraphic(item) && <ColorStatus item={item} />}
         </div>
         <div className={styles["grid-center-top"]}>
-          <FieldWidget
-            widget={WidgetType.AutosizeText}
-            label={config.properties.description.label}
-            name="description"
-            value={item.properties.description}
-            onChange={onWidgetChange}
-            className={styles.description}
-          />
+          {titleStart}
+          <div className={styles.title}>
+            <FieldWidget
+              widget={WidgetType.AutosizeText}
+              label={config.properties.description.label}
+              name="description"
+              value={item.properties.description}
+              onChange={onWidgetChange}
+              className={styles.description}
+            />
+          </div>
         </div>
         <div className={styles["grid-center-bottom"]}>{children}</div>
         <div

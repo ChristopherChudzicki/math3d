@@ -9,7 +9,7 @@ a `from scenes.models import ...` here would raise AppRegistryNotReady.
 """
 
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -19,6 +19,7 @@ from pydantic import (
     RootModel,
     TypeAdapter,
     ValidationInfo,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -232,6 +233,15 @@ class ExplicitSurfacePolarProperties(_Strict):
 class FolderProperties(_Strict):
     description: str
     isCollapsed: MathText
+    visible: bool
+
+    @model_validator(mode="before")
+    @classmethod
+    def _visible_when_missing(cls, data: Any) -> Any:
+        """A folder without `visible` is shown: some stored scenes lack it, and a
+        client may omit it. Not a field default, which would make `visible`
+        optional in the generated client."""
+        return {"visible": True, **data} if isinstance(data, dict) else data
 
 
 class GridProperties(_Strict):

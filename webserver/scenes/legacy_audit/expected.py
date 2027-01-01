@@ -353,7 +353,7 @@ def _visibility(out: _Out, item: dict, item_id: str) -> None:
     # (react:components/MathBox/MathBoxComponents.js:216-228).
     # next shows the item when the expression errors and defers to `visible`
     # when it is blank (next:app/src/store/scene/evaluation/mathScope.ts
-    # `finalVisibility`).
+    # `ownVisibility`).
     # Policy for a blank expression: draw what a fresh load of math3d-react
     # draws (shown, except initially hidden grids) and empty the expression
     # (owner decision, 2026-11-15).
@@ -412,6 +412,7 @@ def _folder(item: dict, ctx: Context) -> list[Expectation]:
     out = _Out()
     out.add("description", _text(item.get("description")), "editor", "description")
     out.add("isCollapsed", _bool_str(item.get("isCollapsed")), "editor", "isCollapsed")
+    out.add("visible", True, "render", "constant")
     return out.items
 
 

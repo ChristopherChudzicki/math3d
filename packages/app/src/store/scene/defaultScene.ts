@@ -208,17 +208,29 @@ const defaultScene: Pick<
     {
       id: "cameraFolder",
       type: MathItemType.Folder,
-      properties: { description: "Camera Controls", isCollapsed: "false" },
+      properties: {
+        description: "Camera Controls",
+        isCollapsed: "false",
+        visible: true,
+      },
     },
     {
       id: "axes",
       type: MathItemType.Folder,
-      properties: { description: "Axes and Grids", isCollapsed: "false" },
+      properties: {
+        description: "Axes and Grids",
+        isCollapsed: "false",
+        visible: true,
+      },
     },
     {
       id: "initialFolder",
       type: MathItemType.Folder,
-      properties: { description: "A Folder", isCollapsed: "false" },
+      properties: {
+        description: "A Folder",
+        isCollapsed: "false",
+        visible: true,
+      },
     },
   ],
   itemOrder: {

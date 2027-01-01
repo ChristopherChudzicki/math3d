@@ -379,7 +379,11 @@ def test_folder():
     expected_out = {
         "id": "some-id",
         "type": "FOLDER",
-        "properties": {"description": "test folder", "isCollapsed": "true"},
+        "properties": {
+            "description": "test folder",
+            "isCollapsed": "true",
+            "visible": True,
+        },
     }
     actual_out = migrator.translate_item(data_in, "some-id").model_dump(mode="json")
     assert expected_out == actual_out

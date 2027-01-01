@@ -466,9 +466,13 @@ components:
         isCollapsed:
           title: Iscollapsed
           type: string
+        visible:
+          title: Visible
+          type: boolean
       required:
       - description
       - isCollapsed
+      - visible
       title: FolderProperties
       type: object
     FunctionArray:

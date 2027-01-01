@@ -23,7 +23,11 @@ _ITEMS: list[dict] = [
     {
         "id": FOLDER_ID,
         "type": "FOLDER",
-        "properties": {"description": "Added constants", "isCollapsed": "true"},
+        "properties": {
+            "description": "Added constants",
+            "isCollapsed": "true",
+            "visible": True,
+        },
     },
     {
         "id": VARIABLE_ID,

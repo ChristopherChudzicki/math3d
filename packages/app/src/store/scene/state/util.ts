@@ -1,3 +1,4 @@
+import { isMathGraphic } from "@math3d/mathitem-configs";
 import type { MathGraphic } from "@math3d/mathitem-configs";
 import { assertNotNil } from "@/util/predicates";
 import { SceneState } from "./interfaces";
@@ -11,9 +12,9 @@ const hasCalculatedVisibility = (properties: VisibilityProperties) =>
   properties.calculatedVisibility.trim() !== "";
 
 /**
- * What decides whether a graphic is shown: its Calculated Visibility
- * ("following"), or its `visible` toggle, because the user set it by hand
- * ("manual") or because there's no expression ("none").
+ * What decides whether a graphic itself is on (its folder can still hide it):
+ * its Calculated Visibility ("following"), or its `visible` toggle, because
+ * the user set it by hand ("manual") or because there's no expression ("none").
  */
 const visibilityMode = (
   properties: VisibilityProperties,
@@ -48,6 +49,12 @@ const isDescendantOf = (
   return isDescendantOf(order, parent, candidateAncestor);
 };
 
+const graphicsIn = (
+  { items, order }: Pick<SceneState, "items" | "order">,
+  folderId: string,
+): MathGraphic[] =>
+  (order[folderId] ?? []).map((id) => items[id]).filter(isMathGraphic);
+
 /**
  * The id of the item that new items go after: the selected one, unless it is in
  * Setup. Undefined means they go at the end.
@@ -62,7 +69,9 @@ const insertAfterId = ({
     : activeItemId;
 
 export {
+  findParent,
   getParent,
+  graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
   isDescendantOf,

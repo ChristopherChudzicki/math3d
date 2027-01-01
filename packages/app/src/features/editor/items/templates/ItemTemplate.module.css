@@ -80,6 +80,15 @@
   /* Unlike a % max-width, a fixed one also caps the description's intrinsic
      width, so widening never re-wraps it. */
   max-width: var(--narrow-center-width);
+  display: flex;
+  align-items: center;
+}
+/* Holds the description, which can't be a flex item itself: some Chromium
+   builds then size it 1/32px narrower than its text, and every title takes a
+   second line. */
+.title {
+  flex: 1;
+  min-width: 0;
 }
 .grid-center-bottom {
   grid-column-start: 2;

@@ -1,7 +1,7 @@
 import type { MathItem } from "@math3d/mathitem-configs";
 import { sceneFingerprint } from "./fingerprint";
 import type { SceneContent } from "./fingerprint";
-import { isRestorable } from "./restorable";
+import { reconcile } from "./reconcile";
 
 // Unsaved scenes, one `localStorage` entry per editing session. Storage can
 // be blocked or full; every access fails silently, since losing a draft beats
@@ -25,6 +25,14 @@ type DraftRecord = {
   updatedAt: number;
 };
 
+/**
+ * Rename it in a change to stored items that `reconcile` can't make up for: a
+ * renamed property, a value written differently, or a new property whose
+ * default is wrong for existing scenes. That change also removes the old
+ * prefix's keys, which builds with the new one never prune. The new name must
+ * not start with the old one (`math3d:draft2:`, not `math3d:draft:2:`), or
+ * builds with the old prefix read its drafts.
+ */
 const PREFIX = "math3d:draft:";
 const MAX_DRAFTS = 50;
 const MAX_DRAFTS_PER_OWNER = 30;
@@ -37,7 +45,10 @@ const storageKey = (id: string) => `${PREFIX}${id}`;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
-/** A stored draft, or null if it's unreadable or can't be opened. */
+/**
+ * A stored draft, fitted to today's item configs, or null if it's unreadable
+ * or can't be opened.
+ */
 const parse = (raw: string | null): DraftRecord | null => {
   if (raw === null) return null;
   try {
@@ -49,12 +60,11 @@ const parse = (raw: string | null): DraftRecord | null => {
       !(record.owner === null || typeof record.owner === "number") ||
       !Array.isArray(record.items) ||
       typeof record.itemOrder !== "object" ||
-      record.itemOrder === null ||
-      !isRestorable(record)
+      record.itemOrder === null
     ) {
       return null;
     }
-    return record;
+    return reconcile(record);
   } catch {
     return null;
   }

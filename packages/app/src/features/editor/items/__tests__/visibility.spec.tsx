@@ -1,7 +1,7 @@
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
 import * as _ from "lodash-es";
-import { seedDb, makeItem } from "@math3d/mock-api";
+import { SceneBuilder, seedDb, makeItem } from "@math3d/mock-api";
 import { findItemByTestId } from "@/test_util/mathItems";
 import expectToast from "@/test_util/expectToast";
 
@@ -321,6 +321,34 @@ describe("Visible and calculatedVisibility", () => {
     await user.click(follow);
     expect(getPointData().properties).toEqual(
       expect.objectContaining({ useCalculatedVisibility: true }),
+    );
+  });
+
+  test("Turning off Follow in a hidden folder keeps the item on", async () => {
+    const scene = new SceneBuilder();
+    scene
+      .folder({ visible: false })
+      .point(
+        { calculatedVisibility: "1>0", useCalculatedVisibility: true },
+        "p",
+      );
+    const { key } = await seedDb.withScene(scene.json());
+    const { store } = await renderTestApp(`/${key}`);
+    const point = await findItemByTestId("p");
+    await user.click(
+      within(point).getByRole("button", { name: "More Settings" }),
+    );
+    await user.click(
+      await screen.findByRole("switch", {
+        name: "Follow Calculated Visibility",
+      }),
+    );
+
+    expect(store.getState().scene.items.p.properties).toEqual(
+      expect.objectContaining({
+        useCalculatedVisibility: false,
+        visible: true,
+      }),
     );
   });
 

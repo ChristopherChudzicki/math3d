@@ -415,7 +415,7 @@ def react_shows(side: Side) -> bool:
 
 def next_shows(side: Side) -> bool | None:
     """`!!calculatedVisibility`; an error shows the item
-    (next:app/src/store/scene/evaluation/mathScope.ts `finalVisibility`)."""
+    (next:app/src/store/scene/evaluation/mathScope.ts `ownVisibility`)."""
     return truthy(side.value) if side.status == OK else True
 
 

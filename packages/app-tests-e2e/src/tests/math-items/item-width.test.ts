@@ -48,7 +48,7 @@ const widens = async (item: ItemSettings, focus: () => Promise<void>) => {
   });
 });
 
-test("A short description stays narrow, and a long one wraps", async ({
+test("A short description stays narrow and on one line, and a long one wraps", async ({
   page,
   prepareScene,
 }) => {
@@ -63,13 +63,23 @@ test("A short description stays narrow, and a long one wraps", async ({
   const app = new AppPage(page);
   const size = async (id: string) => {
     const item = await app.getUniqueItemSettings({ id });
-    const field = await item.field("Description").boundingBox();
+    const description = item.field("Description");
+    const field = await description.boundingBox();
     const root = await item.root.boundingBox();
     invariant(field && root);
-    return { width: field.width, height: field.height, itemWidth: root.width };
+    const lineHeight = await description.evaluate((el) =>
+      parseFloat(getComputedStyle(el).lineHeight),
+    );
+    return {
+      width: field.width,
+      height: field.height,
+      itemWidth: root.width,
+      lineHeight,
+    };
   };
   const short = await size("short");
   expect(short.width).toBeLessThan(short.itemWidth / 2);
+  expect(short.height).toBeLessThan(2 * short.lineHeight);
   expect((await size("long")).height).toBeGreaterThan(short.height * 1.5);
 });
 

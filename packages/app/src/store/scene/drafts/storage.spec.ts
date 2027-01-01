@@ -1,4 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { makeItem } from "@math3d/mock-api";
+import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import {
   DRAFT_KEY_PREFIX,
   MAX_AGE_MS,
@@ -34,6 +36,10 @@ const makeDraft = (
 
 const ids = () => listDrafts(NOW).map((d) => d.id);
 
+/** Stores `draft` unchecked and without pruning. */
+const storeRaw = (draft: DraftRecord) =>
+  localStorage.setItem(`${DRAFT_KEY_PREFIX}${draft.id}`, JSON.stringify(draft));
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -42,30 +48,38 @@ test("lists drafts newest first, skipping expired, unreadable and unopenable one
   writeDraft(makeDraft("old", NOW - 2000), NOW);
   writeDraft(makeDraft("new", NOW - 1000), NOW);
   localStorage.setItem(`${DRAFT_KEY_PREFIX}broken`, "{not json");
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}expired`,
-    JSON.stringify(makeDraft("expired", NOW - MAX_AGE_MS - 1)),
-  );
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}no-setup`,
-    JSON.stringify({ ...makeDraft("no-setup"), itemOrder: { main: [] } }),
-  );
+  storeRaw(makeDraft("expired", NOW - MAX_AGE_MS - 1));
+  storeRaw({ ...makeDraft("no-setup"), itemOrder: { main: [] } });
 
   expect(ids()).toEqual(["new", "old"]);
 });
 
 test("pruning removes expired and unreadable drafts", () => {
   localStorage.setItem(`${DRAFT_KEY_PREFIX}broken`, "{not json");
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}expired`,
-    JSON.stringify(makeDraft("expired", NOW - MAX_AGE_MS - 1)),
-  );
+  storeRaw(makeDraft("expired", NOW - MAX_AGE_MS - 1));
   writeDraft(makeDraft("kept"), NOW);
 
   pruneDrafts(NOW);
 
   expect(localStorage.length).toBe(1);
   expect(readDraft("kept")).not.toBeNull();
+});
+
+test("a stored draft is read fitted to today's item configs", () => {
+  const point = makeItem(MIT.Point);
+  const stored = { ...point, properties: { ...point.properties, gone: "1" } };
+  const itemOrder = { main: [point.id], setup: [] };
+  storeRaw({ ...makeDraft("a"), items: [stored], itemOrder });
+
+  expect(readDraft("a")?.items).toEqual([point]);
+});
+
+test("drafts under another key prefix are not listed, and pruning leaves them", () => {
+  localStorage.setItem("math3d:draft2:a", JSON.stringify(makeDraft("a")));
+  expect(ids()).toEqual([]);
+
+  pruneDrafts(NOW);
+  expect(localStorage.length).toBe(1);
 });
 
 test("a new draft past its owner's cap evicts that owner's oldest; rewriting one does not", () => {

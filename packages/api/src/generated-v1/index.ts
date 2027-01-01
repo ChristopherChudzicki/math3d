@@ -415,6 +415,8 @@ export interface components {
       description: string;
       /** Iscollapsed */
       isCollapsed: string;
+      /** Visible */
+      visible: boolean;
     };
     /** FunctionArray */
     FunctionArray: {
