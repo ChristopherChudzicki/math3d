@@ -8,7 +8,7 @@
   "devDependencies": {
     "@math3d/eslint-config": "workspace:*",
     "ts-node": "^10.9.2",
-    "turbo": "^2.11.17",
+    "turbo": "^2.11.19",
     "typescript": "^6.0.3"
   },
   "scripts": {
