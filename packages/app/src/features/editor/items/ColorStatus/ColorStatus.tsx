@@ -1,4 +1,5 @@
 import classNames from "classnames";
+import { Icon } from "@iconify/react/offline";
 import { getColorConfig } from "@math3d/mathitem-configs";
 import type { MathGraphic } from "@math3d/mathitem-configs";
 import React, {
@@ -20,9 +21,11 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useFinalVisibility } from "@/store/scene/evaluation/mathScope";
+import itemIcons from "@/features/editor/items/itemIcons";
 import VisibilityBadge from "@/features/editor/items/visibility/VisibilityBadge";
 import { visibilityMode } from "@/store/scene/state/util";
 import ColorPopup from "./ColorPopup";
+import needsDarkIcon from "./needsDarkIcon";
 import styles from "./ColorStatus.module.css";
 
 const TOOLTIP_DELAY = 800;
@@ -124,7 +127,7 @@ const ColorStatus: React.FC<Props> = (props) => {
 
   return (
     <span className={classNames(styles.dot, positioning["absolute-centered"])}>
-      <Tooltip.Root>
+      <Tooltip.Root disabled={dialogVisible}>
         <Tooltip.Trigger
           delay={TOOLTIP_DELAY}
           render={
@@ -138,10 +141,30 @@ const ColorStatus: React.FC<Props> = (props) => {
                 [styles.empty]: !finalVisibility,
               })}
               {...longAndShortClick.handlers}
-            />
+            >
+              {finalVisibility ? (
+                <Icon
+                  icon={itemIcons[item.type]}
+                  aria-hidden="true"
+                  className={classNames(
+                    styles.icon,
+                    positioning["absolute-centered"],
+                    {
+                      [styles.onGradient]: colorAndStyle.type === "gradient",
+                      [styles.dark]:
+                        colorAndStyle.type === "color" &&
+                        needsDarkIcon(colorAndStyle.backgroundPreview),
+                    },
+                  )}
+                />
+              ) : null}
+            </button>
           }
         />
-        <Tooltip.Popup>Press and hold to change color</Tooltip.Popup>
+        <Tooltip.Popup>
+          Click to {finalVisibility ? "hide" : "show"}. <br />
+          Press and hold to change color.
+        </Tooltip.Popup>
       </Tooltip.Root>
       <VisibilityBadge item={item} />
       <Popover.Root

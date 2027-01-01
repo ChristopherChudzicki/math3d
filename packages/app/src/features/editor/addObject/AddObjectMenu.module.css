@@ -14,10 +14,6 @@
   font-weight: 600;
 }
 
-.popup .heading ~ .item {
-  padding-left: 1.75rem;
-}
-
 /* The same first column in every item, so the equations share a left edge. */
 .entry {
   display: grid;

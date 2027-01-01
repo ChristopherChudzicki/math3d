@@ -40,8 +40,10 @@ def configured(settings):
 
 @pytest.fixture(autouse=True)
 def sleep():
-    with mock.patch(f"{COMMAND}.time.sleep") as sleep:
-        yield sleep
+    # Patching `time.sleep` itself would also record other threads' calls, such
+    # as Sentry's monitor's.
+    with mock.patch(f"{COMMAND}.time") as time:
+        yield time.sleep
 
 
 @pytest.fixture

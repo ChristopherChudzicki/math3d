@@ -91,7 +91,8 @@ test("one loading knot runs from before the scene arrives until the first draw",
 
   expect(posted.at(-1)).toEqual({ type: "stage", stage: "done" });
   await waitFor(() => expect(knot).not.toBeInTheDocument());
-  expect(terminate).toHaveBeenCalled();
+  // An effect's cleanup, which can run after the knot leaves the page.
+  await waitFor(() => expect(terminate).toHaveBeenCalled());
 
   // The next scene gets a knot of its own.
   act(() => loadScene(store));

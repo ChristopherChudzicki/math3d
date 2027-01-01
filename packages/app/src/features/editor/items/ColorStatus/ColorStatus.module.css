@@ -13,6 +13,9 @@
   border: none;
   background: var(--indicator-color);
   cursor: pointer;
+  /* High contrast mode would drop the item's color, leaving nothing of a hidden
+     graphic's ring. */
+  forced-color-adjust: none;
 }
 
 .circle::before {
@@ -28,4 +31,35 @@
 }
 .empty.circle::before {
   background: var(--color-background);
+}
+
+@media (forced-colors: active) {
+  /* The item's color can be too close to the theme's background to see. */
+  .circle {
+    box-shadow: 0 0 0 1px CanvasText;
+  }
+  /* White would look filled on a dark theme. */
+  .empty.circle::before {
+    background: Canvas;
+  }
+}
+
+.icon {
+  font-size: 18px;
+  color: var(--color-background);
+  /* A press whose target unmounts never clicks, and an expression can hide the
+     graphic mid-press. */
+  pointer-events: none;
+}
+
+.dark {
+  color: var(--color-text-primary);
+}
+
+/* No one color contrasts with a whole gradient. The color picker offers
+   gradients only for surfaces, so this only has to suit their icon. */
+.onGradient path {
+  stroke: var(--color-text-primary);
+  stroke-width: 2.75;
+  paint-order: stroke;
 }

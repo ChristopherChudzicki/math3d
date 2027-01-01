@@ -1,4 +1,5 @@
 import tinycolor from "tinycolor2";
+import { opaqueHex } from "@math3d/mathitem-configs";
 
 type SurfaceColorFunc = (
   x: number,
@@ -22,7 +23,7 @@ const explicitColorFunc =
  * surface color with its HSL lightness L scaled by 1 − 0.75·(1 − L).
  */
 const gridlineColor = (color: string): string => {
-  const hsl = tinycolor(color).toHsl();
+  const hsl = tinycolor(opaqueHex(color)).toHsl();
   return tinycolor({
     ...hsl,
     l: hsl.l * (1 - 0.75 * (1 - hsl.l)),

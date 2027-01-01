@@ -206,8 +206,10 @@ def rendering_on(settings):
 
 @pytest.fixture
 def sleep():
-    with mock.patch("scenes.management.commands.render_scenes.time.sleep") as sleep:
-        yield sleep
+    # Patching `time.sleep` itself would also record other threads' calls, such
+    # as Sentry's monitor's.
+    with mock.patch("scenes.management.commands.render_scenes.time") as time:
+        yield time.sleep
 
 
 @pytest.fixture

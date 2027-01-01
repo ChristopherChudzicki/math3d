@@ -1,3 +1,5 @@
+import tinycolor from "tinycolor2";
+
 interface ColorConfig {
   type: "color";
   value: string;
@@ -31,10 +33,23 @@ const hueRgb = (h: number): [number, number, number] => {
   return [channel(0), channel(8), channel(4)];
 };
 
+const DEFAULT_COLOR = "#3090ff";
+
+/**
+ * The color the scene draws for `text`, as opaque hex: opacity is a separate
+ * property. Text that isn't a color, such as a gradient's name, is the default
+ * blue.
+ */
+const opaqueHex = (text: string): string => {
+  const parsed = tinycolor(text);
+  return parsed.isValid() ? parsed.toHexString() : DEFAULT_COLOR;
+};
+
 const makeColorConfig = (text: string, label: string): ColorConfig => ({
   type: "color",
   value: text,
-  backgroundPreview: text,
+  // CSS can't read every format tinycolor can, such as `hsv(210, 81%, 100%)`.
+  backgroundPreview: opaqueHex(text),
   label,
 });
 
@@ -108,7 +123,7 @@ const isGradientName = (name: string): name is keyof typeof gradients => {
 const colorsAndGradients = [...colors, ...[rainbow, bluered, temperature]];
 
 /**
- * The predefined color or gradient for `text`, else a plain color config. A
+ * The predefined color or gradient for `text`, else a custom color's config. A
  * color matches in any letter case; a gradient's name must match exactly, as
  * `isGradientName` does.
  */
@@ -127,5 +142,5 @@ export {
   getColorConfig,
   gradients,
   isGradientName,
-  makeColorConfig,
+  opaqueHex,
 };
