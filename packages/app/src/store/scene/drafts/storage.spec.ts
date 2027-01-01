@@ -2,7 +2,6 @@ import { afterEach, expect, test, vi } from "vitest";
 import { makeItem } from "@math3d/mock-api";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import {
-  DRAFT_FORMAT,
   DRAFT_KEY_PREFIX,
   MAX_AGE_MS,
   MAX_DRAFTS,
@@ -37,15 +36,9 @@ const makeDraft = (
 
 const ids = () => listDrafts(NOW).map((d) => d.id);
 
-/** Stores `draft` unchecked and without pruning, in today's format by default. */
-const storeRaw = (
-  draft: DraftRecord,
-  stamp: { format?: number } = { format: DRAFT_FORMAT },
-) =>
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}${draft.id}`,
-    JSON.stringify({ ...draft, ...stamp }),
-  );
+/** Stores `draft` unchecked and without pruning. */
+const storeRaw = (draft: DraftRecord) =>
+  localStorage.setItem(`${DRAFT_KEY_PREFIX}${draft.id}`, JSON.stringify(draft));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -81,25 +74,9 @@ test("a stored draft is read fitted to today's item configs", () => {
   expect(readDraft("a")?.items).toEqual([point]);
 });
 
-// A stored draft with no format is in format 1, whatever today's is.
-test("a draft stored without a format counts as format 1", () => {
-  storeRaw(makeDraft("unmarked"), {});
-
-  expect(ids()).toEqual(DRAFT_FORMAT === 1 ? ["unmarked"] : []);
-});
-
-test("a draft of an older format is not listed, and pruning removes it", () => {
-  storeRaw(makeDraft("older"), { format: DRAFT_FORMAT - 1 });
+test("drafts under another key prefix are not listed, and pruning leaves them", () => {
+  localStorage.setItem("math3d:draft2:a", JSON.stringify(makeDraft("a")));
   expect(ids()).toEqual([]);
-
-  pruneDrafts(NOW);
-  expect(localStorage.length).toBe(0);
-});
-
-test("a draft of a newer format is not listed or read, and pruning leaves it", () => {
-  storeRaw(makeDraft("newer"), { format: DRAFT_FORMAT + 1 });
-  expect(ids()).toEqual([]);
-  expect(readDraft("newer")).toBeNull();
 
   pruneDrafts(NOW);
   expect(localStorage.length).toBe(1);

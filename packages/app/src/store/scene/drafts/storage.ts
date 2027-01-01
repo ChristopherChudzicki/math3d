@@ -26,14 +26,13 @@ type DraftRecord = {
 };
 
 /**
- * Stored with each draft. Raise it for a change to stored items that
- * `reconcile` can't make up for: a renamed property, a value written
- * differently, or a new property whose default is wrong for existing scenes.
- * A build drops drafts of an older format than its own, and leaves those of a
- * newer one alone.
+ * Rename it in a change to stored items that `reconcile` can't make up for: a
+ * renamed property, a value written differently, or a new property whose
+ * default is wrong for existing scenes. That change also removes the old
+ * prefix's keys, which builds with the new one never prune. The new name must
+ * not start with the old one (`math3d:draft2:`, not `math3d:draft:2:`), or
+ * builds with the old prefix read its drafts.
  */
-const DRAFT_FORMAT = 1;
-
 const PREFIX = "math3d:draft:";
 const MAX_DRAFTS = 50;
 const MAX_DRAFTS_PER_OWNER = 30;
@@ -47,20 +46,15 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
 /**
- * A stored draft, fitted to today's item configs. Null if this build can't open
- * it: unreadable, malformed or of an older format. "newer" if its format is
- * newer than this build's, so that pruning can leave it.
+ * A stored draft, fitted to today's item configs, or null if it's unreadable
+ * or can't be opened.
  */
-const parse = (raw: string | null): DraftRecord | "newer" | null => {
+const parse = (raw: string | null): DraftRecord | null => {
   if (raw === null) return null;
   try {
-    // Some stored drafts have no format; they are in format 1.
-    const { format = 1, ...record } = JSON.parse(raw) as DraftRecord & {
-      format?: number;
-    };
-    if (format !== DRAFT_FORMAT) return format > DRAFT_FORMAT ? "newer" : null;
+    const record = JSON.parse(raw) as DraftRecord;
     if (
-      typeof record.id !== "string" ||
+      typeof record?.id !== "string" ||
       typeof record.title !== "string" ||
       typeof record.updatedAt !== "number" ||
       !(record.owner === null || typeof record.owner === "number") ||
@@ -74,12 +68,6 @@ const parse = (raw: string | null): DraftRecord | "newer" | null => {
   } catch {
     return null;
   }
-};
-
-/** A draft this build can open, or null. */
-const parseOpenable = (raw: string | null): DraftRecord | null => {
-  const record = parse(raw);
-  return record === "newer" ? null : record;
 };
 
 const isExpired = (record: DraftRecord, now: number) =>
@@ -116,28 +104,24 @@ const removeKey = (key: string) => {
 };
 
 const readDraft = (id: string): DraftRecord | null =>
-  parseOpenable(readRaw(storageKey(id)));
+  parse(readRaw(storageKey(id)));
 
 const byNewest = (a: DraftRecord, b: DraftRecord) => b.updatedAt - a.updatedAt;
 
 /** Unexpired drafts, newest first. Reads only, so it's safe during render. */
 const listDrafts = (now = Date.now()): DraftRecord[] =>
   draftKeys()
-    .map((key) => parseOpenable(readRaw(key)))
+    .map((key) => parse(readRaw(key)))
     .filter((record): record is DraftRecord => !!record)
     .filter((record) => !isExpired(record, now))
     .sort(byNewest);
 
-/**
- * Removes expired and unreadable drafts; returns the rest that this build can
- * open, newest first. Drafts of a newer format stay, for a newer build.
- */
+/** Removes expired and unreadable drafts; returns the rest, newest first. */
 const pruneDrafts = (now = Date.now()): DraftRecord[] => {
   const kept: DraftRecord[] = [];
   let removed = false;
   draftKeys().forEach((key) => {
     const record = parse(readRaw(key));
-    if (record === "newer") return;
     if (!record || isExpired(record, now)) {
       removeKey(key);
       removed = true;
@@ -160,12 +144,11 @@ const isQuotaError = (error: unknown) =>
 /**
  * Writes `record`. A new record first makes room under the caps: 30 drafts
  * per owner, then 50 in all. A full quota evicts up to 3 drafts until the
- * write fits, the owner's oldest first, then the oldest of all. Drafts of a
- * newer format are neither counted nor evicted.
+ * write fits, the owner's oldest first, then the oldest of all.
  */
 const writeDraft = (record: DraftRecord, now = Date.now()) => {
   const key = storageKey(record.id);
-  const raw = JSON.stringify({ ...record, format: DRAFT_FORMAT });
+  const raw = JSON.stringify(record);
   // Read every draft only when room is needed.
   let others: DraftRecord[] | undefined;
   const getOthers = () => {
@@ -234,7 +217,6 @@ const subscribeDrafts = (listener: () => void): (() => void) => {
 };
 
 export {
-  DRAFT_FORMAT,
   MAX_AGE_MS,
   MAX_DRAFTS,
   MAX_DRAFTS_PER_OWNER,

@@ -39,8 +39,8 @@ const hasWellFormedOrder = ({ items, itemOrder }: StoredContent): boolean => {
 /**
  * Stored content fitted to today's item configs, or null if it has an unknown
  * item type or a malformed order. A property missing from an item takes the
- * default a new item gets, and one its config lacks is dropped. `DRAFT_FORMAT`
- * covers the changes this can't make up for.
+ * default a new item gets, and one its config lacks is dropped. The key
+ * prefix in `storage.ts` covers the changes this can't make up for.
  *
  * A property added by a newer build is dropped too: an older build can't tell
  * it from a removed one.
