@@ -76,7 +76,7 @@
     "eslint": "^10.17.0",
     "js-yaml": "^5.6.2",
     "jsdom": "^31.0.1",
-    "marked": "^18.2.1",
+    "marked": "^18.4.4",
     "msw": "^3.0.13",
     "rollup-plugin-visualizer": "7.3.0",
     "storybook": "^11.1.2",
