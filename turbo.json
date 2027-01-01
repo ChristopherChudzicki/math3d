@@ -13,6 +13,13 @@
         "$TURBO_ROOT$/webserver/scenes/seed_scenes/qa/**"
       ]
     },
+    "@math3d/mathitem-configs#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/webserver/openapi.v1.yaml",
+        "$TURBO_ROOT$/webserver/scenes/schemas/*.json"
+      ]
+    },
     "@math3d/math-grammar#test": {
       "inputs": [
         "$TURBO_DEFAULT$",

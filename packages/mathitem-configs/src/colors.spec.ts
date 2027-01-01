@@ -10,12 +10,7 @@ describe("getColorConfig", () => {
   });
 
   test.each([
-    { text: "#2c3e5080", hex: "#2c3e50", note: "ignores alpha" },
-    {
-      text: "hsv(210, 45%, 31.4%)",
-      hex: "#2c3e50",
-      note: "reads formats CSS can't",
-    },
+    { text: "hsl(212, 100%, 59%)", hex: "#2e8fff", note: "a color" },
     { text: "blurple", hex: "#3090ff", note: "not a color, so default blue" },
   ])("previews $text as $hex: $note", ({ text, hex }) => {
     expect(getColorConfig(text)).toMatchObject({

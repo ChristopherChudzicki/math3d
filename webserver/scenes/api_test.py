@@ -25,6 +25,7 @@ from scenes.legacy_scene_utils.migrate_scene import (
 )
 from scenes.math_refusals import REFUSED_METRIC
 from scenes.models import LegacyScene, Scene
+from scenes.schemas.colors import COLOR_ERROR
 from scenes.schemas.math_items import MathText
 from scenes.tests.data import default_scene
 
@@ -358,6 +359,41 @@ def test_posted_non_ascii_math_is_refused_as_outside_the_grammar():
     assert response.status_code == 422
     [error] = response.json()["detail"]
     assert (error["type"], error["ctx"]["reason"]) == ("math_grammar", "non-ascii")
+
+
+def _body_with_color(item_type: str, color: str) -> dict:
+    """A scene whose first item of this type has this color."""
+    data = default_scene()
+    item = next(x for x in data["items"] if x["type"] == item_type)
+    item["properties"]["color"] = color
+    return {"items": data["items"], "itemOrder": data["itemOrder"]}
+
+
+@pytest.mark.django_db
+def test_a_surface_with_a_color_expression_can_be_posted_with_a_color_map():
+    body = _body_with_color("EXPLICIT_SURFACE", "rainbow")
+    response = Client().post(SCENES_URL, data=body, content_type="application/json")
+    assert response.status_code == 201
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("item_type", "color", "message"),
+    [
+        ("EXPLICIT_SURFACE", "blurple", "or a color map: rainbow, bluered"),
+        ("EXPLICIT_SURFACE", "Rainbow", "Not a color."),
+        ("AXIS", "blurple", "hsl(212, 100%, 59%) or a CSS color name. Set"),
+        ("AXIS", "rainbow", "rainbow is a color map, which only EXPLICIT_SURFACE,"),
+    ],
+)
+def test_a_posted_color_that_breaks_the_rule_is_refused(item_type, color, message):
+    body = _body_with_color(item_type, color)
+    response = Client().post(SCENES_URL, data=body, content_type="application/json")
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["type"] == COLOR_ERROR
+    assert error["loc"][-3:] == [item_type, "properties", "color"]
+    assert message in error["msg"]
 
 
 def _body_with_formula(rhs: str) -> dict:
@@ -718,6 +754,14 @@ def _non_ascii_legacy():
         (
             {"type": "POINT", "coords": '"1,2,3"'},
             'ERROR Math text refused at index 0 (grammar) in POINT coords: "1,2,3"',
+        ),
+        (
+            {"type": "POINT", "color": "blurple"},
+            (
+                "ERROR Not a color. Use hex (#3090ff), rgb(48, 144, 255), "
+                "hsl(212, 100%, 59%) or a CSS color name. "
+                "Set transparency with `opacity`."
+            ),
         ),
     ],
 )

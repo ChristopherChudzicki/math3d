@@ -140,8 +140,8 @@ export interface paths {
      *     key.
      *
      *     200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
-     *     scene ``get_scene`` can't serve (its migration fails: 500; its math is
-     *     outside the grammar or its translation times out: 404) still gets 200 here,
+     *     scene ``get_scene`` can't serve (its migration fails: 500; it has math
+     *     or a color the API refuses, or its translation times out: 404) still gets 200 here,
      *     with the title its migration would give it.
      */
     get: operations["scenes_api_get_scene_meta"];
@@ -189,7 +189,10 @@ export interface components {
       axis: "x" | "y" | "z";
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Description */
       description: string;
@@ -301,7 +304,10 @@ export interface components {
     ExplicitSurfacePolarProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%), a CSS color name, or a color map: rainbow, bluered or temperature. Set transparency with `opacity`.
+       */
       color: string;
       colorExpr: components["schemas"]["FunctionObj"];
       /** Description */
@@ -337,7 +343,10 @@ export interface components {
     ExplicitSurfaceProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%), a CSS color name, or a color map: rainbow, bluered or temperature. Set transparency with `opacity`.
+       */
       color: string;
       colorExpr: components["schemas"]["FunctionObj"];
       /** Description */
@@ -449,7 +458,10 @@ export interface components {
       axes: "xy" | "yz" | "zx";
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Description */
       description: string;
@@ -485,7 +497,10 @@ export interface components {
     ImplicitSurfaceProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Description */
       description: string;
@@ -547,7 +562,10 @@ export interface components {
     LineProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Coords */
       coords: string;
@@ -639,7 +657,10 @@ export interface components {
     ParametricCurveProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Description */
       description: string;
@@ -681,7 +702,10 @@ export interface components {
     ParametricSurfaceProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%), a CSS color name, or a color map: rainbow, bluered or temperature. Set transparency with `opacity`.
+       */
       color: string;
       colorExpr: components["schemas"]["FunctionObj"];
       /** Description */
@@ -728,7 +752,10 @@ export interface components {
     PointProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Coords */
       coords: string;
@@ -901,7 +928,10 @@ export interface components {
     VectorFieldProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Description */
       description: string;
@@ -949,7 +979,10 @@ export interface components {
     VectorProperties: {
       /** Calculatedvisibility */
       calculatedVisibility: string;
-      /** Color */
+      /**
+       * Color
+       * @description A color: hex (#3090ff), rgb(48, 144, 255), hsl(212, 100%, 59%) or a CSS color name. Set transparency with `opacity`.
+       */
       color: string;
       /** Components */
       components: string;
