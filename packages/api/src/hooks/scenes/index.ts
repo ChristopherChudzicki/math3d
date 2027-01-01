@@ -29,7 +29,7 @@ const sceneQueryOptions = (key?: string) =>
     },
     // GET /v1/scenes/{key}/ is unauthenticated and serves every caller the
     // same body, so this cache survives a change of signed-in user. The key
-    // comes from the URL, so a 404 is a bad link.
+    // comes from the URL, so a 404 is a bad link, or see `isLegacyOnly`.
     meta: { sameForAllUsers: true, expectedErrors: [404] },
   });
 

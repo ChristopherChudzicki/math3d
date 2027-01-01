@@ -682,7 +682,9 @@ def test_get_legacy_key_returns_404_when_translation_times_out_with_no_stored_sc
 ):
     legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
     slow_translation(monkeypatch, settings)
-    assert Client().get(_detail(legacy.key)).status_code == 404
+    response = Client().get(_detail(legacy.key))
+    assert response.status_code == 404
+    assert response.json()["legacyOnly"] is True
 
 
 @pytest.mark.django_db
