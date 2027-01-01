@@ -243,9 +243,8 @@ const mathjs = create({
   rangeTransformDependencies,
   subsetTransformDependencies,
   mapTransformDependencies,
-  // Other factories bring in column and concat as dependencies.
+  // Other factories bring in column as a dependency.
   columnTransformDependencies,
-  concatTransformDependencies,
   minTransformDependencies,
   maxTransformDependencies,
   sumTransformDependencies,
@@ -255,6 +254,8 @@ const mathjs = create({
   // "Index out of range" error, for i = 4 when v has three entries.
   andTransformDependencies,
   orTransformDependencies,
+  // Last, because the `and` and `or` transforms bring in plain `concat`.
+  concatTransformDependencies,
 });
 
 const step = (x: number) => (1 + Math.sign(x)) / 2;
