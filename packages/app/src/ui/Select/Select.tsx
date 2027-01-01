@@ -38,7 +38,7 @@ type PopupProps = Omit<BaseSelect.Popup.Props, "className"> & {
 const Popup: React.FC<PopupProps> = ({ className, ...others }) => (
   // React passes presses on the list, and on the backdrop around it, to a
   // sortable item around the trigger, which would drag it.
-  <BaseSelect.Portal className={styles.portal} data-dndkit-no-drag>
+  <BaseSelect.Portal className={surface.popupLayer} data-dndkit-no-drag>
     <BaseSelect.Positioner
       className={styles.positioner}
       align="start"

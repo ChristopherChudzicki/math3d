@@ -33,3 +33,15 @@
     transform: none;
   }
 }
+
+/*
+ * For the portal of Menu and Select: a layer of its own, so their backdrop
+ * covers the page behind them. Base UI positions the popup from this box, so
+ * it spans the top of the page, as `body` does; an in-flow box lower down lets
+ * the popup run off the bottom of a phone.
+ */
+.popupLayer {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--z-index-menu);
+}

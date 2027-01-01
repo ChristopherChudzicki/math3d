@@ -40,12 +40,6 @@
   color: var(--color-secondary);
 }
 
-/* A layer of its own, so the backdrop covers the page behind an open list. */
-.portal {
-  position: relative;
-  z-index: var(--z-index-menu);
-}
-
 .positioner {
   outline: 0;
 }

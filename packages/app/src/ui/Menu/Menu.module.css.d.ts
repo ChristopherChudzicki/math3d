@@ -8,7 +8,6 @@ declare const styles: {
   readonly "label": string;
   readonly "neutral": string;
   readonly "popup": string;
-  readonly "portal": string;
   readonly "positioner": string;
   readonly "separator": string;
   readonly "text": string;
