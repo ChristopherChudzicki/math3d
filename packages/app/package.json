@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
-    "@cloudflare/workers-types": "^5.20261223.1",
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@faker-js/faker": "^10.6.0",
     "@julr/vite-plugin-validate-env": "^2.2.2",
     "@math3d/eslint-config": "workspace:^",

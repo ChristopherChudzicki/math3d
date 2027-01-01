@@ -11,7 +11,7 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261223.1",
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@math3d/eslint-config": "workspace:^",
     "@math3d/tsconfig": "workspace:*",
     "eslint": "^10.17.0",

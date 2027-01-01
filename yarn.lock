@@ -615,10 +615,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-types@npm:^5.20261223.1":
-  version: 5.20261223.1
-  resolution: "@cloudflare/workers-types@npm:5.20261223.1"
-  checksum: 10/360b45b7cc83f4200daa7a6c61aa356f72388dd8021b8789aa5520f416b02fea3a7a7c78bc33c42ca7074452501554b5a2496fcad5597cc06475bad15aca4174
+"@cloudflare/workers-types@npm:^5.20261229.1":
+  version: 5.20261229.1
+  resolution: "@cloudflare/workers-types@npm:5.20261229.1"
+  checksum: 10/3327dbede27eb3fb874522c64e81849d69df9beac8c6ec2696788359051ba383f0bad9ca5e7bb21e407e453000355d8f27341af12f2e233cc55bbab9e518cdfd
   languageName: node
   linkType: hard
 
@@ -4317,7 +4317,7 @@ __metadata:
   dependencies:
     "@base-ui/react": "npm:^1.9.0"
     "@cloudflare/vitest-plugin": "npm:^1.13.2"
-    "@cloudflare/workers-types": "npm:^5.20261223.1"
+    "@cloudflare/workers-types": "npm:^5.20261229.1"
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
@@ -8415,7 +8415,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "redirects@workspace:packages/redirects"
   dependencies:
-    "@cloudflare/workers-types": "npm:^5.20261223.1"
+    "@cloudflare/workers-types": "npm:^5.20261229.1"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/tsconfig": "workspace:*"
     eslint: "npm:^10.17.0"
@@ -8671,7 +8671,7 @@ __metadata:
   dependencies:
     "@cloudflare/puppeteer": "npm:^3.0.0"
     "@cloudflare/vitest-plugin": "npm:^1.13.2"
-    "@cloudflare/workers-types": "npm:^5.20261223.1"
+    "@cloudflare/workers-types": "npm:^5.20261229.1"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/tsconfig": "workspace:*"
     "@sentry/cloudflare": "npm:^11.29.0"
