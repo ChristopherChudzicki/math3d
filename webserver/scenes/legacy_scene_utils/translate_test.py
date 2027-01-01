@@ -709,6 +709,7 @@ def test_variable_slider(in_patch, out_patch):
             "duration": "4",
             "fps": "60",
             "isAnimating": "false",
+            "playback": "loop",
             "range": {"items": ["-5", "5"], "type": "array"},
             "speedMultiplier": "1",
             "value": {"lhs": "T", "rhs": "None", "type": "assignment"},

@@ -236,7 +236,8 @@
         "duration": "4",
         "description": "Variable Slider\nDrag to change A, or press play to animate it. Edit Min and Max to change its range.",
         "isAnimating": "false",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     },
     {
@@ -256,7 +257,8 @@
         "duration": "4",
         "description": "Variable Slider",
         "isAnimating": "false",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     }
   ],

@@ -250,14 +250,14 @@ const settingsStory = <T extends Exclude<MIT, MIT.Folder>>(
   };
 };
 
-/** Every settings widget kind (color, text, boolean, math), with errors. */
+/** Settings widgets for color, text, booleans and math, with errors. */
 export const AxisSettings = settingsStory(MIT.Axis, {
   calculatedVisibility: "1+",
   useCalculatedVisibility: true,
   ticksVisible: "1>",
 });
 
-/** The smallest popover: Duration is its only setting. */
+/** A small popover, with a dropdown. */
 export const SliderSettings = settingsStory(MIT.VariableSlider);
 
 /** The color popup's Color Map tab, with an invalid color expression. */

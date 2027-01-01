@@ -7,6 +7,12 @@
   width: min(425px, 90vw);
 }
 
+@media (max-width: 600px) {
+  .settings-form {
+    column-gap: 0.75em;
+  }
+}
+
 .settings-item {
   min-height: 30px;
   width: 100%;

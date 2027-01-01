@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { shallowEqual } from "react-redux";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import type { MathItem } from "@math3d/mathitem-configs";
@@ -14,12 +14,13 @@ import {
 } from "@/store/scene/evaluation/mathScope";
 import { useFrameTicks } from "@/util/hooks/useFrameTicks";
 import {
+  advance,
   findSpeed,
   sliderNumbers,
   sliderStep,
   valueAssignment,
-  wrap,
 } from "./sliderMath";
+import type { Direction } from "./sliderMath";
 
 const resultNames = ["duration", "range", "fps", "isAnimating"] as const;
 
@@ -37,6 +38,10 @@ const useSliderAnimation = (id: string) => {
   const speedValue = useAppSelector(
     (s) => sliderItem(s, id)?.properties.speedMultiplier,
   );
+  const playback = useAppSelector(
+    (s) => sliderItem(s, id)?.properties.playback,
+  );
+  const directionRef = useRef<Direction>(1);
   const mathScope = useMathScope();
   const results = useMathResults(mathScope, id, resultNames);
   const { fps, min, max, duration } = sliderNumbers(results);
@@ -50,14 +55,24 @@ const useSliderAnimation = (id: string) => {
       // this includes a value the user set since the last render. It's absent
       // while the value expression is invalid, which pauses playback.
       const value = mathScope.results.get(mathScopeId(id, "value"));
-      if (typeof value !== "number" || lhs === undefined) return;
-      const next = wrap(value + elapsed * increment, min, max);
+      if (typeof value !== "number" || lhs === undefined || !playback) return;
+      const next = advance(
+        playback,
+        { value, direction: directionRef.current },
+        elapsed * increment,
+        min,
+        max,
+      );
+      directionRef.current = next.direction;
       dispatch(
         actions.setProperties(
           {
             id,
             type: MIT.VariableSlider,
-            properties: { value: valueAssignment(lhs, next) },
+            properties: {
+              value: valueAssignment(lhs, next.value),
+              ...(next.isDone && { isAnimating: "false" }),
+            },
           },
           /* clean */ true,
         ),

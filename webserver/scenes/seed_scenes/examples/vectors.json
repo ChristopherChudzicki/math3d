@@ -256,7 +256,8 @@
         "duration": "4",
         "description": "Variable Slider",
         "isAnimating": "false",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     }
   ],

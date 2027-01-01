@@ -819,7 +819,8 @@
         "duration": "4",
         "description": "Rotation Angle",
         "isAnimating": "false",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     },
     {
@@ -839,7 +840,8 @@
         "duration": "4",
         "description": "Washer Position",
         "isAnimating": "false",
-        "speedMultiplier": "1"
+        "speedMultiplier": "1",
+        "playback": "loop"
       }
     },
     {

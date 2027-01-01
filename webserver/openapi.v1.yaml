@@ -1355,6 +1355,13 @@ components:
         isAnimating:
           title: Isanimating
           type: string
+        playback:
+          enum:
+          - loop
+          - bounce
+          - once
+          title: Playback
+          type: string
         range:
           $ref: '#/components/schemas/StrArray'
         speedMultiplier:
@@ -1370,6 +1377,7 @@ components:
       - description
       - isAnimating
       - speedMultiplier
+      - playback
       title: VariableSliderProperties
       type: object
     VectorFieldItem:

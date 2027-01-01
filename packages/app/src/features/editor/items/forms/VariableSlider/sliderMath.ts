@@ -1,3 +1,4 @@
+import type { Playback } from "@math3d/mathitem-configs";
 import type { ParseableObjs } from "@math3d/parser";
 import plainDecimal from "@/util/plainDecimal";
 
@@ -68,6 +69,58 @@ const trueMod = (x: number, modulus: number) => {
 const wrap = (x: number, min: number, max: number) =>
   min + trueMod(x - min, max - min);
 
+const clamp = (x: number, min: number, max: number) =>
+  Math.min(Math.max(x, min), max);
+
+type Direction = 1 | -1;
+type Position = { value: number; direction: Direction };
+
+/**
+ * Moves `value` by `distance`, turning around at each end of the range. A
+ * `value` outside the range starts from the nearer end.
+ */
+const bounce = (
+  { value, direction }: Position,
+  distance: number,
+  min: number,
+  max: number,
+): Position => {
+  const span = max - min;
+  // How far along the trip out and back, a loop of twice the range. On the way
+  // back `direction` makes it negative, which trueMod puts in the second half.
+  const phase = trueMod(
+    direction * (clamp(value, min, max) - min) + distance,
+    2 * span,
+  );
+  return phase < span
+    ? { value: min + phase, direction: 1 }
+    : { value: max - (phase - span), direction: -1 };
+};
+
+/**
+ * Where playing takes a slider after moving by `distance`, and whether that
+ * ends playback. Only back and forth uses `direction`; the others go forward.
+ */
+const advance = (
+  playback: Playback,
+  position: Position,
+  distance: number,
+  min: number,
+  max: number,
+): Position & { isDone: boolean } => {
+  const moved = position.value + distance;
+  switch (playback) {
+    case "loop":
+      return { value: wrap(moved, min, max), direction: 1, isDone: false };
+    case "bounce":
+      return { ...bounce(position, distance, min, max), isDone: false };
+    case "once": {
+      const value = clamp(moved, min, max);
+      return { value, direction: 1, isDone: value === max };
+    }
+  }
+};
+
 /**
  * The value change per frame at speed 1: one `duration` covers the range.
  */
@@ -123,9 +176,9 @@ export {
   findSpeed,
   adjacentSpeed,
   sliderNumbers,
-  wrap,
+  advance,
   sliderStep,
   stepValue,
   valueAssignment,
 };
-export type { SpeedOption };
+export type { Direction, SpeedOption };

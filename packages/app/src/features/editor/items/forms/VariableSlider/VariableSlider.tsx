@@ -59,17 +59,26 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
   const isAnimating = !!results.isAnimating;
   const { fps, min, max, value, duration } = sliderNumbers(results);
 
-  const onAnimationChange = useCallback(
-    (animating: boolean) => {
-      onWidgetChange({ name: "isAnimating", value: `${animating}` });
-    },
-    [onWidgetChange],
-  );
   const onValueChange = useCallback(
     (v: number) => {
       onWidgetChange({ name: "value", value: valueAssignment(lhs, v) });
     },
     [onWidgetChange, lhs],
+  );
+  const step = sliderStep(min, max, fps, duration);
+  // Dragging rounds to whole steps from `min`, so its last stop can be up to
+  // half a step short of `max`. With an error, `value` is the last valid one,
+  // and restarting would overwrite the invalid text.
+  const restartsOnPlay =
+    item.properties.playback === "once" &&
+    value >= max - step / 2 &&
+    !errors.value;
+  const onAnimationChange = useCallback(
+    (animating: boolean) => {
+      if (animating && restartsOnPlay) onValueChange(min);
+      onWidgetChange({ name: "isAnimating", value: `${animating}` });
+    },
+    [onWidgetChange, onValueChange, restartsOnPlay, min],
   );
   const onManualChange: OnWidgetChange<ParseableObjs["assignment"]> =
     useCallback(
@@ -87,7 +96,6 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
     },
     [onWidgetChange],
   );
-  const step = sliderStep(min, max, fps, duration);
   const onStep: SliderControlsProps["onStep"] = useCallback(
     (n) => onValueChange(stepValue(value, n, min, step)),
     [value, min, step, onValueChange],

@@ -55,6 +55,7 @@ const SettingsField: React.FC<SettingsFieldProps> = ({
         itemId={itemId}
         label={field.label}
         widget={field.widget}
+        options={field.options}
         name={field.name}
         onChange={onWidgetChange}
         {...others}

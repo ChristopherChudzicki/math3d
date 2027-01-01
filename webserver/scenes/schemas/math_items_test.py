@@ -62,6 +62,30 @@ def test_adapter_rejects_missing_required_property():
         MATH_ITEM_LIST_ADAPTER.validate_python(items)
 
 
+def _slider(**given):
+    properties = {
+        "description": "Slider",
+        "value": {"type": "assignment", "lhs": "T", "rhs": "0"},
+        "fps": "60",
+        "range": {"type": "array", "items": ["-5", "5"]},
+        "duration": "4",
+        "isAnimating": "false",
+        "speedMultiplier": "1",
+        **given,
+    }
+    return [{"id": "s1", "type": "VARIABLE_SLIDER", "properties": properties}]
+
+
+def test_slider_without_playback_loops():
+    [slider] = MATH_ITEM_LIST_ADAPTER.validate_python(_slider())
+    assert slider.properties.model_dump()["playback"] == "loop"
+
+
+def test_slider_rejects_an_unknown_playback():
+    with pytest.raises(ValidationError):
+        MATH_ITEM_LIST_ADAPTER.validate_python(_slider(playback="reverse"))
+
+
 TEXT_FIELDS = {"id", "description", "label", "color", "speedMultiplier"}
 
 

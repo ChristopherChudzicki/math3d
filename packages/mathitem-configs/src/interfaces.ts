@@ -7,6 +7,11 @@ export interface MathItemProperties {
   description: string;
 }
 
+export interface SelectOption {
+  readonly value: string;
+  readonly label: string;
+}
+
 export interface PropertyConfig<K, V = never> {
   readonly name: K;
   /**
@@ -28,6 +33,10 @@ export interface PropertyConfig<K, V = never> {
    * Plain text, shown as a tip in the item's settings popover.
    */
   readonly description?: string;
+  /**
+   * The choices of a `WidgetType.Select` property.
+   */
+  readonly options?: readonly SelectOption[];
 }
 
 export interface IMathItemConfig<

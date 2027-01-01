@@ -9,7 +9,7 @@ a `from scenes.models import ...` here would raise AppRegistryNotReady.
 """
 
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -19,6 +19,7 @@ from pydantic import (
     RootModel,
     TypeAdapter,
     ValidationInfo,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -350,6 +351,14 @@ class VariableSliderProperties(_Strict):
     description: str
     isAnimating: MathText
     speedMultiplier: str
+    playback: Literal["loop", "bounce", "once"]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _loops_unless_set(cls, data: Any) -> Any:
+        """A slider stored without `playback` loops. Not a field default, which
+        would make `playback` optional in the generated client."""
+        return {"playback": "loop", **data} if isinstance(data, dict) else data
 
 
 class VectorProperties(_Strict):

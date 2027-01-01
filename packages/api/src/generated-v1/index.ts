@@ -908,6 +908,11 @@ export interface components {
       fps: string;
       /** Isanimating */
       isAnimating: string;
+      /**
+       * Playback
+       * @enum {string}
+       */
+      playback: "loop" | "bounce" | "once";
       range: components["schemas"]["StrArray"];
       /** Speedmultiplier */
       speedMultiplier: string;

@@ -705,6 +705,7 @@ class ItemMigrator:
             duration=duration,
             fps="60",
             isAnimating=stringify(x.isAnimating),
+            playback="loop",
             range=StrArray(type="array", items=[x.min, x.max]),
             speedMultiplier=speed,
             value=self.assignment(f"{x.name}={x.value}"),

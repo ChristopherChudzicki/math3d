@@ -17,6 +17,7 @@ const PLAIN_WIDGETS = new Set([
   WidgetType.AutosizeText,
   WidgetType.Text,
   WidgetType.Custom,
+  WidgetType.Select,
 ]);
 
 // The parser reports text outside the grammar, so a new item would show an error.

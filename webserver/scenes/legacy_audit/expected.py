@@ -470,8 +470,8 @@ def _variable_slider(item: dict, ctx: Context) -> list[Expectation]:
     # A null manual value means the slider's number in sliderValues is used:
     # `${name}=${sliderValues[id]}` (react:containers/MathScopeContext/selectors.js:13-14).
     # next's slider writes its number into value.rhs
-    # (next:app/src/features/editor/items/forms/VariableSlider/VariableSlider.tsx:66-70,
-    # next:app/src/features/editor/items/forms/VariableSlider/sliderMath.ts:76-82).
+    # (next:app/src/features/editor/items/forms/VariableSlider/VariableSlider.tsx
+    # `onValueChange`, sliderMath.ts `valueAssignment`).
     manual = item.get("value")
     if manual is not None:
         out.add("value.rhs", _text(manual), "render", "value")
@@ -492,7 +492,8 @@ def _variable_slider(item: dict, ctx: Context) -> list[Expectation]:
             "value,sliderValues",
         )
     # Slider bounds: react:.../VariableSlider/components/VariableSlider.js:107-120;
-    # next: range.items = [min, max] (next:mathitem-configs/src/items/variableSlider.ts:74-87).
+    # next: range.items = [min, max] (next:mathitem-configs/src/items/variableSlider.ts
+    # `range`).
     out.add("range.type", "array", "render", "constant")
     out.add("range.items.0", _text(item.get("min")), "render", "min")
     out.add("range.items.1", _text(item.get("max")), "render", "max")
@@ -501,8 +502,8 @@ def _variable_slider(item: dict, ctx: Context) -> list[Expectation]:
     # (react:.../VariableSlider/components/VariableSlider.js:99-104,
     # react:.../VariableSlider/components/AnimationControls.js:73-76,90-101).
     # next sweeps the range in duration/speed seconds at fps ticks/s
-    # (next:app/src/features/editor/items/forms/VariableSlider/SliderAnimations.tsx:34-67,
-    # next:app/src/features/editor/items/forms/VariableSlider/sliderMath.ts:73-74),
+    # (next:app/src/features/editor/items/forms/VariableSlider/SliderAnimations.tsx
+    # `useSliderAnimation`, sliderMath.ts `sliderStep`),
     # so while ticks keep up, fps changes only smoothness. Owner decision
     # (2026-10-23): legacy sliders keep math3d-react's effective 60.
     out.add("fps", "60", "render", "constant")
@@ -528,6 +529,8 @@ def _variable_slider(item: dict, ctx: Context) -> list[Expectation]:
         )
     out.add("duration", duration, "render", "speedMultiplier")
     out.add("speedMultiplier", speed_value, "render", "speedMultiplier")
+    # math3d-react always wraps to the minimum.
+    out.add("playback", "loop", "render", "constant")
     return out.items
 
 

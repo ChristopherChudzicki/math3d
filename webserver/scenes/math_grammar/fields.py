@@ -2,7 +2,16 @@ from collections.abc import Iterator
 
 # Keys whose text is not math: plain `str` or `Literal` in the schema.
 NOT_MATH = frozenset(
-    {"type", "description", "color", "label", "axis", "axes", "speedMultiplier"}
+    {
+        "type",
+        "description",
+        "color",
+        "label",
+        "axis",
+        "axes",
+        "speedMultiplier",
+        "playback",
+    }
 )
 
 

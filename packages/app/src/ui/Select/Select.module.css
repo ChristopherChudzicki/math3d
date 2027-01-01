@@ -1,0 +1,86 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 30px;
+  padding: 0 0.5rem 0 0.625rem;
+  /* 3:1 against white, the contrast WCAG asks of a control's boundary. */
+  border: 1px solid color-mix(in srgb, var(--color-secondary) 85%, white);
+  border-radius: var(--border-radius);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: default;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .trigger:hover:not([data-disabled]) {
+    border-color: var(--color-text-primary);
+  }
+}
+
+.trigger[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-secondary);
+}
+
+.positioner {
+  outline: 0;
+}
+
+.popup {
+  min-width: var(--anchor-width);
+  padding: 0.25rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  border-radius: var(--border-radius);
+  cursor: default;
+  user-select: none;
+}
+
+/*
+ * The tint is too faint to be a focus indicator on its own, so keyboard focus
+ * keeps the browser's focus ring, inset to stay inside the popup.
+ */
+.item[data-highlighted] {
+  background-color: color-mix(
+    in srgb,
+    var(--color-text-primary) 8%,
+    transparent
+  );
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+.checkmark {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* An unchosen item keeps the checkmark's space, so labels line up. */
+.item:not([data-selected]) .checkmark {
+  visibility: hidden;
+}

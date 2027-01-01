@@ -58,7 +58,8 @@ objects, so the difference between sorted blending and order-independent
 transparency is visible rather than inferred.
 
 A Django migration that rewrites `items` must re-dump every seed file (load,
-migrate, curl, commit), or the round-trip test fails.
+migrate, curl, commit), or the round-trip test fails. So must a schema change
+that fills in a missing property (load, curl, commit).
 
 ## Examples
 

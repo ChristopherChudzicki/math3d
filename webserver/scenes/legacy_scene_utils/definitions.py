@@ -36,7 +36,7 @@ _NAME = re.compile(rf"{_LETTER}(?:{_LETTER}|\d)*(?:_\{{[^{{}}]*\}}|_(?:{_LETTER}
 _PARAMS_OPEN = frozenset({"\\left(", "("})
 
 # Properties whose text is not math.
-NOT_MATH = frozenset({"description", "color", "label", "axis", "axes"})
+NOT_MATH = frozenset({"description", "color", "label", "axis", "axes", "playback"})
 
 
 def is_math(key: str, value: object) -> bool:

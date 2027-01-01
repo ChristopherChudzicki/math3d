@@ -260,7 +260,8 @@
         "duration": "4",
         "description": "Angle Shift",
         "isAnimating": "true",
-        "speedMultiplier": "2"
+        "speedMultiplier": "2",
+        "playback": "loop"
       }
     }
   ],
