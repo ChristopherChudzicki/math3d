@@ -72,7 +72,7 @@ Worktrees need nothing extra. The callback is always on the shared backend at `:
 
 - **`DISABLE_CSRF` in `webserver/main/env.py`,** and the guarded block above in `settings.py`.
 - **The same flag passed to django-ninja's cookie auth** in `webserver/main/ninja_auth.py`. Ninja's `SessionAuth` runs its own CSRF check rather than reading `MIDDLEWARE`, so without this every authenticated write to the v1 API fails with `{"detail": "CSRF check Failed"}`.
-- **A short `README.md` section** with the `.env` block, the dev client's redirect URI, and what to expect; CLAUDE.md's E2E notes point to it.
+- **A short section in `docs/development.md`** with the `.env` block, the dev client's redirect URI, and what to expect; CLAUDE.md's E2E notes point to it.
 
 No new service, no compose change, no CI change. The block is:
 
