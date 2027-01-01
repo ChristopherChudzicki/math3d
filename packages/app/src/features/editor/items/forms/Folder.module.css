@@ -10,17 +10,12 @@
 .collapseButton,
 .visibilityButton {
   --tone: var(--color-secondary);
+  /* A ring outside either button would be cut off: by the title cell's
+     overflow, or by the next row. */
+  --focus-offset: -2px;
 }
 
-/* A ring outside either button would be cut off: by the title cell's
-   overflow, or by the next row. Doubled to beat Button's own offset. */
-.collapseButton.collapseButton:focus-visible,
-.visibilityButton.visibilityButton:focus-visible {
-  outline-offset: -2px;
-}
-
-/* The filled icon shows that it is on, without Button's tint for a pressed
-   toggle. Doubled to beat that rule in any load order, but not its hover one. */
-.visibilityButton.visibilityButton[aria-pressed="true"] {
-  background-color: transparent;
+/* Its icon is filled while on, which shows the state without a tint. */
+.visibilityButton {
+  --pressed-tint: 0%;
 }
