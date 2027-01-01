@@ -3,17 +3,6 @@
   align-items: center;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-}
-
-/* Like .dismiss, takes the alert's text color over the checkbox label's. */
-.remember {
-  margin-right: 0.5rem;
-  color: inherit;
-}
-
 /* Takes the alert's own text color, which tracks its severity. */
 .dismiss {
   --tone: currentColor;
