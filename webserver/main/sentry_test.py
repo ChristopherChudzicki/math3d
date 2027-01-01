@@ -97,7 +97,7 @@ def test_a_crash_while_checking_a_bearer_token_keeps_the_token_out(sentry_events
 @pytest.mark.django_db
 def test_other_crashes_keep_their_frame_locals(sentry_events):
     with (
-        mock.patch("scenes.api.get_object_or_404", side_effect=RuntimeError),
+        mock.patch("scenes.api.record_access", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
         Client().get("/v1/scenes/abc/")
@@ -150,7 +150,7 @@ def test_a_crash_event_carries_no_user_email(sentry_events):
 
 @pytest.mark.django_db
 def test_a_crash_event_names_no_client_ip(sentry_events):
-    with mock.patch("scenes.api.get_object_or_404", side_effect=RuntimeError):
+    with mock.patch("scenes.api.record_access", side_effect=RuntimeError):
         _serve(
             "/v1/scenes/abc/",
             REMOTE_ADDR=IP,
@@ -175,7 +175,7 @@ def test_cache_keys_stay_out_of_traces(sentry_envelopes):
         cache.get(f"throttle_anon_{IP}")
         raise Http404
 
-    with mock.patch("scenes.api.get_object_or_404", side_effect=throttled_lookup):
+    with mock.patch("scenes.api.record_access", side_effect=throttled_lookup):
         _serve("/v1/scenes/abc/")
     sentry_sdk.flush()
 

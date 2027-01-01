@@ -166,8 +166,9 @@ class Scene(TimestampedModel):
     # inserts during release.
     last_accessed = models.DateTimeField(default=timezone.now, db_default=Now())
 
-    # True while the row is a provisional translation of a LegacyScene (banner
-    # shown, re-translated on read); False once something owns the content.
+    # True while the row is a provisional translation of a LegacyScene (marked as
+    # an older scene in the app, re-translated on read); False once something owns
+    # the content.
     is_legacy = models.BooleanField(default=False)
 
     # Bumped only by the edits that request a screenshot render (create, items,

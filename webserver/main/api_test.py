@@ -39,7 +39,7 @@ def test_validation_error_returns_422_detail_body():
 )
 def test_an_unhandled_error_returns_json_naming_its_sentry_event(sentry_events):
     # The SPA can read the body only if the 500 carries the CORS headers too.
-    with mock.patch("scenes.api.get_object_or_404", side_effect=RuntimeError):
+    with mock.patch("scenes.api.record_access", side_effect=RuntimeError):
         response = Client(raise_request_exception=False).get(
             "/v1/scenes/abc/", HTTP_ORIGIN="http://app.test"
         )

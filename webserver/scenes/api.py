@@ -32,6 +32,7 @@ from scenes.schemas import (
     SceneCreateSchema,
     SceneFilterSchema,
     SceneMetaSchema,
+    SceneNotFoundSchema,
     ScenePatchSchema,
     SceneSchema,
 )
@@ -154,7 +155,12 @@ def get_scene_meta(request, key: str):
     }
 
 
-@scenes_router.get("/{key}/", response=SceneSchema, auth=None, by_alias=True)
+@scenes_router.get(
+    "/{key}/",
+    response={200: SceneSchema, 404: SceneNotFoundSchema},
+    auth=None,
+    by_alias=True,
+)
 def get_scene(request, key: str):
     # First, so an open that ends in an error below still counts. Not after
     # reading `legacy`: migrate_scene would copy its old count over the Scene's.
@@ -171,7 +177,7 @@ def get_scene(request, key: str):
                 legacy, time_limit_seconds=settings.LEGACY_TRANSLATION_TIME_LIMIT
             )
         except UntranslatableScene:
-            raise Http404 from None
+            pass  # Its stored copy is deleted, so it 404s.
         except TranslationTimeout:
             # Serves the stored copy, or 404s.
             logger.exception("Translating legacy scene %s timed out", key)
@@ -181,7 +187,10 @@ def get_scene(request, key: str):
                 raise
             logger.exception("Serving the stored copy of legacy scene %s", key)
 
-    return get_object_or_404(Scene, key=key)
+    scene = Scene.objects.filter(key=key).first()
+    if scene is None:
+        return Status(404, {"detail": "Not Found", "legacyOnly": legacy is not None})
+    return scene
 
 
 @scenes_router.patch(

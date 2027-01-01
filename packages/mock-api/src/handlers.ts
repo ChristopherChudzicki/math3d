@@ -1,5 +1,11 @@
 import { http, HttpResponse } from "msw/http";
-import type { MiniScene, PagedMiniSceneSchema, Scene, User } from "@math3d/api";
+import type {
+  MiniScene,
+  PagedMiniSceneSchema,
+  Scene,
+  SceneNotFound,
+  User,
+} from "@math3d/api";
 import db from "./db";
 import type { SceneRecord } from "./factories";
 
@@ -116,7 +122,7 @@ export const handlers = [
       });
     },
   ),
-  http.get<{ key: string }, null, ErrorResponseBody | Scene>(
+  http.get<{ key: string }, null, SceneNotFound | Scene>(
     urls.scenes.detail,
     ({ params }) => {
       const { key } = params;
@@ -125,8 +131,10 @@ export const handlers = [
       }
       const scene = db.scene.findFirst((q) => q.where({ key }));
       if (!scene) {
-        // Ninja's default Http404 body.
-        return HttpResponse.json({ detail: "Not Found" }, { status: 404 });
+        return HttpResponse.json(
+          { detail: "Not Found", legacyOnly: false },
+          { status: 404 },
+        );
       }
       return HttpResponse.json(toScene(scene));
     },

@@ -682,7 +682,9 @@ def test_get_legacy_key_returns_404_when_translation_times_out_with_no_stored_sc
 ):
     legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
     slow_translation(monkeypatch, settings)
-    assert Client().get(_detail(legacy.key)).status_code == 404
+    response = Client().get(_detail(legacy.key))
+    assert response.status_code == 404
+    assert response.json()["legacyOnly"] is True
 
 
 @pytest.mark.django_db
@@ -770,10 +772,19 @@ def test_get_untranslatable_legacy_key_deletes_its_stale_row_and_returns_404(
 ):
     legacy = _legacy_with(point)
     SceneFactory.create(key=legacy.key, is_legacy=True)
-    assert Client().get(_detail(legacy.key)).status_code == 404
+    response = Client().get(_detail(legacy.key))
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Not Found", "legacyOnly": True}
     assert not Scene.objects.filter(key=legacy.key).exists()
     legacy.refresh_from_db()
     assert legacy.migration_note == note
+
+
+@pytest.mark.django_db
+def test_get_unknown_key_is_not_legacy_only():
+    response = Client().get(_detail("nonexistent"))
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Not Found", "legacyOnly": False}
 
 
 @pytest.mark.django_db

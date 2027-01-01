@@ -1,4 +1,9 @@
-import { classifyFailure, isApiError, useScene } from "@math3d/api";
+import {
+  classifyFailure,
+  isApiError,
+  isLegacyOnly,
+  useScene,
+} from "@math3d/api";
 import { onlineManager } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -15,11 +20,12 @@ const { actions: itemActions } = sceneSlice;
  * - `"offline"`: the fetch is paused until the browser is back online, when
  *   React Query resumes it on its own.
  * - `"not-found"`: the scene doesn't exist (404).
+ * - `"only-on-old-version"`: see `isLegacyOnly`.
  * - `"unreachable"`: the request got no response.
  * - `"failed"`: anything else, plausibly our bug.
  */
 type SceneUnavailableStatus =
-  "offline" | "not-found" | "unreachable" | "failed";
+  "offline" | "not-found" | "only-on-old-version" | "unreachable" | "failed";
 
 type SceneLoad = {
   status: "loading" | "ready" | SceneUnavailableStatus;
@@ -70,6 +76,7 @@ const useSceneLoader = (sceneKey?: string): SceneLoad => {
     // refetch, a scene just published, or a restored sign-in draft.
     if (sceneKey === undefined || data || holdsRouteScene) return "ready";
     if (failure) {
+      if (isLegacyOnly(failure)) return "only-on-old-version";
       if (isApiError(failure, [404])) return "not-found";
       return classifyFailure(failure) === "unreachable"
         ? "unreachable"
@@ -99,6 +106,10 @@ const useSceneLoader = (sceneKey?: string): SceneLoad => {
   useEffect(() => {
     if (status === "not-found") {
       document.title = sceneTabTitle("Scene not found", defaultTitle);
+      return;
+    }
+    if (status === "only-on-old-version") {
+      document.title = sceneTabTitle("Scene unavailable", defaultTitle);
       return;
     }
     // Shared with the Worker's edge <title> rewrite (sceneTitle.ts) so a

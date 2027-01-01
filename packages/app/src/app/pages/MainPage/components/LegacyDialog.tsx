@@ -1,72 +1,59 @@
 import React from "react";
-import invariant from "tiny-invariant";
 import Button from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import TextLink from "@/ui/TextLink";
+import { CONTACT_EMAIL } from "@/config/contactEmail";
 import { ISSUE_URL } from "@/config/issueUrl";
+import { legacySceneUrl } from "@/config/legacySceneUrl";
 import * as pill from "./CornerPill.module.css";
-
-const LEGACY_APP_BASE_URL = import.meta.env.VITE_LEGACY_APP_BASE_URL;
-invariant(LEGACY_APP_BASE_URL, "VITE_LEGACY_APP_BASE_URL is not set");
 
 type LegacyDialogProps = {
   sceneKey: string;
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
 };
 
-const LegacyDialog: React.FC<LegacyDialogProps> = ({
-  sceneKey,
-  open,
-  onOpen,
-  onClose,
-}) => {
-  const legacyHref = `${LEGACY_APP_BASE_URL}/${sceneKey}`;
-
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => (next ? onOpen() : onClose())}
-    >
-      <Dialog.Trigger
-        render={
-          <Button size="sm" className={pill.pill}>
-            Legacy Scene
-          </Button>
-        }
-      />
-      <Dialog.Popup size="sm">
-        <Dialog.Header>
-          <Dialog.Title>Legacy Scene</Dialog.Title>
-        </Dialog.Header>
-        <Dialog.Body>
-          <p>
-            This scene was created with an older version of Math3d. It should
-            load correctly. If it does not, please{" "}
-            <TextLink href={ISSUE_URL} target="_blank" rel="noreferrer">
-              report an issue
-            </TextLink>
-            .
-          </p>
-
-          <p>
-            <em>
-              The scene can also be viewed on the old site at{" "}
-              <TextLink href={legacyHref} target="_blank" rel="noreferrer">
-                {legacyHref}
-              </TextLink>
-              .
-            </em>
-          </p>
-        </Dialog.Body>
-        <Dialog.Actions>
-          <Dialog.Close render={<Button>OK</Button>} />
-        </Dialog.Actions>
-      </Dialog.Popup>
-    </Dialog.Root>
-  );
-};
+/**
+ * For a scene made on an old version of Math3d: a corner button, and the
+ * dialog it opens.
+ */
+const LegacyDialog: React.FC<LegacyDialogProps> = ({ sceneKey }) => (
+  // Keyed, so an open dialog closes when the scene changes.
+  <Dialog.Root key={sceneKey}>
+    <Dialog.Trigger
+      render={
+        <Button size="sm" className={pill.pill}>
+          Older scene
+        </Button>
+      }
+    />
+    <Dialog.Popup size="sm">
+      <Dialog.Header>
+        <Dialog.Title>Older scene</Dialog.Title>
+      </Dialog.Header>
+      <Dialog.Body>
+        <p>
+          This scene was made on an old version of Math3d. If something looks
+          different here, you can{" "}
+          <TextLink
+            href={legacySceneUrl(sceneKey)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            compare it with the old version
+          </TextLink>
+          . To let us know,{" "}
+          <TextLink href={ISSUE_URL} target="_blank" rel="noreferrer">
+            report an issue
+          </TextLink>{" "}
+          or email{" "}
+          <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>.
+        </p>
+      </Dialog.Body>
+      <Dialog.Actions>
+        <Dialog.Close render={<Button>OK</Button>} />
+      </Dialog.Actions>
+    </Dialog.Popup>
+  </Dialog.Root>
+);
 
 export default LegacyDialog;
 export type { LegacyDialogProps };

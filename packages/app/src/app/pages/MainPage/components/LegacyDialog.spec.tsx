@@ -9,30 +9,38 @@ test.each([
   { isLegacy: true, case: "is" },
   { isLegacy: false, case: "is not" },
 ])(
-  "Legacy Scene button $case rendered when isLegacy=$isLegacy",
+  "Older scene button $case rendered when isLegacy=$isLegacy",
   async ({ isLegacy }) => {
     const item = makeItem(MIT.Point);
     const scene = await seedDb.withSceneFromItems([item], { isLegacy });
     await renderTestApp(`/${scene.key}`);
 
     await findItemByTestId(item.id);
-    const legacyButton = screen.queryByRole("button", { name: "Legacy Scene" });
+    const legacyButton = screen.queryByRole("button", { name: "Older scene" });
     expect(!!legacyButton).toBe(isLegacy);
   },
 );
 
-test("Legacy Dialog opens and closes", async () => {
+test("the dialog links to the scene on the old version, and closes", async () => {
   const item = makeItem(MIT.Point);
   const scene = await seedDb.withSceneFromItems([item], { isLegacy: true });
   await renderTestApp(`/${scene.key}`);
 
   const legacyButton = await screen.findByRole("button", {
-    name: "Legacy Scene",
+    name: "Older scene",
   });
   await user.click(legacyButton);
 
-  const dialog = await screen.findByRole("dialog", { name: "Legacy Scene" });
+  const dialog = await screen.findByRole("dialog", { name: "Older scene" });
   expect(dialog).toBeVisible();
+  expect(
+    within(dialog).getByRole("link", {
+      name: "compare it with the old version",
+    }),
+  ).toHaveAttribute(
+    "href",
+    `${import.meta.env.VITE_LEGACY_APP_BASE_URL}/${scene.key}`,
+  );
 
   await user.click(within(dialog).getByRole("button", { name: "OK" }));
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -45,12 +53,16 @@ test("leaving the dialog open on one legacy scene does not pop it open on a diff
   const itemB = makeItem(MIT.Point);
   const sceneB = await seedDb.withSceneFromItems([itemB], { isLegacy: true });
 
-  const { router } = await renderTestApp(`/${sceneA.key}`);
+  // Cached, B shows at once; while it loads, the dialog isn't rendered at all.
+  const { router } = await renderTestApp(`/${sceneB.key}`);
+  await findItemByTestId(itemB.id);
+  await navigateTo(router, `/${sceneA.key}`);
+  await findItemByTestId(itemA.id);
   const legacyButton = await screen.findByRole("button", {
-    name: "Legacy Scene",
+    name: "Older scene",
   });
   await user.click(legacyButton);
-  const dialog = await screen.findByRole("dialog", { name: "Legacy Scene" });
+  const dialog = await screen.findByRole("dialog", { name: "Older scene" });
 
   await navigateTo(router, `/${sceneB.key}`);
   await findItemByTestId(itemB.id);

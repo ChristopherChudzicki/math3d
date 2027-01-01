@@ -1,3 +1,7 @@
+import type { components } from "./generated-v1";
+
+type SceneNotFound = components["schemas"]["SceneNotFoundSchema"];
+
 type Endpoint = { method: string; schemaPath: string };
 
 const endpoints = new WeakMap<Response, Endpoint>();
@@ -65,6 +69,14 @@ export const isApiError = (
 ): error is ApiError =>
   error instanceof ApiError &&
   (statuses === undefined || statuses.includes(error.status));
+
+/**
+ * Whether `error`, from fetching a scene, is the 404 for one made on the old
+ * version of Math3d that couldn't be translated. It still opens there.
+ */
+export const isLegacyOnly = (error: unknown): boolean =>
+  isApiError(error, [404]) &&
+  (error.data as Partial<SceneNotFound> | undefined)?.legacyOnly === true;
 
 /** A math text the API refused. */
 export type RefusedMath = {

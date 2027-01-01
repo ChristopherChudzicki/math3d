@@ -5,7 +5,6 @@ import useSceneLoader from "@/app/useSceneLoader";
 import SceneControls from "@/features/editor/sidebar/SceneControls";
 import SliderAnimations from "@/features/editor/items/forms/VariableSlider/SliderAnimations";
 import Sidebar from "@/ui/Sidebar";
-import { useToggle } from "@/util/hooks";
 import SceneTitle, { SCENE_TITLE_ID } from "@/features/sceneActions/SceneTitle";
 import { useUserId } from "@/services/auth/useUserId";
 import type { Renderer } from "@/services/renderer/renderers";
@@ -23,7 +22,6 @@ import BannerDisplay from "@/ui/Banners/BannerDisplay";
 import styles from "./MainPage.module.css";
 import Header from "./components/Header";
 import LegacyDialog from "./components/LegacyDialog";
-import LegacyBanner from "./components/LegacyBanner";
 import RendererPill from "./components/RendererPill";
 import SceneUnavailable from "./components/SceneUnavailable";
 import useDraftWriter from "./useDraftWriter";
@@ -64,15 +62,6 @@ const MainPage: React.FC = () => {
   }, []);
   // The store holds the previous route's scene until this one is ready.
   const isLegacy = useSelector(select.isLegacy) && sceneLoad.status === "ready";
-  const [legacyDialogOpen, legacyDialog] = useToggle(false);
-  // legacyDialogOpen lives here (not in LegacyDialog) so the banner's "View
-  // details" and the pill can share one dialog instance. MainPage itself
-  // doesn't remount on sceneKey changes, so without this, navigating from one
-  // legacy scene to another (leaving the dialog open) would carry the open
-  // state over and pop the dialog open on the new scene.
-  useEffect(() => {
-    legacyDialog.off();
-  }, [sceneKey, legacyDialog]);
 
   const controlsOpen = route.useSearch({ select: (s) => s.controls }) !== 0;
   const { renderer } = useRenderer();
@@ -93,15 +82,13 @@ const MainPage: React.FC = () => {
       <div className={styles.container}>
         <Header title={<SceneTitle />} />
         <BannerDisplay />
-        {sceneKey && isLegacy ? (
-          <LegacyBanner sceneKey={sceneKey} onViewDetails={legacyDialog.on} />
-        ) : null}
         <div className={styles.body}>
-          {unavailable ? (
+          {sceneKey && unavailable ? (
             // Not the editor: the store may hold the previous route's scene.
             <SceneUnavailable
               key={sceneKey}
               Viewport={SceneViewport}
+              sceneKey={sceneKey}
               status={unavailable}
               failure={sceneLoad.failure}
               failedAttempts={sceneLoad.failedAttempts}
@@ -135,14 +122,7 @@ const MainPage: React.FC = () => {
         {unavailable ? null : <ToggleKeyboardButton />}
         <div className={styles.corner}>
           {unavailable ? null : <RendererPill />}
-          {sceneKey && isLegacy ? (
-            <LegacyDialog
-              sceneKey={sceneKey}
-              open={legacyDialogOpen}
-              onOpen={legacyDialog.on}
-              onClose={legacyDialog.off}
-            />
-          ) : null}
+          {sceneKey && isLegacy ? <LegacyDialog sceneKey={sceneKey} /> : null}
         </div>
       </div>
     </BannersProvider>

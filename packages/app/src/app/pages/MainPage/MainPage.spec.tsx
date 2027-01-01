@@ -19,6 +19,7 @@ import * as Sentry from "@sentry/react";
 import { stubKnotLoaderSupport } from "@/test_util/knotLoaderSupport";
 import expectToast from "@/test_util/expectToast";
 import sceneSlice from "@/store/scene/state/scene.slice";
+import { legacySceneUrl } from "@/config/legacySceneUrl";
 
 test.each([
   {
@@ -223,6 +224,29 @@ test("a 404 shows the not-found card at the same URL", async () => {
   // The empty scene behind the card is decoration, so it has no name.
   expect(screen.queryByRole("img")).toBeNull();
   expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(Sentry.captureException).not.toHaveBeenCalled();
+});
+
+test("the 404 for a scene only the old version opens links to it there", async () => {
+  server.use(
+    http.get(urls.scenes.detail, () =>
+      HttpResponse.json(
+        { detail: "Not Found", legacyOnly: true },
+        { status: 404 },
+      ),
+    ),
+  );
+  await renderTestApp("/old-scene-key");
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "This scene only opens in an old version of Math3d.",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Open in old version" }),
+  ).toHaveAttribute("href", legacySceneUrl("old-scene-key"));
+  expect(document.title).toBe("Scene unavailable | Math3d");
   expect(Sentry.captureException).not.toHaveBeenCalled();
 });
 
