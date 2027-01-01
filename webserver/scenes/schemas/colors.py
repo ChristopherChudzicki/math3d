@@ -13,11 +13,15 @@ from typing import Annotated
 from pydantic import AfterValidator, Field
 from pydantic_core import PydanticCustomError
 
+# The type of a refused color's error.
+COLOR_ERROR = "color"
+
 CSS_COLOR_NAMES = frozenset(
     json.loads((Path(__file__).parent / "css_color_names.json").read_text())
 )
 COLOR_MAPS = ("rainbow", "bluered", "temperature")
-# The types with a `colorExpr`, which gives a color map its values.
+# The types with a `colorExpr`, which gives a color map its values. This only
+# words the refusal: each model's `color` is a `Color` or a `ColorOrMap`.
 COLOR_MAP_TYPES = ("EXPLICIT_SURFACE", "EXPLICIT_SURFACE_POLAR", "PARAMETRIC_SURFACE")
 
 # For lowercased text. `re.IGNORECASE` would also match "ſ" as "s", and `\d`
@@ -51,7 +55,7 @@ _OPACITY = "Set transparency with `opacity`."
 
 
 def _refusal(problem: str, colors: str) -> PydanticCustomError:
-    return PydanticCustomError("color", f"{problem} Use {colors}. {_OPACITY}")
+    return PydanticCustomError(COLOR_ERROR, f"{problem} Use {colors}. {_OPACITY}")
 
 
 def _color(text: str) -> str:

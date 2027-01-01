@@ -36,14 +36,13 @@
     "hsl(0, 101%, 0%)",
     "hsl(0, 0%, 101%)",
     "hsl(212, 100, 59)",
-    "hsl(212, 100.5%, 59%)",
+    "hsl(212, 99.5%, 59%)",
     "hſl(0, 0%, 0%)",
     "hsv(212, 81%, 100%)",
     "transparent",
     "blurple",
     "constructor",
-    "rainbow",
-    "Rainbow"
+    "rainbow"
   ],
   "colorMaps": ["rainbow", "bluered", "temperature"]
 }

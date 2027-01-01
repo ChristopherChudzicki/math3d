@@ -1,4 +1,4 @@
-import { hexOrDefault, hexToRgb } from "@math3d/mathitem-configs";
+import { rgbOrDefault } from "@math3d/mathitem-configs";
 import type { RGBA } from "@math3d/viewport-spec";
 
 /** An item label's text when it should be drawn, else `null`. */
@@ -7,12 +7,12 @@ export const visibleLabel = (
   visible: boolean | undefined,
 ): string | null => (visible && text ? text : null);
 
-/** `hexOrDefault(text)` with `opacity`, as RGBA in [0, 1]. */
+/** `rgbOrDefault(text)` with `opacity`, as RGBA in [0, 1]. */
 export const toRGBA = (text: string, opacity: number): RGBA => {
   const alpha = Number.isFinite(opacity)
     ? Math.min(Math.max(opacity, 0), 1)
     : 1;
-  return [...hexToRgb(hexOrDefault(text)), alpha];
+  return [...rgbOrDefault(text), alpha];
 };
 
 type BaseResults = {

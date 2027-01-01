@@ -77,7 +77,7 @@ def _unwrap(annotation, metadata):
 
 def _string_fields(model):
     """Yield (model, field, kind) for every string field reachable from
-    `model`: kind is "math" (MathText), "text" (plain str) or "unclassified"."""
+    `model`: kind is "math" (MathText), "text" (any other str) or "unclassified"."""
     for name, info in model.model_fields.items():
         annotation, metadata = _unwrap(info.annotation, info.metadata)
         if isinstance(annotation, type) and issubclass(annotation, BaseModel):
@@ -102,15 +102,17 @@ def test_every_string_field_is_math_text_except_the_text_fields():
 def test_exactly_the_types_with_a_color_expression_take_color_maps():
     _, checks_color, *_ = get_args(Color)
     _, checks_color_or_map, *_ = get_args(ColorOrMap)
+    takes_maps = set()
     for cls in _variant_classes():
         fields = cls.model_fields["properties"].annotation.model_fields
         if "color" not in fields:
             continue
         (item_type,) = get_args(cls.model_fields["type"].annotation)
-        takes_maps = "colorExpr" in fields
-        assert (item_type in COLOR_MAP_TYPES) == takes_maps
-        expected = checks_color_or_map if takes_maps else checks_color
+        if "colorExpr" in fields:
+            takes_maps.add(item_type)
+        expected = checks_color_or_map if "colorExpr" in fields else checks_color
         assert expected in fields["color"].metadata, item_type
+    assert takes_maps == set(COLOR_MAP_TYPES)
 
 
 def test_math_text_rejects_non_ascii_naming_each_character_once():

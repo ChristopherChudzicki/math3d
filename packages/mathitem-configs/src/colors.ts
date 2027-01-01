@@ -1,4 +1,4 @@
-import { hslToRgb, readColor } from "./readColor";
+import { hexToRgb, hslToRgb, readColor } from "./readColor";
 import type { RGB } from "./readColor";
 
 interface ColorConfig {
@@ -29,6 +29,9 @@ const DEFAULT_COLOR = "#3090ff";
  * such as a gradient's name, is the default blue.
  */
 const hexOrDefault = (text: string): string => readColor(text) ?? DEFAULT_COLOR;
+
+/** `hexOrDefault(text)` as red, green and blue. */
+const rgbOrDefault = (text: string): RGB => hexToRgb(hexOrDefault(text));
 
 const makeColorConfig = (text: string, label: string): ColorConfig => ({
   type: "color",
@@ -125,6 +128,6 @@ export {
   colorsAndGradients,
   getColorConfig,
   gradients,
-  hexOrDefault,
   isGradientName,
+  rgbOrDefault,
 };

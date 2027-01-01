@@ -29,6 +29,7 @@ from scenes.legacy_scene_utils.translate import (
     blank_to_empty,
 )
 from scenes.models import LegacyScene, Scene, given_timestamps, is_invalid_key_error
+from scenes.schemas.colors import COLOR_ERROR
 from scenes.schemas.math_items import MATH_GRAMMAR, NON_ASCII_MATH, validate_items
 
 logger = logging.getLogger(__name__)
@@ -217,11 +218,11 @@ def _translate_items(
 
 
 class UntranslatableScene(Exception):
-    """A legacy scene whose translation has math outside the grammar."""
+    """A legacy scene whose translation has math or a color the API refuses."""
 
 
 def _reason(error) -> str:
-    """One of pydantic's errors about a math text, for the migration note."""
+    """One of pydantic's errors about a text it refused, for the migration note."""
     if error["type"] != MATH_GRAMMAR:
         return error["msg"]
     # (0, "POINT", "properties", "coords")
@@ -281,7 +282,8 @@ def migrate_scene(
         with time_limit(time_limit_seconds):
             translated = translate_legacy_scene(legacy_scene.dehydrated)
     except pydantic.ValidationError as e:
-        if any(x["type"] not in (NON_ASCII_MATH, MATH_GRAMMAR) for x in e.errors()):
+        refusals = (NON_ASCII_MATH, MATH_GRAMMAR, COLOR_ERROR)
+        if any(x["type"] not in refusals for x in e.errors()):
             raise
         # Non-ASCII math stops the translator at the first item that has any.
         # Before the atomic block, so raising keeps both writes.

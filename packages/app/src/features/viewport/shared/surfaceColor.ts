@@ -1,4 +1,4 @@
-import { hexOrDefault, hexToRgb, rgbToHex } from "@math3d/mathitem-configs";
+import { rgbOrDefault, rgbToHex } from "@math3d/mathitem-configs";
 
 type SurfaceColorFunc = (
   x: number,
@@ -22,13 +22,13 @@ const explicitColorFunc =
  * surface color with its HSL lightness L scaled by 1 − 0.75·(1 − L).
  */
 const gridlineColor = (color: string): string => {
-  const [r, g, b] = hexToRgb(hexOrDefault(color));
+  const [r, g, b] = rgbOrDefault(color);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
   const scaled = l * (1 - 0.75 * (1 - l));
   // With hue and saturation fixed, a channel's distance from the lightness is
-  // proportional to `spread`, which is 0 for black and white.
+  // proportional to `spread`, which is 0 for black and white: 0/0 is NaN.
   const spread = (lightness: number) => Math.min(lightness, 1 - lightness);
   const ratio = max === min ? 0 : spread(scaled) / spread(l);
   const channel = (c: number) => scaled + (c - l) * ratio;

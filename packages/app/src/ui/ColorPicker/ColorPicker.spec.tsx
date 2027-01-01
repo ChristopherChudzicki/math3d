@@ -13,6 +13,11 @@ const colorsWithStyles = [
     backgroundPreview: "blue",
     label: "Blue",
   },
+  {
+    value: "rainbow",
+    backgroundPreview: "linear-gradient(to right, red, blue)",
+    label: "Rainbow",
+  },
 ];
 
 describe("ColorPicker", () => {
@@ -32,6 +37,15 @@ describe("ColorPicker", () => {
     await user.click(screen.getByRole("button", { name: "Red" }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith({ value: "red" });
+  });
+
+  it("Clicking a color map's swatch calls onChange with its name", async () => {
+    const onChange = vi.fn();
+    render(
+      <ColorPicker onChange={onChange} colors={colorsWithStyles} value="red" />,
+    );
+    await user.click(screen.getByRole("button", { name: "Rainbow" }));
+    expect(onChange).toHaveBeenCalledWith({ value: "rainbow" });
   });
 
   test("Entering a valid color in custom color calls onChange", async () => {
