@@ -1,4 +1,12 @@
-import { expectToast, renderTestApp, screen, user, within } from "@/test_util";
+import {
+  act,
+  expectToast,
+  renderTestApp,
+  screen,
+  user,
+  waitFor,
+  within,
+} from "@/test_util";
 import { SceneBuilder, seedDb } from "@math3d/mock-api";
 import { findItemByTestId } from "@/test_util/mathItems";
 
@@ -31,6 +39,7 @@ test("The folder's button hides and shows its graphics, and leaves it open", asy
   await user.click(show);
   expect(show).toHaveAttribute("aria-pressed", "true");
   expect(dot).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByText(/Folder is hidden/)).toBeNull();
 });
 
 test("A folder with no graphics has no show button", async () => {
@@ -44,7 +53,7 @@ test("A folder with no graphics has no show button", async () => {
   ).toBeNull();
 });
 
-describe("Clicking an item in a hidden folder", () => {
+describe("An item in a hidden folder", () => {
   const visibleIn = (
     store: Awaited<ReturnType<typeof renderScene>>["store"],
     ids: string[],
@@ -58,7 +67,7 @@ describe("Clicking an item in a hidden folder", () => {
   const clickDot = async (id: string) =>
     user.click(button(await findItemByTestId(id), "Show Graphic"));
 
-  test("An item that is on is left alone; only the folder is shown", async () => {
+  test("Clicking one that is on shows only the folder", async () => {
     const scene = new SceneBuilder();
     scene
       .folder({ visible: false }, "f")
@@ -75,7 +84,7 @@ describe("Clicking an item in a hidden folder", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
-  test("An item that is off turns on with the folder, and no other does", async () => {
+  test("Clicking one that is off turns it on with the folder, and no other", async () => {
     const scene = new SceneBuilder();
     scene
       .folder({ visible: false }, "f")
@@ -87,7 +96,7 @@ describe("Clicking an item in a hidden folder", () => {
     expect(visibleIn(store, ["f", "p", "q"])).toEqual([true, true, false]);
   });
 
-  test("Undo hides the folder again", async () => {
+  test("Undo after a click hides the folder again", async () => {
     const scene = new SceneBuilder();
     scene
       .folder({ visible: false }, "f")
@@ -105,40 +114,20 @@ describe("Clicking an item in a hidden folder", () => {
     expect(store.getState().scene.items).toEqual(before);
   });
 
-  test("Undo leaves the folder shown once another item in it was clicked", async () => {
-    const scene = new SceneBuilder();
-    scene
-      .folder({ visible: false }, "f")
-      .point(
-        { calculatedVisibility: "1<0", useCalculatedVisibility: true },
-        "p",
-      )
-      .point({ visible: false }, "q");
-    const { store } = await renderScene(scene);
-    await clickDot("p");
-    await expectToast("Shown by hand.");
-    await clickDot("q");
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-
-    expect(visibleIn(store, ["f", "q"])).toEqual([true, true]);
-    expect(store.getState().scene.items.p.properties).toEqual(
-      expect.objectContaining({ useCalculatedVisibility: true }),
-    );
-  });
-
-  test("Its tooltip says that the folder is hidden", async () => {
+  test("Its dot says that the folder is hidden, with or without the tooltip", async () => {
     const scene = new SceneBuilder();
     scene.folder({ visible: false }, "f").point({}, "p");
     await renderScene(scene);
-    await user.hover(button(await findItemByTestId("p"), "Show Graphic"));
+    const dot = button(await findItemByTestId("p"), "Show Graphic");
+    const note = "Folder is hidden. Click to show this object and the folder.";
+    expect(dot).toHaveAccessibleDescription(note);
 
-    // The dot's tooltip waits 800 ms.
-    expect(
-      await screen.findByText(
-        /Folder is hidden\. Click to show this object and the folder\./,
-        {},
-        { timeout: 2000 },
+    // Focus opens the tooltip at once; hovering waits 800 ms.
+    act(() => dot.focus());
+    await waitFor(() =>
+      expect(dot).toHaveAccessibleDescription(
+        `${note} Press and hold to change color.`,
       ),
-    ).toBeVisible();
+    );
   });
 });

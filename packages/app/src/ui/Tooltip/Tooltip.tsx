@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import classNames from "classnames";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
+import u from "@/util/styles/utils.module.css";
 import * as styles from "./Tooltip.module.css";
 
 type TooltipContextValue = { popupId: string; open: boolean };
@@ -48,23 +49,44 @@ const Root: React.FC<RootProps> = ({
   );
 };
 
-type TriggerProps = BaseTooltip.Trigger.Props;
+type TriggerProps = BaseTooltip.Trigger.Props & {
+  /**
+   * Describes the trigger while the tooltip is closed, for text a screen
+   * reader should get without opening it. The open tooltip takes its place.
+   */
+  closedDescription?: string;
+};
 
 /**
  * The element the tooltip describes; pass it as `render`. While the tooltip
  * is open, its text is the trigger's accessible description.
  */
-const Trigger: React.FC<TriggerProps> = ({ delay = 100, ...others }) => {
+const Trigger: React.FC<TriggerProps> = ({
+  delay = 100,
+  closedDescription,
+  ...others
+}) => {
   const { popupId, open } = useTooltipContext();
-  const describedBy = [others["aria-describedby"], open && popupId]
+  const closedId = useId();
+  const describedBy = [
+    others["aria-describedby"],
+    open ? popupId : closedDescription && closedId,
+  ]
     .filter(Boolean)
     .join(" ");
   return (
-    <BaseTooltip.Trigger
-      {...others}
-      delay={delay}
-      aria-describedby={describedBy || undefined}
-    />
+    <>
+      <BaseTooltip.Trigger
+        {...others}
+        delay={delay}
+        aria-describedby={describedBy || undefined}
+      />
+      {closedDescription && (
+        <span id={closedId} className={u.visuallyHidden}>
+          {closedDescription}
+        </span>
+      )}
+    </>
   );
 };
 

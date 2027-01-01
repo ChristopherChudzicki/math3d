@@ -121,7 +121,7 @@ const useMathItemResults = <
  * Whether `item` itself is on; its folder can still hide it. Unless it follows
  * its `calculatedVisibility` (a blank one counts as not following; see
  * `visibilityMode`), `visible` decides.
- * An item whose expression errors is on, even over a stale result:
+ * One that follows an expression with an error is on, even over a stale result:
  * `useMathResults` keeps the last good value.
  */
 export const ownVisibility = (
@@ -170,23 +170,29 @@ const useMathErrors = <K extends string>(
 };
 
 const CALCULATED_VIS = ["calculatedVisibility"] as const;
-/** `ownVisibility`, kept up to date. */
-const useOwnVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
+/**
+ * Whether `item` is on (`ownVisibility`), the id of the hidden folder it is
+ * in, if any, and whether it is drawn: on, and not in a hidden folder.
+ */
+const useVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
   const { calculatedVisibility } = useMathItemResults(
     mathScope,
     item,
     CALCULATED_VIS,
   );
   const errors = useMathErrors(mathScope, item.id, CALCULATED_VIS);
-  return ownVisibility(item, calculatedVisibility, errors.calculatedVisibility);
+  const isOn = ownVisibility(
+    item,
+    calculatedVisibility,
+    errors.calculatedVisibility,
+  );
+  const hiddenFolder = useAppSelector(hiddenFolderOf(item.id));
+  return { isOn, hiddenFolder, isDrawn: isOn && hiddenFolder === undefined };
 };
 
-/** Whether `item` is drawn: it is on, and its folder is shown. */
-const useFinalVisibility = (mathScope: AppMathScope, item: MathGraphic) => {
-  const isOn = useOwnVisibility(mathScope, item);
-  const inHiddenFolder = useAppSelector(hiddenFolderOf(item.id)) !== undefined;
-  return isOn && !inHiddenFolder;
-};
+/** Whether `item` is drawn. */
+const useFinalVisibility = (mathScope: AppMathScope, item: MathGraphic) =>
+  useVisibility(mathScope, item).isDrawn;
 
 const MATH_WIDGETS = new Set([
   WidgetType.MathValue,
@@ -205,5 +211,5 @@ export {
   useMathResults,
   useMathItemResults,
   useFinalVisibility,
-  useOwnVisibility,
+  useVisibility,
 };

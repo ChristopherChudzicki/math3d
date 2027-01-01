@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import React, { useCallback, useId, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Icon } from "@iconify/react/offline";
 import rotateCcw from "@iconify-icons/lucide/rotate-ccw";
 import Button from "@/ui/Button";
@@ -40,7 +40,6 @@ const MathBoolean: React.FC<
     ...others
   } = props;
   invariant(itemId);
-  const computedNoteId = useId();
   const [shouldUseExpression, setShouldUseExpression] = useState(
     !LITERAL_BOOLEAN_STRINGS.includes(value),
   );
@@ -74,14 +73,6 @@ const MathBoolean: React.FC<
     if (shouldUseExpression) triggerChange(String(result));
     setShouldUseExpression(!shouldUseExpression);
   };
-  const [tooltipOpen, setTooltipOpen] = useState(false);
-  // The open tooltip describes the switch itself; don't repeat its text.
-  const switchDescribedBy = [
-    describedBy,
-    shouldUseExpression && !tooltipOpen && computedNoteId,
-  ]
-    .filter(Boolean)
-    .join(" ");
   return (
     <div
       className={classNames(u.dFlex, u.alignItemsCenter, className)}
@@ -89,12 +80,10 @@ const MathBoolean: React.FC<
       role="group"
       {...others}
     >
-      <Tooltip.Root
-        disabled={!shouldUseExpression}
-        onOpenChange={setTooltipOpen}
-      >
+      <Tooltip.Root disabled={!shouldUseExpression}>
         <Tooltip.Trigger
-          aria-describedby={switchDescribedBy || undefined}
+          aria-describedby={describedBy}
+          closedDescription={shouldUseExpression ? COMPUTED_NOTE : undefined}
           render={
             <Switch
               checked={result}
@@ -107,11 +96,6 @@ const MathBoolean: React.FC<
         />
         <Tooltip.Popup>{COMPUTED_NOTE}</Tooltip.Popup>
       </Tooltip.Root>
-      {shouldUseExpression && (
-        <span id={computedNoteId} className={u.visuallyHidden}>
-          {COMPUTED_NOTE}
-        </span>
-      )}
       {shouldUseExpression && (
         <SmallMathField
           aria-label={`Math Expression for: ${label}`}
