@@ -73,7 +73,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/tinycolor2": "1.4.6",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "js-yaml": "^5.6.2",
