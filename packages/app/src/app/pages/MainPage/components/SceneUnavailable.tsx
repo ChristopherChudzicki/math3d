@@ -30,7 +30,7 @@ const COPY: Record<SceneUnavailableStatus, { heading: string; body: string }> =
     },
     "only-on-old-version": {
       heading: "This scene only opens in an old version of Math3d.",
-      body: "It couldn’t be moved to this one.",
+      body: "It couldn’t be moved to the new one.",
     },
     unreachable: {
       heading: "Couldn’t reach Math3d.",
