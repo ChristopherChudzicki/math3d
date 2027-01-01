@@ -696,8 +696,8 @@ describe("Variable Slider", () => {
       expect(el.btnToggle).toHaveAccessibleName(btnLabels.play);
     });
 
-    // Dragging to the end can leave the value a rounding error short of it.
-    test.each(["11", "15", "10.999999999999998"])(
+    // Dragging rounds to whole steps, so the end can be up to half a step short.
+    test.each(["11", "15", "10"])(
       "Play in Once restarts from the minimum when the value is %s",
       async (value) => {
         const { el, valueUpdates } = await setupTest({
@@ -710,6 +710,17 @@ describe("Variable Slider", () => {
         expectSliderArraysEqual(valueUpdates, [-10, -6.5, -3]);
       },
     );
+
+    test("Once starts from the minimum when the value is below it", async () => {
+      const { el, valueUpdates } = await setupTest({
+        ...props,
+        value: valueObj("X=-15"),
+        playback: "once",
+      });
+      await user.click(el.btnToggle);
+      await userWaits(160, { useFake: true });
+      expectSliderArraysEqual(valueUpdates, [-10, -6.5]);
+    });
 
     test("Play in Once keeps invalid text in the value field", async () => {
       const { el } = await setupTest({

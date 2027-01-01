@@ -84,8 +84,6 @@ three tiers — shared → features → app — imported one way, enforced by it
   one. A single consumer's read, or a call-time read a spec `vi.stubEnv`s,
   stays inline.
 - **Known debt:**
-  - the slider animation clock ticks from the `VariableSlider` form, so it
-    stops when the form unmounts;
   - `activeItemId`/`activeTabId` (session state) share the scene slice with
     the document;
   - `OverlayName` in `services/overlays/useOverlay.ts` names app pages from

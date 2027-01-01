@@ -3,6 +3,7 @@ import classNames from "classnames";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Icon } from "@iconify/react/offline";
 import check from "@iconify-icons/lucide/check";
+import surface from "@/ui/popupSurface.module.css";
 import * as styles from "./Menu.module.css";
 
 const { Root, Trigger, Group, RadioGroup } = BaseMenu;
@@ -33,7 +34,7 @@ const Popup: React.FC<PopupProps> = ({
 }) => (
   // React passes presses on the menu, and on the backdrop around it, to a
   // sortable item around the trigger, which would drag it.
-  <BaseMenu.Portal data-dndkit-no-drag>
+  <BaseMenu.Portal className={styles.portal} data-dndkit-no-drag>
     <BaseMenu.Positioner
       className={styles.positioner}
       side={side}
@@ -45,7 +46,7 @@ const Popup: React.FC<PopupProps> = ({
     >
       <BaseMenu.Popup
         {...others}
-        className={classNames(styles.popup, className)}
+        className={classNames(surface.popupSurface, styles.popup, className)}
       />
     </BaseMenu.Positioner>
   </BaseMenu.Portal>

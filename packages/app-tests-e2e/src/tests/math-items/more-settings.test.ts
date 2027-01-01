@@ -97,3 +97,32 @@ test("A dropdown in the settings closes without closing the settings", async ({
   await expect(playback).toHaveText("Back and forth");
   await expect(moreSettings.root).toBeVisible();
 });
+
+test("An open dropdown in the settings keeps the sidebar from scrolling", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  const folder = scene.folder();
+  folder.variableSlider({}, "the_slider");
+  // Enough items that the sidebar scrolls.
+  for (let i = 0; i < 12; i += 1) folder.point();
+  const key = await prepareScene(scene);
+  await page.goto(`/${key}`);
+  const item = await new AppPage(page).getUniqueItemSettings({
+    id: "the_slider",
+  });
+  const moreSettings = item.moreSettings();
+  await moreSettings.opener().click();
+  await item.root.hover();
+  await moreSettings.root
+    .getByRole("combobox", { name: "Playback" })
+    .press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(500);
+
+  await expect(moreSettings.root).toBeVisible();
+  await expect(page.getByRole("listbox")).toBeVisible();
+});

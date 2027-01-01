@@ -9,6 +9,14 @@ import type {
 } from "../interfaces";
 import { description } from "../shared";
 
+const playbackOptions = [
+  { value: "loop", label: "Loop" },
+  { value: "bounce", label: "Back and forth" },
+  { value: "once", label: "Once" },
+] as const;
+/** What playing does at an end of the range. */
+type Playback = (typeof playbackOptions)[number]["value"];
+
 interface VariableSliderProperties {
   value: ParseableObjs["assignment"];
   fps: string;
@@ -17,8 +25,7 @@ interface VariableSliderProperties {
   description: string;
   isAnimating: string;
   speedMultiplier: string;
-  /** What playing does at an end of the range. */
-  playback: "loop" | "bounce" | "once";
+  playback: Playback;
 }
 
 const defaultValues: VariableSliderProperties = {
@@ -110,11 +117,7 @@ const config: IMathItemConfig<
       name: "playback",
       label: "Playback",
       widget: WidgetType.Select,
-      options: [
-        { value: "loop", label: "Loop" },
-        { value: "bounce", label: "Back and forth" },
-        { value: "once", label: "Once" },
-      ],
+      options: playbackOptions,
     },
   },
   settingsProperties: ["duration", "playback"],
@@ -127,6 +130,7 @@ type VariableSlider = IMathItem<
 >;
 
 export type {
+  Playback,
   VariableSliderProperties as Properties,
   VariableSlider,
   EvaluatedProperties,

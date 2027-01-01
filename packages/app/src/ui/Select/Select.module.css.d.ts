@@ -3,6 +3,7 @@ declare const styles: {
   readonly "checkmark": string;
   readonly "item": string;
   readonly "popup": string;
+  readonly "portal": string;
   readonly "positioner": string;
   readonly "trigger": string;
   readonly "value": string;

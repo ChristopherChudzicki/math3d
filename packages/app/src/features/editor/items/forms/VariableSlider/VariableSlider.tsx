@@ -66,9 +66,9 @@ const VariableSlider: MathItemForm<MIT.VariableSlider> = ({ item }) => {
     [onWidgetChange, lhs],
   );
   const step = sliderStep(min, max, fps, duration);
-  // Dragging and stepping round to whole steps, so the end can be slightly less
-  // than `max`. With an error, `value` is the last valid one, and restarting
-  // would overwrite the invalid text.
+  // Dragging rounds to whole steps from `min`, so its last stop can be up to
+  // half a step short of `max`. With an error, `value` is the last valid one,
+  // and restarting would overwrite the invalid text.
   const restartsOnPlay =
     item.properties.playback === "once" &&
     value >= max - step / 2 &&

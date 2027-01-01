@@ -7,4 +7,5 @@ export type {
   PropertyConfig,
   SelectOption,
 } from "./interfaces";
+export type { Playback } from "./items/variableSlider";
 export { colorExprParams, DEFAULT_COLOR_RHS } from "./items/colorExprParams";

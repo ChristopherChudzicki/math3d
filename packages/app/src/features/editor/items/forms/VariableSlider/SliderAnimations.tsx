@@ -14,13 +14,11 @@ import {
 } from "@/store/scene/evaluation/mathScope";
 import { useFrameTicks } from "@/util/hooks/useFrameTicks";
 import {
-  bounce,
-  clamp,
+  advance,
   findSpeed,
   sliderNumbers,
   sliderStep,
   valueAssignment,
-  wrap,
 } from "./sliderMath";
 import type { Direction } from "./sliderMath";
 
@@ -57,33 +55,23 @@ const useSliderAnimation = (id: string) => {
       // this includes a value the user set since the last render. It's absent
       // while the value expression is invalid, which pauses playback.
       const value = mathScope.results.get(mathScopeId(id, "value"));
-      if (typeof value !== "number" || lhs === undefined) return;
-      const distance = elapsed * increment;
-      let next: number;
-      let direction: Direction = 1;
-      if (playback === "bounce") {
-        ({ value: next, direction } = bounce(
-          value,
-          distance,
-          directionRef.current,
-          min,
-          max,
-        ));
-      } else if (playback === "once") {
-        next = clamp(value + distance, min, max);
-      } else {
-        next = wrap(value + distance, min, max);
-      }
-      directionRef.current = direction;
-      const isDone = playback === "once" && next === max;
+      if (typeof value !== "number" || lhs === undefined || !playback) return;
+      const next = advance(
+        playback,
+        { value, direction: directionRef.current },
+        elapsed * increment,
+        min,
+        max,
+      );
+      directionRef.current = next.direction;
       dispatch(
         actions.setProperties(
           {
             id,
             type: MIT.VariableSlider,
             properties: {
-              value: valueAssignment(lhs, next),
-              ...(isDone && { isAnimating: "false" }),
+              value: valueAssignment(lhs, next.value),
+              ...(next.isDone && { isAnimating: "false" }),
             },
           },
           /* clean */ true,

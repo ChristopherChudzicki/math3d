@@ -3,6 +3,7 @@ import classNames from "classnames";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { isVirtualKeyboardTarget } from "@/ui/MathLive/virtualKeyboard";
 import isInNotice from "@/ui/Toast/isInNotice";
+import surface from "@/ui/popupSurface.module.css";
 import * as styles from "./Popover.module.css";
 
 const { Trigger, Close, Description } = BasePopover;
@@ -71,7 +72,7 @@ const Popup: React.FC<PopupProps> = ({
     >
       <BasePopover.Popup
         {...others}
-        className={classNames(styles.popup, className)}
+        className={classNames(surface.popupSurface, styles.popup, className)}
       />
     </BasePopover.Positioner>
   </BasePopover.Portal>

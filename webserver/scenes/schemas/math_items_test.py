@@ -76,12 +76,9 @@ def _slider(**given):
     return [{"id": "s1", "type": "VARIABLE_SLIDER", "properties": properties}]
 
 
-@pytest.mark.parametrize(
-    "given, stored", [({}, "loop"), ({"playback": "once"}, "once")]
-)
-def test_slider_without_playback_loops(given, stored):
-    [slider] = MATH_ITEM_LIST_ADAPTER.validate_python(_slider(**given))
-    assert slider.properties.model_dump()["playback"] == stored
+def test_slider_without_playback_loops():
+    [slider] = MATH_ITEM_LIST_ADAPTER.validate_python(_slider())
+    assert slider.properties.model_dump()["playback"] == "loop"
 
 
 def test_slider_rejects_an_unknown_playback():

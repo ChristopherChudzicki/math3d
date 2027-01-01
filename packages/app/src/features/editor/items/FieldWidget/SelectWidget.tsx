@@ -10,7 +10,8 @@ const SelectWidget: React.FC<
     items={options}
     value={value}
     onValueChange={(next) => {
-      if (next !== null) onChange({ name, value: next });
+      // Base UI also reports a pick of the option already chosen.
+      if (next !== null && next !== value) onChange({ name, value: next });
     }}
   >
     <Select.Trigger aria-label={label} {...others} />

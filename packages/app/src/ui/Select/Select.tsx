@@ -4,6 +4,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { Icon } from "@iconify/react/offline";
 import check from "@iconify-icons/lucide/check";
 import chevronDown from "@iconify-icons/lucide/chevron-down";
+import surface from "@/ui/popupSurface.module.css";
 import * as styles from "./Select.module.css";
 
 /** Pass `items` so the trigger shows the chosen item's label, not its value. */
@@ -35,9 +36,9 @@ type PopupProps = Omit<BaseSelect.Popup.Props, "className"> & {
  * with `aria-label` or `aria-labelledby`.
  */
 const Popup: React.FC<PopupProps> = ({ className, ...others }) => (
-  // React passes presses on the list to a sortable item around the trigger,
-  // which would drag it.
-  <BaseSelect.Portal data-dndkit-no-drag>
+  // React passes presses on the list, and on the backdrop around it, to a
+  // sortable item around the trigger, which would drag it.
+  <BaseSelect.Portal className={styles.portal} data-dndkit-no-drag>
     <BaseSelect.Positioner
       className={styles.positioner}
       align="start"
@@ -46,7 +47,7 @@ const Popup: React.FC<PopupProps> = ({ className, ...others }) => (
     >
       <BaseSelect.Popup
         {...others}
-        className={classNames(styles.popup, className)}
+        className={classNames(surface.popupSurface, styles.popup, className)}
       />
     </BaseSelect.Positioner>
   </BaseSelect.Portal>
