@@ -19,6 +19,7 @@ export {
   recordEndpoint,
   refusedMath,
   ApiError,
+  LegacyOnlyError,
   NetworkError,
 } from "./util";
 export type { FailureClass, RefusedMath } from "./util";

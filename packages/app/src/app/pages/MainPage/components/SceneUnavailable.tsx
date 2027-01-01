@@ -12,6 +12,7 @@ import { useAppSelector } from "@/store/hooks";
 import { getStore } from "@/store/store";
 import RetryButton from "@/ui/Button/RetryButton";
 import ButtonLink from "@/ui/ButtonLink";
+import { legacySceneUrl } from "@/config/legacySceneUrl";
 import { homeLink } from "@/services/navigation/links";
 import { Spinner } from "@/ui/LoadingSpinner";
 import { dismissToast, showToast } from "@/ui/Toast/toasts";
@@ -26,6 +27,10 @@ const COPY: Record<SceneUnavailableStatus, { heading: string; body: string }> =
     "not-found": {
       heading: "This scene doesn’t exist.",
       body: "It may have been deleted, or the link may be wrong.",
+    },
+    "only-on-old-version": {
+      heading: "This scene only opens in an old version of Math3d.",
+      body: "It couldn’t be moved to this one.",
     },
     unreachable: {
       heading: "Couldn’t reach Math3d.",
@@ -65,6 +70,7 @@ const useEmptySceneStore = () => {
 type SceneUnavailableProps = {
   /** The chosen renderer's viewport, drawn behind the card. */
   Viewport: React.ComponentType<{ loader?: boolean }>;
+  sceneKey: string;
   status: SceneUnavailableStatus;
   failure: Error | null;
   /** Re-announces the message when it changes. */
@@ -81,6 +87,7 @@ type SceneUnavailableProps = {
  */
 const SceneUnavailable: React.FC<SceneUnavailableProps> = ({
   Viewport,
+  sceneKey,
   status,
   failure,
   failedAttempts,
@@ -118,6 +125,8 @@ const SceneUnavailable: React.FC<SceneUnavailableProps> = ({
     ({ scene }) => scene.loaded && scene.key === null && scene.dirty,
   );
   const canRetry = status === "unreachable" || status === "failed";
+  const onOldVersion = status === "only-on-old-version";
+  const homeIsPrimary = !canRetry && !onOldVersion;
   return (
     <div className={styles.container}>
       <Provider store={store}>
@@ -146,10 +155,19 @@ const SceneUnavailable: React.FC<SceneUnavailableProps> = ({
                   onClick={onRetry}
                 />
               ) : null}
+              {onOldVersion ? (
+                <ButtonLink
+                  href={legacySceneUrl(sceneKey)}
+                  variant="solid"
+                  tone="primary"
+                >
+                  Open in old version
+                </ButtonLink>
+              ) : null}
               <ButtonLink
                 {...homeLink}
-                variant={canRetry ? "ghost" : "solid"}
-                tone={canRetry ? "neutral" : "primary"}
+                variant={homeIsPrimary ? "solid" : "ghost"}
+                tone={homeIsPrimary ? "primary" : "neutral"}
               >
                 {holdsUnsavedScene ? "Back to your scene" : "New scene"}
               </ButtonLink>

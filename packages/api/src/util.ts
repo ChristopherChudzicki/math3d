@@ -43,6 +43,17 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The 404 for a scene made on an old version of Math3d that the API couldn't
+ * translate. It still opens in that version.
+ */
+export class LegacyOnlyError extends ApiError {
+  constructor({ status, data, response }: ApiError) {
+    super(status, data, response);
+    this.name = "LegacyOnlyError";
+  }
+}
+
 /** Error thrown by the API clients when a request gets no response at all. */
 export class NetworkError extends Error {
   constructor(

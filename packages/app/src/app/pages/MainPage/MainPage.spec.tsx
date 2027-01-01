@@ -19,6 +19,7 @@ import * as Sentry from "@sentry/react";
 import { stubKnotLoaderSupport } from "@/test_util/knotLoaderSupport";
 import expectToast from "@/test_util/expectToast";
 import sceneSlice from "@/store/scene/state/scene.slice";
+import { legacySceneUrl } from "@/config/legacySceneUrl";
 
 test.each([
   {
@@ -224,6 +225,39 @@ test("a 404 shows the not-found card at the same URL", async () => {
   expect(screen.queryByRole("img")).toBeNull();
   expect(screen.queryByRole("progressbar")).toBeNull();
   expect(Sentry.captureException).not.toHaveBeenCalled();
+});
+
+test("a 404 for a scene the old version has links to it there", async () => {
+  server.use(
+    http.get(urls.legacyScenes.detail, ({ params }) =>
+      HttpResponse.json({ key: params.key, dehydrated: {} }),
+    ),
+  );
+  await renderTestApp("/old-scene-key");
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "This scene only opens in an old version of Math3d.",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Open in old version" }),
+  ).toHaveAttribute("href", legacySceneUrl("old-scene-key"));
+  expect(document.title).toBe("Scene unavailable | Math3d");
+});
+
+test("when asking about an old scene fails, the card doesn't say it doesn't exist", async () => {
+  server.use(http.get(urls.legacyScenes.detail, answer(500), { once: true }));
+  await renderTestApp("/nonexistent-scene-key");
+
+  expect(
+    await screen.findByRole("heading", { name: "Couldn’t load this scene." }),
+  ).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("heading", { name: "This scene doesn’t exist." }),
+  ).toBeVisible();
 });
 
 test("Try again keeps the card and focus, then focuses the title", async () => {

@@ -54,8 +54,8 @@ const AllTextLinks: React.FC = () => (
     <div style={{ maxWidth: "32rem" }}>
       <p style={{ ...heading, padding: 0 }}>In running text</p>
       <p>
-        This scene was created with an older version of Math3d. If it does not
-        load, please{" "}
+        This scene was made on an old version of Math3d. If something looks
+        wrong here, please{" "}
         <TextLink href="https://example.com" target="_blank" rel="noreferrer">
           report an issue
         </TextLink>

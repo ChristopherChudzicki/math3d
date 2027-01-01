@@ -57,6 +57,9 @@ export const urls = {
     meList: `${BASE_URL}/v1/me/scenes/`,
     examplesList: `${BASE_URL}/v1/examples/scenes/`,
   },
+  legacyScenes: {
+    detail: `${BASE_URL}/v1/legacy_scenes/:key/`,
+  },
   auth: {
     me: `${BASE_URL}/v1/me/`,
     // allauth headless endpoints
@@ -130,6 +133,11 @@ export const handlers = [
       }
       return HttpResponse.json(toScene(scene));
     },
+  ),
+  // The mock db doesn't store old scenes' original data; a test that needs it
+  // overrides this.
+  http.get(urls.legacyScenes.detail, () =>
+    HttpResponse.json({ detail: "Not Found" }, { status: 404 }),
   ),
   http.post<NoParams, Scene, ErrorResponseBody | Scene>(
     urls.scenes.create,
