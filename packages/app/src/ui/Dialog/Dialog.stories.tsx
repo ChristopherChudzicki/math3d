@@ -90,7 +90,7 @@ const Informational: React.FC = () => (
     <Dialog.Trigger render={<Button>Informational (sm)</Button>} />
     <Dialog.Popup size="sm">
       <Dialog.Header>
-        <Dialog.Title>Old version</Dialog.Title>
+        <Dialog.Title>Older scene</Dialog.Title>
       </Dialog.Header>
       <Dialog.Body>
         This scene was made on an old version of Math3d.

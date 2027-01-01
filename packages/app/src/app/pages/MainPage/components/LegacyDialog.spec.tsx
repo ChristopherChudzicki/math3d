@@ -21,7 +21,7 @@ test.each([
   },
 );
 
-test("the old-version dialog links to the scene there, and closes", async () => {
+test("the dialog links to the scene on the old version, and closes", async () => {
   const item = makeItem(MIT.Point);
   const scene = await seedDb.withSceneFromItems([item], { isLegacy: true });
   await renderTestApp(`/${scene.key}`);
@@ -31,7 +31,7 @@ test("the old-version dialog links to the scene there, and closes", async () => 
   });
   await user.click(legacyButton);
 
-  const dialog = await screen.findByRole("dialog", { name: "Old version" });
+  const dialog = await screen.findByRole("dialog", { name: "Older scene" });
   expect(dialog).toBeVisible();
   expect(
     within(dialog).getByRole("link", {
@@ -62,7 +62,7 @@ test("leaving the dialog open on one legacy scene does not pop it open on a diff
     name: "Older scene",
   });
   await user.click(legacyButton);
-  const dialog = await screen.findByRole("dialog", { name: "Old version" });
+  const dialog = await screen.findByRole("dialog", { name: "Older scene" });
 
   await navigateTo(router, `/${sceneB.key}`);
   await findItemByTestId(itemB.id);

@@ -187,10 +187,10 @@ def get_scene(request, key: str):
                 raise
             logger.exception("Serving the stored copy of legacy scene %s", key)
 
-    try:
-        return get_object_or_404(Scene, key=key)
-    except Http404:
+    scene = Scene.objects.filter(key=key).first()
+    if scene is None:
         return Status(404, {"detail": "Not Found", "legacyOnly": legacy is not None})
+    return scene
 
 
 @scenes_router.patch(

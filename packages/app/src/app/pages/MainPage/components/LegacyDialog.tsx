@@ -27,7 +27,7 @@ const LegacyDialog: React.FC<LegacyDialogProps> = ({ sceneKey }) => (
     />
     <Dialog.Popup size="sm">
       <Dialog.Header>
-        <Dialog.Title>Old version</Dialog.Title>
+        <Dialog.Title>Older scene</Dialog.Title>
       </Dialog.Header>
       <Dialog.Body>
         <p>
