@@ -1,4 +1,4 @@
-import type { MathfieldElement } from "@math3d/math-live";
+import type { MathfieldElement } from "@math3d/mathlive";
 
 /*
  * MathLive's API can't say what holds the caret, so the editing rules read it

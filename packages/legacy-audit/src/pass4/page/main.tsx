@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { MathfieldElement } from "@math3d/math-live";
+import type { MathfieldElement } from "@math3d/mathlive";
 import SmallMathField from "@/ui/SmallMathField";
 import "./api";
 

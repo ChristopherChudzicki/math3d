@@ -1,4 +1,4 @@
-import type { Keybinding } from "@math3d/math-live";
+import type { Keybinding } from "@math3d/mathlive";
 
 /** What MathLive's default bindings insert that the stored-math grammar refuses. */
 const REFUSED_INSERTS = new Set([

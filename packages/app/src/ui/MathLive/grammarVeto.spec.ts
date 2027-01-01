@@ -1,5 +1,5 @@
 import { assert, beforeEach, expect, test, vi } from "vitest";
-import type { MathfieldElement, Selector } from "@math3d/math-live";
+import type { MathfieldElement, Selector } from "@math3d/mathlive";
 import mountRealMathfield from "@/test_util/realMathfield";
 import { keepInGrammar } from "./grammarVeto";
 import type { GrammarBreach, GrammarVeto, Refusal } from "./grammarVeto";

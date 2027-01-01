@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { spoken } from "./spoken";
 
-vi.mock("@math3d/math-live", async () =>
+vi.mock("@math3d/mathlive", async () =>
   (await import("@/test_util/realMathLive")).loadRealMathLive(),
 );
 

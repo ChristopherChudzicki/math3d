@@ -1,6 +1,6 @@
 import "./mathlive";
 
-import type { MathSpanElement } from "@math3d/math-live";
+import type { MathSpanElement } from "@math3d/mathlive";
 import { adoptStyles } from "./shadowStyles";
 import { spoken } from "./spoken";
 

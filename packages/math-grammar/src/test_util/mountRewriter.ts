@@ -21,15 +21,15 @@ const mountRewriter = async (): Promise<(text: string) => string> => {
     value: { ready: new Promise(() => {}) },
   });
   // The browser build, by file path: from 0.112 MathLive's `exports` block
-  // Node, so `require.resolve("@math3d/math-live")` throws. `fonts.css` is still
+  // Node, so `require.resolve("@math3d/mathlive")` throws. `fonts.css` is still
   // exported.
   const nodeRequire = createRequire(import.meta.url);
   const { MathfieldElement: Field } = nodeRequire(
     path.join(
-      path.dirname(nodeRequire.resolve("@math3d/math-live/fonts.css")),
+      path.dirname(nodeRequire.resolve("@math3d/mathlive/fonts.css")),
       "mathlive.min.js",
     ),
-  ) as typeof import("@math3d/math-live");
+  ) as typeof import("@math3d/mathlive");
   Field.fontsDirectory = null;
   Field.soundsDirectory = null;
   const field = new Field();

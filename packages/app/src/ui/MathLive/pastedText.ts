@@ -1,4 +1,4 @@
-import type { MathfieldElement } from "@math3d/math-live";
+import type { MathfieldElement } from "@math3d/mathlive";
 import { checkGrammar } from "@math3d/math-grammar";
 import { FUNCTION_ARITY } from "@math3d/parser";
 import { replaceExtraBraces } from "./extraBraces";

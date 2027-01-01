@@ -2050,7 +2050,7 @@ __metadata:
   resolution: "@math3d/math-grammar@workspace:packages/math-grammar"
   dependencies:
     "@math3d/eslint-config": "workspace:^"
-    "@math3d/math-live": "npm:0.112.1-math3d.1"
+    "@math3d/mathlive": "npm:0.112.1-math3d.1"
     "@math3d/tsconfig": "workspace:^"
     "@types/node": "npm:^26.6.12"
     eslint: "npm:^10.17.0"
@@ -2061,13 +2061,6 @@ __metadata:
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
-
-"@math3d/math-live@npm:0.112.1-math3d.1":
-  version: 0.112.1-math3d.1
-  resolution: "@math3d/math-live@npm:0.112.1-math3d.1"
-  checksum: 10/2608f63b3e11da73b887e9a96f0628e849c13880fc9b75439138ed13e933af0f888a6e49c4955d32783c70c45ef9fca21012fb6567642e5b4bc9f0c0805132ce
-  languageName: node
-  linkType: hard
 
 "@math3d/mathitem-configs@workspace:^, @math3d/mathitem-configs@workspace:packages/mathitem-configs":
   version: 0.0.0-use.local
@@ -2103,6 +2096,13 @@ __metadata:
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
+
+"@math3d/mathlive@npm:0.112.1-math3d.1":
+  version: 0.112.1-math3d.1
+  resolution: "@math3d/mathlive@npm:0.112.1-math3d.1"
+  checksum: 10/de59c4c260fdd6905950d62d246ada78663d51dc1f0793631a6f3a142574f4c115114cc979755db0c1aac4e7a386be68f0ae60e801c559a96b14e475a3c4c292
+  languageName: node
+  linkType: hard
 
 "@math3d/mathscope@workspace:^, @math3d/mathscope@workspace:packages/mathscope":
   version: 0.0.0-use.local
@@ -4299,8 +4299,8 @@ __metadata:
     "@math3d/api": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/math-grammar": "workspace:^"
-    "@math3d/math-live": "npm:0.112.1-math3d.1"
     "@math3d/mathitem-configs": "workspace:^"
+    "@math3d/mathlive": "npm:0.112.1-math3d.1"
     "@math3d/mock-api": "workspace:^"
     "@playwright/test": "npm:^1.65.2"
     "@types/node": "npm:^26.6.12"
@@ -4330,9 +4330,9 @@ __metadata:
     "@math3d/custom-mathjs": "workspace:^"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/math-grammar": "workspace:^"
-    "@math3d/math-live": "npm:0.112.1-math3d.1"
     "@math3d/mathitem-configs": "workspace:^"
     "@math3d/mathjs-utils": "workspace:*"
+    "@math3d/mathlive": "npm:0.112.1-math3d.1"
     "@math3d/mathscope": "workspace:^"
     "@math3d/mock-api": "workspace:^"
     "@math3d/parser": "workspace:^"

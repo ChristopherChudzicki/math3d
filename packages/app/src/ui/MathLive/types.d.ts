@@ -1,4 +1,4 @@
-import type { MathfieldElement, MathSpanElement } from "@math3d/math-live";
+import type { MathfieldElement, MathSpanElement } from "@math3d/mathlive";
 
 export interface MathfieldHTMLAttributes extends Omit<
   React.HTMLAttributes<MathfieldElement>,
