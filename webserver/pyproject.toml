@@ -42,6 +42,13 @@ dev = [
 requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
+[tool.uv]
+# Renovate waits as long (`minimumReleaseAge` in .github/renovate.json).
+exclude-newer = "7 days"
+# We already require versions of these published on 2026-12-27. While the limit
+# excludes them, uv can't lock, and `uv run` fails. Delete from 2027-01-04 on.
+exclude-newer-package = { django-allauth = false, types-tqdm = false }
+
 [tool.ruff]
 # Django apps sit at this level; without it isort files them as third-party.
 src = ["."]

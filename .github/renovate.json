@@ -10,8 +10,8 @@
   },
   "packageRules": [
     {
-      "description": "Yarn refuses npm versions newer than this (npmMinimalAgeGate in .yarnrc.yml), so offering them sooner would only fail.",
-      "matchDatasources": ["npm"],
+      "description": "Yarn and uv refuse versions newer than this (npmMinimalAgeGate in .yarnrc.yml, exclude-newer in webserver/pyproject.toml), so offering them sooner would only fail. Set per datasource because a top-level minimumReleaseAge also holds back lock file maintenance.",
+      "matchDatasources": ["npm", "pypi"],
       "minimumReleaseAge": "7 days"
     },
     {
