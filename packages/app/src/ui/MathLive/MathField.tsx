@@ -198,6 +198,9 @@ const MathField = (props: MathfieldProps) => {
   const composedRef = useMemo(() => composeRefs(ref, setMf), [ref]);
   return (
     <math-field
+      // The app has no dark mode; unset, MathLive follows the browser's, and
+      // shades the group around the caret nearly as dark as the text.
+      theme="light"
       {...others}
       class={className}
       onInput={handleInput}

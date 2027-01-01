@@ -32,6 +32,7 @@ declare module "react" {
     interface IntrinsicElements {
       "math-field": Omit<MathFieldWebComponentProps, "className" | "style"> & {
         class?: MathFieldWebComponentProps["className"];
+        theme?: "light" | "dark";
       };
       "math-span": Omit<
         React.DetailedHTMLProps<

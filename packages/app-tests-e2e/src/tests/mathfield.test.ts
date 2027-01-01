@@ -364,6 +364,31 @@ test("Toggling keyboard visibility auto-focuses a math-field and shows virtual k
   await expect(page.locator(".ML__keyboard")).toBeHidden();
 });
 
+test("A math field and the math keyboard keep their light backgrounds when the browser prefers dark", async ({
+  page,
+}) => {
+  await page.goto(`/`);
+  const mf = page.locator("math-field").first();
+  await mf.click();
+  await mf.press("End");
+  // With the caret in a fraction, MathLive shades the fraction.
+  await mf.pressSequentially("+1/2");
+  await page.getByRole("button", { name: "Enable math keyboard" }).click();
+  // Unfocused, the shading is transparent in light and dark alike.
+  await expect(mf).toBeFocused();
+  const background = (locator: Locator) =>
+    locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const backgrounds = async () => ({
+    shading: await background(mf.locator(".ML__contains-highlight")),
+    keyboard: await background(page.locator(".ML__keyboard > .MLK__backdrop")),
+  });
+
+  await page.emulateMedia({ colorScheme: "light" });
+  const light = await backgrounds();
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await backgrounds()).toEqual(light);
+});
+
 /** One of the keyboard's edit keys, beside undo and redo in its toolbar. */
 const keyboardPasteKey = (page: Page) =>
   page
