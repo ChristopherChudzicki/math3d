@@ -116,6 +116,9 @@ const ColorPicker: React.FC<ColorPickerProps> = (props) => {
         onChange={handleChange}
         value={current}
         label="Custom Color"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         invalid={!picked}
         description={picked ? undefined : NOT_A_COLOR}
         startAdornment={
