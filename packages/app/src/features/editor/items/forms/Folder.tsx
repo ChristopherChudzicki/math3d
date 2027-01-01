@@ -22,7 +22,6 @@ import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actions } from "@/store/scene/state/scene.slice";
 import { hasGraphics } from "@/store/scene/state/selectors";
-import { isFolderShown } from "@/store/scene/state/util";
 import styles from "./Folder.module.css";
 import { MathItemForm } from "./interfaces";
 
@@ -65,7 +64,7 @@ const VisibilityButton: React.FC<{ item: MathItem<MIT.Folder> }> = ({
   item,
 }) => {
   const dispatch = useAppDispatch();
-  const shown = isFolderShown(item.properties);
+  const shown = item.properties.visible;
   return (
     <Tooltip.Root>
       <Tooltip.Trigger

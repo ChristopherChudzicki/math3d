@@ -27,7 +27,6 @@ import {
   graphicsIn,
   hasCalculatedVisibility,
   insertAfterId,
-  isFolderShown,
   MAIN_FOLDER,
   SETTINGS_FOLDER,
 } from "./util";
@@ -249,7 +248,7 @@ const slice = createSlice({
         const { id } = action.payload;
         const folder = state.items[id];
         invariant(folder.type === MathItemType.Folder, "expected folder");
-        const shown = !isFolderShown(folder.properties);
+        const shown = !folder.properties.visible;
         folder.properties.visible = shown;
         if (!shown) return;
         const graphics = graphicsIn(state, id);

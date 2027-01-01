@@ -104,7 +104,9 @@ jobs:
           HD_APP_VERSION: ${{ inputs.version }}
 
   deploy-cloudflare:
-    needs: build
+    # After the backend, so the frontend never meets an API older than itself:
+    # it may send or read a field that only the new API has.
+    needs: [build, deploy-heroku]
     if: ${{ !inputs.dry_run && inputs.environment == 'production' }}
     runs-on: ubuntu-26.04
     environment: ${{ inputs.environment }}

@@ -160,7 +160,7 @@ const itemNumber =
   (state: RootState) =>
     itemNumbers(state)[id];
 
-/** Each item's parent, by the item's id: a folder, or a folder's tab. */
+/** Each item's parent id, by item id: its folder, or for a folder, its tab. */
 const parentIds: SelectorReturn<Partial<Record<string, string>>> =
   createSelector([itemOrder], (order) =>
     Object.fromEntries(
@@ -177,8 +177,7 @@ const hiddenFolderOf =
     const folderId = parentIds(state)[id];
     if (folderId === undefined) return undefined;
     const folder = state.scene.items[folderId];
-    return folder?.type === MathItemType.Folder &&
-      !utils.isFolderShown(folder.properties)
+    return folder?.type === MathItemType.Folder && !folder.properties.visible
       ? folderId
       : undefined;
   };
