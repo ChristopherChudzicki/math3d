@@ -1,7 +1,7 @@
 import type { MathItem } from "@math3d/mathitem-configs";
 import { sceneFingerprint } from "./fingerprint";
 import type { SceneContent } from "./fingerprint";
-import { isRestorable } from "./restorable";
+import { reconcile } from "./reconcile";
 
 // Unsaved scenes, one `localStorage` entry per editing session. Storage can
 // be blocked or full; every access fails silently, since losing a draft beats
@@ -25,6 +25,15 @@ type DraftRecord = {
   updatedAt: number;
 };
 
+/**
+ * Stored with each draft. Raise it for a change to stored items that
+ * `reconcile` can't make up for: a renamed property, a value written
+ * differently, or a new property whose default is wrong for existing scenes.
+ * Drafts of an older format are then dropped; a build older than a draft's
+ * format ignores it.
+ */
+const DRAFT_FORMAT = 1;
+
 const PREFIX = "math3d:draft:";
 const MAX_DRAFTS = 50;
 const MAX_DRAFTS_PER_OWNER = 30;
@@ -37,27 +46,40 @@ const storageKey = (id: string) => `${PREFIX}${id}`;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
-/** A stored draft, or null if it's unreadable or can't be opened. */
-const parse = (raw: string | null): DraftRecord | null => {
+/**
+ * A stored draft, fitted to today's item configs. Null if this build can't open
+ * it: unreadable, malformed or of an older format. "newer" if its format is
+ * newer than this build's, so that pruning can leave it.
+ */
+const parse = (raw: string | null): DraftRecord | "newer" | null => {
   if (raw === null) return null;
   try {
-    const record = JSON.parse(raw) as DraftRecord;
+    // Some stored drafts have no format; they are in format 1.
+    const { format = 1, ...record } = JSON.parse(raw) as DraftRecord & {
+      format?: number;
+    };
+    if (format !== DRAFT_FORMAT) return format > DRAFT_FORMAT ? "newer" : null;
     if (
-      typeof record?.id !== "string" ||
+      typeof record.id !== "string" ||
       typeof record.title !== "string" ||
       typeof record.updatedAt !== "number" ||
       !(record.owner === null || typeof record.owner === "number") ||
       !Array.isArray(record.items) ||
       typeof record.itemOrder !== "object" ||
-      record.itemOrder === null ||
-      !isRestorable(record)
+      record.itemOrder === null
     ) {
       return null;
     }
-    return record;
+    return reconcile(record);
   } catch {
     return null;
   }
+};
+
+/** A draft this build can open, or null. */
+const parseOpenable = (raw: string | null): DraftRecord | null => {
+  const record = parse(raw);
+  return record === "newer" ? null : record;
 };
 
 const isExpired = (record: DraftRecord, now: number) =>
@@ -94,24 +116,28 @@ const removeKey = (key: string) => {
 };
 
 const readDraft = (id: string): DraftRecord | null =>
-  parse(readRaw(storageKey(id)));
+  parseOpenable(readRaw(storageKey(id)));
 
 const byNewest = (a: DraftRecord, b: DraftRecord) => b.updatedAt - a.updatedAt;
 
 /** Unexpired drafts, newest first. Reads only, so it's safe during render. */
 const listDrafts = (now = Date.now()): DraftRecord[] =>
   draftKeys()
-    .map((key) => parse(readRaw(key)))
+    .map((key) => parseOpenable(readRaw(key)))
     .filter((record): record is DraftRecord => !!record)
     .filter((record) => !isExpired(record, now))
     .sort(byNewest);
 
-/** Removes expired and unreadable drafts; returns the rest, newest first. */
+/**
+ * Removes expired and unreadable drafts; returns the rest that this build can
+ * open, newest first. Drafts of a newer format stay, for a newer build.
+ */
 const pruneDrafts = (now = Date.now()): DraftRecord[] => {
   const kept: DraftRecord[] = [];
   let removed = false;
   draftKeys().forEach((key) => {
     const record = parse(readRaw(key));
+    if (record === "newer") return;
     if (!record || isExpired(record, now)) {
       removeKey(key);
       removed = true;
@@ -134,11 +160,12 @@ const isQuotaError = (error: unknown) =>
 /**
  * Writes `record`. A new record first makes room under the caps: 30 drafts
  * per owner, then 50 in all. A full quota evicts up to 3 drafts until the
- * write fits, the owner's oldest first, then the oldest of all.
+ * write fits, the owner's oldest first, then the oldest of all. Drafts of a
+ * newer format are neither counted nor evicted.
  */
 const writeDraft = (record: DraftRecord, now = Date.now()) => {
   const key = storageKey(record.id);
-  const raw = JSON.stringify(record);
+  const raw = JSON.stringify({ ...record, format: DRAFT_FORMAT });
   // Read every draft only when room is needed.
   let others: DraftRecord[] | undefined;
   const getOthers = () => {
@@ -207,6 +234,7 @@ const subscribeDrafts = (listener: () => void): (() => void) => {
 };
 
 export {
+  DRAFT_FORMAT,
   MAX_AGE_MS,
   MAX_DRAFTS,
   MAX_DRAFTS_PER_OWNER,

@@ -1,5 +1,8 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { makeItem } from "@math3d/mock-api";
+import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import {
+  DRAFT_FORMAT,
   DRAFT_KEY_PREFIX,
   MAX_AGE_MS,
   MAX_DRAFTS,
@@ -34,6 +37,16 @@ const makeDraft = (
 
 const ids = () => listDrafts(NOW).map((d) => d.id);
 
+/** Stores `draft` unchecked and without pruning, in today's format by default. */
+const storeRaw = (
+  draft: DraftRecord,
+  stamp: { format?: number } = { format: DRAFT_FORMAT },
+) =>
+  localStorage.setItem(
+    `${DRAFT_KEY_PREFIX}${draft.id}`,
+    JSON.stringify({ ...draft, ...stamp }),
+  );
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -42,30 +55,54 @@ test("lists drafts newest first, skipping expired, unreadable and unopenable one
   writeDraft(makeDraft("old", NOW - 2000), NOW);
   writeDraft(makeDraft("new", NOW - 1000), NOW);
   localStorage.setItem(`${DRAFT_KEY_PREFIX}broken`, "{not json");
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}expired`,
-    JSON.stringify(makeDraft("expired", NOW - MAX_AGE_MS - 1)),
-  );
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}no-setup`,
-    JSON.stringify({ ...makeDraft("no-setup"), itemOrder: { main: [] } }),
-  );
+  storeRaw(makeDraft("expired", NOW - MAX_AGE_MS - 1));
+  storeRaw({ ...makeDraft("no-setup"), itemOrder: { main: [] } });
 
   expect(ids()).toEqual(["new", "old"]);
 });
 
 test("pruning removes expired and unreadable drafts", () => {
   localStorage.setItem(`${DRAFT_KEY_PREFIX}broken`, "{not json");
-  localStorage.setItem(
-    `${DRAFT_KEY_PREFIX}expired`,
-    JSON.stringify(makeDraft("expired", NOW - MAX_AGE_MS - 1)),
-  );
+  storeRaw(makeDraft("expired", NOW - MAX_AGE_MS - 1));
   writeDraft(makeDraft("kept"), NOW);
 
   pruneDrafts(NOW);
 
   expect(localStorage.length).toBe(1);
   expect(readDraft("kept")).not.toBeNull();
+});
+
+test("a stored draft is read fitted to today's item configs", () => {
+  const point = makeItem(MIT.Point);
+  const stored = { ...point, properties: { ...point.properties, gone: "1" } };
+  const itemOrder = { main: [point.id], setup: [] };
+  storeRaw({ ...makeDraft("a"), items: [stored], itemOrder });
+
+  expect(readDraft("a")?.items).toEqual([point]);
+});
+
+// A stored draft with no format is in format 1, whatever today's is.
+test("a draft stored without a format counts as format 1", () => {
+  storeRaw(makeDraft("unmarked"), {});
+
+  expect(ids()).toEqual(DRAFT_FORMAT === 1 ? ["unmarked"] : []);
+});
+
+test("a draft of an older format is not listed, and pruning removes it", () => {
+  storeRaw(makeDraft("older"), { format: DRAFT_FORMAT - 1 });
+  expect(ids()).toEqual([]);
+
+  pruneDrafts(NOW);
+  expect(localStorage.length).toBe(0);
+});
+
+test("a draft of a newer format is not listed or read, and pruning leaves it", () => {
+  storeRaw(makeDraft("newer"), { format: DRAFT_FORMAT + 1 });
+  expect(ids()).toEqual([]);
+  expect(readDraft("newer")).toBeNull();
+
+  pruneDrafts(NOW);
+  expect(localStorage.length).toBe(1);
 });
 
 test("a new draft past its owner's cap evicts that owner's oldest; rewriting one does not", () => {
