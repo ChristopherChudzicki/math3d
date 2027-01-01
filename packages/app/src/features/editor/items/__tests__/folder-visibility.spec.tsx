@@ -49,7 +49,7 @@ test("After the folder's button hides its graphics, clicking one shows only that
   expect(show).toHaveAttribute("aria-pressed", "true");
 });
 
-test("The folder's button stays on while a graphic in it follows a false Calculated Visibility", async () => {
+test("The folder's button stays on while a graphic in it follows a false Calculated Visibility, until clicked", async () => {
   const scene = new SceneBuilder();
   scene.folder({}, "f").point(
     {
@@ -62,10 +62,11 @@ test("The folder's button stays on while a graphic in it follows a false Calcula
   await renderScene(scene);
 
   expect(await dot("p")).toHaveAttribute("aria-pressed", "false");
-  expect(button(await findItemByTestId("f"), FOLDER_BUTTON)).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const show = button(await findItemByTestId("f"), FOLDER_BUTTON);
+  expect(show).toHaveAttribute("aria-pressed", "true");
+
+  await user.click(show);
+  expect(show).toHaveAttribute("aria-pressed", "false");
 });
 
 test("A folder with no graphics has no show button", async () => {
