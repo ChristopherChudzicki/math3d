@@ -13,6 +13,7 @@ import decoratedNameRule, { ACCENTS } from "./decoratedNameRule";
 import primeRule from "./primeRule";
 import nullDelimiterRule from "./nullDelimiterRule";
 import numberExponentRule from "./numberExponentRule";
+import negatedGroupRule from "./negatedGroupRule";
 import { FUNCTION_ARITY } from "./functionNames";
 import { isNameCommand } from "./util";
 
@@ -36,6 +37,7 @@ export {
   primeRule,
   nullDelimiterRule,
   numberExponentRule,
+  negatedGroupRule,
   FUNCTION_ARITY,
   isNameCommand,
 };
