@@ -30,6 +30,16 @@
   right: 4px;
 }
 
+.header {
+  display: flex;
+  /* Duplicate goes under a title too long to share its line. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.75em;
+  /* Room for .close. */
+  padding-right: 1.5em;
+}
+
 .container {
   padding-top: 0.5em;
   padding-bottom: 1em;
