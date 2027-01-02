@@ -9,7 +9,8 @@ import {
   mathKeyboard,
   settingsOf,
 } from "@/utils/addObject";
-import { getLatex } from "@/utils/selectors";
+import AppPage from "@/utils/pages/AppPage";
+import { getByFieldLabel, getLatex } from "@/utils/selectors";
 
 ["Main", "Setup"].forEach((tab) => {
   test(`Typing right after adding from the ${tab} tab replaces the default`, async ({
@@ -48,6 +49,33 @@ test("Typing right after adding below an object replaces the default", async ({
   await expect
     .poll(() => components.evaluate(getLatex))
     .toBe(String.raw`\left\lbrack1,2,3\right\rbrack`);
+});
+
+test("Typing right after Duplicate replaces the copy's math, not the original's", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  const components = String.raw`\left[3,2,1\right]`;
+  scene.folder().vector({ components }, "original");
+  await page.goto(`/${await prepareScene(scene.json())}`);
+  const original = await new AppPage(page).getUniqueItemSettings({
+    id: "original",
+  });
+  const settings = original.moreSettings();
+  await settings.opener().click();
+
+  await settings.root.getByRole("button", { name: "Duplicate" }).click();
+  // No wait, though the settings are still fading out.
+  await page.keyboard.type("[4,5,6]", { delay: 40 });
+
+  const copy = page.getByRole("form", { name: "Object 2, Vector" });
+  await expect
+    .poll(() => getByFieldLabel(copy, "Components").evaluate(getLatex))
+    .toBe(String.raw`\left\lbrack4,5,6\right\rbrack`);
+  await expect
+    .poll(() => original.field("Components").evaluate(getLatex))
+    .toBe(components);
 });
 
 test("A new object's default is highlighted, to show that typing replaces it", async ({

@@ -43,7 +43,12 @@ const Root: React.FC<RootProps> = ({ onOpenChange, ...others }) => (
 type PopupProps = Omit<BasePopover.Popup.Props, "className"> &
   Pick<
     BasePopover.Positioner.Props,
-    "anchor" | "side" | "align" | "sideOffset" | "alignOffset"
+    | "anchor"
+    | "side"
+    | "align"
+    | "sideOffset"
+    | "alignOffset"
+    | "collisionAvoidance"
   > & {
     className?: string;
   };
@@ -58,6 +63,7 @@ const Popup: React.FC<PopupProps> = ({
   align = "center",
   sideOffset = 6,
   alignOffset,
+  collisionAvoidance,
   className,
   ...others
 }) => (
@@ -69,6 +75,7 @@ const Popup: React.FC<PopupProps> = ({
       align={align}
       sideOffset={sideOffset}
       alignOffset={alignOffset}
+      collisionAvoidance={collisionAvoidance}
     >
       <BasePopover.Popup
         {...others}

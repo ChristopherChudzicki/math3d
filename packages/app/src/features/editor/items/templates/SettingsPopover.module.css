@@ -4,7 +4,9 @@
   align-items: center;
   row-gap: 0.5em;
   column-gap: 2em;
-  width: min(425px, 90vw);
+  width: 425px;
+  /* On a phone the panel is narrower than this, and would clip the form. */
+  max-width: 100%;
 }
 
 @media (max-width: 600px) {
@@ -28,6 +30,16 @@
   right: 4px;
 }
 
+.header {
+  display: flex;
+  /* Duplicate goes under a title too long to share its line. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.75em;
+  /* Room for .close. */
+  padding-right: 1.5em;
+}
+
 .container {
   padding-top: 0.5em;
   padding-bottom: 1em;
@@ -36,8 +48,8 @@
 }
 
 .divider {
-  border-width: 0 0 1px 0;
-  border-color: var(--color-secondary-light);
+  border: 0 solid var(--color-secondary-light);
+  border-bottom-width: 1px;
   margin-left: -1em;
   margin-right: -1em;
 }
