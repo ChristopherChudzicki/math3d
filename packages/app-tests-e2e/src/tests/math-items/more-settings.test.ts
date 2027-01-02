@@ -126,3 +126,28 @@ test("An open dropdown in the settings keeps the sidebar from scrolling", async 
   await expect(moreSettings.root).toBeVisible();
   await expect(page.getByRole("listbox")).toBeVisible();
 });
+
+test.describe("In a narrow window", () => {
+  // Also the width of a 1280px desktop window at 400% zoom.
+  test.use({ viewport: { width: 320, height: 667 } });
+
+  test("the settings aren't cut off on the right", async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    scene.folder().vector({}, "the_vector");
+    await page.goto(`/${await prepareScene(scene)}`);
+    const item = await new AppPage(page).getUniqueItemSettings({
+      id: "the_vector",
+    });
+    const settings = item.moreSettings();
+
+    await settings.opener().click();
+
+    for (const name of ["Use Expression", "Show Z-Bias Description"]) {
+      const button = settings.root.getByRole("button", { name }).first();
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+  });
+});

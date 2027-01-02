@@ -134,6 +134,12 @@ const SettingsForm = <T extends MathItemType>({
   );
 };
 
+/**
+ * With no room beside the gear, as on a phone, the panel moves over it. By
+ * default it would open on the gear's other side, which is too narrow.
+ */
+const BESIDE = { side: "shift", align: "shift" } as const;
+
 interface SettingsPopoverProps {
   config: MathItemConfig;
   item: MathItem;
@@ -155,6 +161,7 @@ const SettingsPopover: React.FC<SettingsPopoverProps> = ({ config, item }) => (
     <Popover.Popup
       side="right"
       align="start"
+      collisionAvoidance={BESIDE}
       data-dndkit-no-drag
       data-testid="more-settings-form"
       className={styles.container}
